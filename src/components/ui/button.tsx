@@ -1,0 +1,49 @@
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
+import { cn } from "@/lib/utils";
+
+const buttonVariants = cva(
+  "inline-flex items-center justify-center whitespace-nowrap text-xs uppercase tracking-[0.2em] font-medium transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-gold disabled:pointer-events-none disabled:opacity-50",
+  {
+    variants: {
+      variant: {
+        default: "bg-foreground text-background hover:bg-gold-dark hover:text-white",
+        outline: "border border-border bg-transparent text-foreground hover:border-gold hover:text-gold-dark",
+        gold: "bg-gold text-charcoal hover:bg-gold-dark hover:text-white font-semibold",
+        ghost: "hover:bg-surface-warm text-foreground hover:text-gold-dark",
+        link: "text-foreground underline-offset-4 hover:underline hover:text-gold-dark",
+      },
+      size: {
+        default: "h-11 px-7 py-2.5",
+        sm: "h-9 px-4 text-[11px]",
+        lg: "h-13 px-10 text-sm tracking-[0.25em]",
+        icon: "h-10 w-10 p-0",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+      size: "default",
+    },
+  }
+);
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean;
+}
+
+const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, ...props }, ref) => {
+    return (
+      <button
+        className={cn(buttonVariants({ variant, size, className }))}
+        ref={ref}
+        {...props}
+      />
+    );
+  }
+);
+Button.displayName = "Button";
+
+export { Button, buttonVariants };
