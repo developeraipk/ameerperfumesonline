@@ -11,18 +11,18 @@ export function MobileNav() {
   if (!isMobileMenuOpen) return null;
 
   const navLinks = [
-    { label: "Shop All", href: "/shop" },
-    { label: "Oud & Oriental", href: "/shop?category=oriental-oud" },
-    { label: "Woody & Amber", href: "/shop?category=woody-amber" },
-    { label: "Floral & Rose", href: "/shop?category=floral-rose" },
-    { label: "Attar & Pure Oils", href: "/shop?category=attar-pure-oils" },
-    { label: "About Ameer", href: "/about" },
+    { label: "Shop", href: "/shop" },
+    { label: "Oud", href: "/shop?category=oriental-oud" },
+    { label: "Amber", href: "/shop?category=woody-amber" },
+    { label: "Floral", href: "/shop?category=floral-rose" },
+    { label: "Attar", href: "/shop?category=attar-pure-oils" },
+    { label: "About", href: "/about" },
     { label: "Track Order", href: "/track-order" },
-    { label: "Contact Concierge", href: "/contact" },
+    { label: "Contact", href: "/contact" },
   ];
 
   return (
-    <div className="fixed inset-0 z-50 md:hidden animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 lg:hidden animate-in fade-in duration-200">
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity"
@@ -34,14 +34,14 @@ export function MobileNav() {
           {/* Top Brand & Theme Toggle Bar */}
           <div className="flex items-center justify-between pb-5 border-b border-border/60">
             <h2 className="font-serif text-lg tracking-[0.2em] text-foreground">
-              AMEER
+              AMEER <span className="text-gold font-light">PERFUMES</span>
             </h2>
             
             <div className="flex items-center gap-2">
               <ThemeToggle />
               <button
                 onClick={closeMobileMenu}
-                className="text-muted hover:text-foreground p-1 transition-colors"
+                className="text-muted hover:text-foreground p-1 transition-colors rounded-full"
                 aria-label="Close menu"
               >
                 <X className="h-5 w-5" />
@@ -49,14 +49,14 @@ export function MobileNav() {
             </div>
           </div>
 
-          {/* Clean Navigation Links */}
-          <nav className="mt-8 flex flex-col space-y-4">
+          {/* Clean To-The-Point Navigation Links */}
+          <nav className="mt-6 flex flex-col space-y-2">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={closeMobileMenu}
-                className="text-xs uppercase tracking-[0.22em] text-foreground/80 hover:text-gold transition-colors py-1"
+                className="text-xs uppercase tracking-[0.22em] text-foreground/80 hover:text-gold hover:bg-surface-warm/50 rounded-lg px-3 py-2 transition-all font-medium"
               >
                 {link.label}
               </Link>
@@ -69,9 +69,9 @@ export function MobileNav() {
           <Link
             href="/login"
             onClick={closeMobileMenu}
-            className="flex items-center gap-3 text-xs uppercase tracking-widest text-foreground hover:text-gold transition-colors py-2"
+            className="flex items-center gap-3 text-xs uppercase tracking-widest text-foreground hover:text-gold transition-colors py-2 px-1"
           >
-            <User className="h-4 w-4" />
+            <User className="h-4 w-4 text-gold" />
             <span>Account</span>
           </Link>
 
@@ -80,7 +80,7 @@ export function MobileNav() {
               closeMobileMenu();
               openCart();
             }}
-            className="w-full flex items-center justify-center gap-2 py-3 bg-foreground text-background text-xs uppercase tracking-[0.2em] font-medium hover:bg-gold hover:text-black transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-3 bg-foreground text-background text-xs uppercase tracking-[0.2em] font-medium rounded-full hover:bg-gold hover:text-black transition-colors shadow-xs"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>View Bag</span>
