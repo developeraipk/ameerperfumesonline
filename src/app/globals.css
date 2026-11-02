@@ -48,23 +48,46 @@
   --color-destructive: var(--destructive);
 }
 
+.dark {
+  /* Luxury Palette - Dark (Deep Obsidian & Night Gold) */
+  --background: #0a0a0a;
+  --foreground: #f5f5f0;
+  --surface: #141414;
+  --surface-warm: #1c1c19;
+  --surface-muted: #242320;
+
+  --gold: #d4b378;
+  --gold-light: #f0dfb8;
+  --gold-dark: #aa894e;
+
+  --charcoal: #050505;
+  --charcoal-light: #1f1f1f;
+  --muted: #9c9a92;
+  --muted-light: #6e6d66;
+  --border: #282724;
+
+  --success: #3e8a41;
+  --warning: #d69e2e;
+  --destructive: #c53030;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0d0d0d;
-    --foreground: #f6f5f0;
-    --surface: #171717;
-    --surface-warm: #1f1e1b;
-    --surface-muted: #292825;
+  :root:not(.light) {
+    --background: #0a0a0a;
+    --foreground: #f5f5f0;
+    --surface: #141414;
+    --surface-warm: #1c1c19;
+    --surface-muted: #242320;
 
     --gold: #d4b378;
-    --gold-light: #e6cd9e;
+    --gold-light: #f0dfb8;
     --gold-dark: #aa894e;
 
-    --charcoal: #0a0a0a;
-    --charcoal-light: #242424;
-    --muted: #999999;
-    --muted-light: #666666;
-    --border: #2c2b28;
+    --charcoal: #050505;
+    --charcoal-light: #1f1f1f;
+    --muted: #9c9a92;
+    --muted-light: #6e6d66;
+    --border: #282724;
   }
 }
 

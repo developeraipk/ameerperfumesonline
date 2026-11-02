@@ -53,7 +53,7 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col w-full">
-      {/* 1. Hero Showcase */}
+      {/* 1. Hero Showcase with 4-Slide Auto-Slider */}
       <HeroSection />
 
       {/* 2. Flagship Collections */}

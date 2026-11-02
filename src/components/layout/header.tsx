@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Search, ShoppingBag, User, Menu } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
-import { useSyncExternalStore } from "react";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useSyncExternalStore, useState, useEffect } from "react";
 
 function useIsMounted() {
   return useSyncExternalStore(
@@ -14,83 +16,121 @@ function useIsMounted() {
   );
 }
 
+const NAV_LINKS = [
+  { label: "Shop All", href: "/shop" },
+  { label: "Oud & Oriental", href: "/shop?category=oriental-oud" },
+  { label: "Woody & Amber", href: "/shop?category=woody-amber" },
+  { label: "Floral & Rose", href: "/shop?category=floral-rose" },
+  { label: "Attars", href: "/shop?category=attar-pure-oils" },
+  { label: "The House", href: "/about" },
+];
+
 export function Header() {
+  const pathname = usePathname();
   const { toggleMobileMenu, openCart } = useUiStore();
   const getTotalItems = useCartStore((state) => state.getTotalItems);
   const isMounted = useIsMounted();
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 15);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const totalItems = isMounted ? getTotalItems() : 0;
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-background/95 backdrop-blur-md border-b border-border transition-all">
+    <header
+      className={`sticky top-0 z-40 w-full transition-all duration-300 ${
+        isScrolled
+          ? "bg-background/95 backdrop-blur-md border-b border-border shadow-xs"
+          : "bg-background/85 backdrop-blur-sm border-b border-border/50"
+      }`}
+    >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Left: Mobile Menu & Desktop Nav */}
-        <div className="flex items-center gap-6">
+        
+        {/* 1. LEFT: Brand Logo & Mobile Toggle */}
+        <div className="flex items-center gap-3">
           <button
             onClick={toggleMobileMenu}
-            className="lg:hidden text-foreground hover:text-gold transition-colors p-1"
+            className="lg:hidden p-2 -ml-2 text-foreground hover:text-gold transition-colors"
             aria-label="Open navigation menu"
           >
-            <Menu className="h-6 w-6" />
+            <Menu className="h-5 w-5" />
           </button>
 
-          <nav className="hidden lg:flex items-center space-x-7 text-xs uppercase tracking-[0.2em] font-light text-foreground">
-            <Link href="/shop" className="hover:text-gold-dark transition-colors py-2">
-              All Fragrances
-            </Link>
-            <Link href="/shop?category=oriental-oud" className="hover:text-gold-dark transition-colors py-2">
-              Oud & Oriental
-            </Link>
-            <Link href="/shop?category=woody-amber" className="hover:text-gold-dark transition-colors py-2">
-              Woody & Amber
-            </Link>
-            <Link href="/shop?category=floral-rose" className="hover:text-gold-dark transition-colors py-2">
-              Floral & Rose
-            </Link>
-            <Link href="/about" className="hover:text-gold-dark transition-colors py-2">
-              Heritage
-            </Link>
-          </nav>
-        </div>
-
-        {/* Center: Brand Identity */}
-        <div className="text-center absolute left-1/2 -translate-x-1/2">
-          <Link href="/" className="group block">
-            <span className="block text-[9px] uppercase tracking-[0.35em] text-gold font-medium group-hover:text-gold-dark transition-colors">
-              Artisanal Perfumery
-            </span>
-            <span className="font-serif text-xl sm:text-2xl font-light tracking-[0.2em] text-foreground group-hover:opacity-90 transition-opacity">
+          <Link href="/" className="group flex flex-col justify-center select-none py-1">
+            <span className="font-serif text-xl sm:text-2xl tracking-[0.2em] font-medium text-foreground group-hover:text-gold transition-colors">
               AMEER PERFUMES
+            </span>
+            <span className="text-[8px] uppercase tracking-[0.3em] text-gold font-light">
+              Haute Parfumerie
             </span>
           </Link>
         </div>
 
-        {/* Right: Actions */}
-        <div className="flex items-center space-x-3 sm:space-x-5">
+        {/* 2. CENTER: Modern Navigation Links with Smooth Slide-in Underline */}
+        <nav className="hidden lg:flex items-center gap-8 text-[11.5px] uppercase tracking-[0.22em] font-light">
+          {NAV_LINKS.map((link) => {
+            const isActive = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`group relative py-2 transition-colors duration-200 ${
+                  isActive ? "text-gold font-medium" : "text-foreground/80 hover:text-gold"
+                }`}
+              >
+                <span>{link.label}</span>
+                {/* Smooth sliding gold underline */}
+                <span
+                  className={`absolute bottom-0 left-0 h-0.5 bg-gold transition-all duration-300 ease-out ${
+                    isActive ? "w-full" : "w-0 group-hover:w-full"
+                  }`}
+                />
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* 3. RIGHT: Modern Action Buttons */}
+        <div className="flex items-center gap-2 sm:gap-4">
+          {/* Quick Search */}
           <Link
             href="/shop"
-            className="p-2 text-foreground hover:text-gold-dark transition-colors hidden sm:block"
-            aria-label="Search fragrances"
+            className="p-2 text-foreground/80 hover:text-gold hover:bg-surface-warm/50 rounded-full transition-all"
+            aria-label="Search Fragrances"
+            title="Search"
           >
             <Search className="h-4 w-4" />
           </Link>
 
+          {/* Dark / Light Mode Toggle Button */}
+          <ThemeToggle />
+
+          {/* Customer Account */}
           <Link
-            href="/login"
-            className="p-2 text-foreground hover:text-gold-dark transition-colors"
-            aria-label="Customer account"
+            href="/account"
+            className="p-2 text-foreground/80 hover:text-gold hover:bg-surface-warm/50 rounded-full transition-all hidden sm:flex items-center"
+            aria-label="Account"
+            title="Account"
           >
             <User className="h-4 w-4" />
           </Link>
 
+          {/* Shopping Bag with Gold Badge */}
           <button
             onClick={openCart}
-            className="relative p-2 text-foreground hover:text-gold-dark transition-colors"
-            aria-label="Shopping bag"
+            className="relative p-2 text-foreground hover:text-gold hover:bg-surface-warm/50 rounded-full transition-all flex items-center"
+            aria-label="Shopping Bag"
+            title="Bag"
           >
             <ShoppingBag className="h-4 w-4" />
             {totalItems > 0 && (
-              <span className="absolute top-1 right-0.5 h-4 w-4 rounded-full bg-gold text-charcoal text-[10px] font-bold flex items-center justify-center leading-none">
+              <span className="absolute -top-0.5 -right-0.5 h-4 min-w-4 px-1 rounded-full bg-gold text-charcoal text-[9px] font-bold flex items-center justify-center leading-none shadow-xs">
                 {totalItems}
               </span>
             )}
