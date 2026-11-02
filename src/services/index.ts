@@ -5,11 +5,6 @@
  * Route handlers and Server Actions call services; they do not perform raw DB mutations directly.
  */
 
-export const SERVICE_REGISTRY = {
-  products: "ProductService",
-  orders: "OrderService",
-  cart: "CartService",
-  users: "UserService",
-  coupons: "CouponService",
-  inventory: "InventoryService",
-} as const;
+export * from "./user-service";
+export * from "./product-service";
+export * from "./order-service";
