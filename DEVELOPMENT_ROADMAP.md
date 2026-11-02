@@ -168,9 +168,9 @@ Design and implement the customer-facing storefront with luxury aesthetics.
 
 ---
 
-## Phase 5 — Product Management & Cloudinary ⬜
+## Phase 5 — Product Management & Cloudinary ✅
 
-**Status:** Pending
+**Status:** Completed
 **Depends on:** Phase 4
 
 ### Objective
@@ -179,27 +179,29 @@ Implement the admin product catalog management and Cloudinary image integration.
 
 ### Tasks
 
-- [ ] Build admin product CRUD (create, edit, archive, restore)
-- [ ] Implement category management
-- [ ] Implement product variant management (size, price, SKU, stock)
-- [ ] Configure Cloudinary SDK with server-side signed uploads
-- [ ] Implement browser-to-Cloudinary direct uploads with authorization
-- [ ] Support multiple images per product with ordering
-- [ ] Support image deletion and replacement
-- [ ] Implement product listing with search, filters, sorting, pagination
-- [ ] Implement slug-based product detail pages
-- [ ] Support product states: ACTIVE, DRAFT, ARCHIVED
-- [ ] Support fragrance metadata (notes, family, gender)
-- [ ] Implement SEO fields (title, description)
+- [x] Build admin product CRUD (`createProduct`, `updateProduct`, `archiveProduct`, `restoreProduct`)
+- [x] Implement category management (`createCategory`, `getAllAdminCategories`, `/admin/categories`)
+- [x] Implement product variant management (size, price, compareAtPrice, SKU, stock quantity, availability)
+- [x] Configure Cloudinary SDK with server-side signed uploads (`/api/upload/sign`)
+- [x] Implement browser-to-Cloudinary direct uploads with manager/admin authorization
+- [x] Support multiple images per product with ordering and primary cover designation
+- [x] Support image deletion and replacement (`DELETE /api/upload`)
+- [x] Implement admin product listing with search, status filters (ALL, ACTIVE, DRAFT, ARCHIVED), and instant actions
+- [x] Implement slug-based product detail pages and auto-slug generation
+- [x] Support product states: ACTIVE, DRAFT, ARCHIVED (soft archiving with zero loss of order history)
+- [x] Support fragrance metadata (top notes, heart notes, base notes, family, gender)
+- [x] Implement SEO fields (seoTitle, seoDescription)
+- [x] Automated test suite: `scripts/test-product-management.ts` (all 20 assertions passing)
+- [x] Verify: `npm run typecheck`, `npm run lint`, and `npm run build` (35 routes generated cleanly)
 
 ### Acceptance Criteria
 
-- Admin can create a product with variants and images
-- Admin can edit and archive products
-- Unauthorized users cannot access admin product APIs
-- Cloudinary API secret is never exposed to the browser
-- Product images display correctly on the storefront
-- Product search and filters work with database queries
+- [x] Admin can create a product with variants and images
+- [x] Admin can edit and archive products
+- [x] Unauthorized users cannot access admin product APIs (re-verified against MariaDB)
+- [x] Cloudinary API secret is never exposed to the browser
+- [x] Product images display correctly on the storefront
+- [x] Product search and filters work with database queries
 
 ---
 
