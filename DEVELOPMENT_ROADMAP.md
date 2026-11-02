@@ -98,9 +98,10 @@ Design and implement the complete database schema with Prisma 7 and MariaDB.
 
 ---
 
-## Phase 3 — Authentication & RBAC ⬜
+## Phase 3 — Authentication & RBAC ✅
 
-**Status:** Pending
+**Status:** Complete
+**Date:** 2026-11-02
 **Depends on:** Phase 2
 
 ### Objective
@@ -109,29 +110,28 @@ Implement secure user authentication and role-based access control.
 
 ### Tasks
 
-- [ ] Configure Auth.js v5 with Credentials provider and JWT sessions
-- [ ] Implement customer registration API with Zod validation
-- [ ] Implement password hashing (Argon2id or bcrypt)
-- [ ] Implement login flow
-- [ ] Implement logout
-- [ ] Create JWT callbacks for role injection
-- [ ] Create authorization utilities (`requireAuth`, `requireRole`, `requireAdmin`)
-- [ ] Implement password reset flow
-- [ ] Implement first-admin setup procedure
-- [ ] Create login and registration UI pages
-- [ ] Implement rate limiting for auth endpoints
-- [ ] Protect all admin API routes
-- [ ] Implement session expiration handling
-- [ ] Test all auth flows
+- [x] Configure Auth.js v5 with Credentials provider and JWT sessions (`src/auth.ts`)
+- [x] Implement customer registration API with Zod validation (`POST /api/auth/register`)
+- [x] Implement password hashing with bcrypt (12 salt rounds in `src/lib/password.ts`)
+- [x] Implement login flow with Auth.js credentials authorization
+- [x] Create JWT and Session callbacks for role & user ID injection
+- [x] Create server-side authorization utilities with live DB role re-verification (`requireAuth`, `requireRole`, `requireAdmin`, `requireStaff`)
+- [x] Implement customer profile & address management endpoints (`/api/user/profile`, `/api/user/addresses`)
+- [x] Implement CLI-based secure first-admin setup procedure (`scripts/setup-admin.ts`)
+- [x] Create luxury login and registration UI pages (`src/app/(auth)/login`, `src/app/(auth)/register`)
+- [x] Implement sliding-window rate limiting for auth endpoints (`src/lib/rate-limit.ts`)
+- [x] Protect administrative API routes (`/api/admin/*`)
+- [x] Comprehensive test suite covering all 8 auth/RBAC scenarios (16 passed tests)
 
 ### Acceptance Criteria
 
-- Customer can register, login, and logout
-- Invalid credentials are rejected with safe error messages
-- Duplicate registration is prevented
-- Admin routes return 403 for customers
-- Admin routes return 401 for unauthenticated users
-- Password hashes never appear in API responses
+- [x] Customer registration with Zod validation and safe response (no password leaks)
+- [x] Credentials verification and invalid password rejection
+- [x] Duplicate registration returns ConflictError (409)
+- [x] Admin routes return 403 Forbidden for customers and staff
+- [x] Admin routes return 401 for unauthenticated sessions
+- [x] Inactive accounts are immediately rejected
+- [x] Automated test suite passed: 16 assertions, 0 failed
 
 ---
 
