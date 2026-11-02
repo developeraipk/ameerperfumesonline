@@ -1,7 +1,36 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShoppingBag } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { OrderListTable } from "@/components/admin/order-list-table";
 
-export default function AdminOrdersPlaceholderPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminOrdersPage() {
+  const orders = await prisma.order.findMany({
+    include: {
+      user: { select: { name: true, email: true, phone: true } },
+      items: true,
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+
+  const formattedOrders = orders.map((o) => ({
+    id: o.id,
+    orderNumber: o.orderNumber,
+    createdAt: o.createdAt,
+    status: o.status,
+    paymentStatus: o.paymentStatus,
+    paymentMethod: o.paymentMethod,
+    totalAmount: Number(o.totalAmount),
+    trackingNumber: o.trackingNumber,
+    user: o.user,
+    items: o.items.map((i) => ({
+      id: i.id,
+      productName: i.productName,
+      variantSize: i.variantSize,
+      quantity: i.quantity,
+    })),
+  }));
+
   return (
     <div className="space-y-6">
       <div>
@@ -9,23 +38,11 @@ export default function AdminOrdersPlaceholderPage() {
           Order Operations & Fulfillment
         </h1>
         <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
-          Order management, tracking updates, packing slips, and COD reconciliation
+          Process commissions, update dispatch tracking, manage COD reconciliation, and print invoices
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm uppercase tracking-wider font-semibold text-foreground flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-gold" />
-            Phase 6 & 7 Module
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-xs text-muted-foreground space-y-2">
-          <p>
-            Order fulfillment operations, status tracking transitions (PENDING &rarr; CONFIRMED &rarr; PROCESSING &rarr; SHIPPED &rarr; DELIVERED), invoice and packing slip generation, and payment verification will be activated in Phase 6 (Checkout) and Phase 7 (Admin Operations).
-          </p>
-        </CardContent>
-      </Card>
+      <OrderListTable initialOrders={formattedOrders} />
     </div>
   );
 }

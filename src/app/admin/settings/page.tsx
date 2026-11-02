@@ -1,31 +1,26 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Settings } from "lucide-react";
+import { AdminService } from "@/services/admin-service";
+import { SettingsManager } from "@/components/admin/settings-manager";
 
-export default function AdminSettingsPlaceholderPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminSettingsPage() {
+  const data = await AdminService.getStoreSettings();
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
-          Store Settings & Configuration
+          Store Configuration & Preferences
         </h1>
         <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
-          Shipping rates, free delivery thresholds, Pakistani payment gateways, and store policies
+          Pakistani shipping zones, express courier charges, corporate IBFT details, and announcement bars
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm uppercase tracking-wider font-semibold text-foreground flex items-center gap-2">
-            <Settings className="w-4 h-4 text-gold" />
-            Phase 7 System Preferences
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-xs text-muted-foreground space-y-2">
-          <p>
-            Configure shipping zones (Karachi, Punjab, Nationwide), COD charges, bank transfer account numbers, JazzCash & Easypaisa merchant credentials, and announcement bars.
-          </p>
-        </CardContent>
-      </Card>
+      <SettingsManager
+        initialSettings={data.settings}
+        initialZones={data.shippingZones}
+      />
     </div>
   );
 }

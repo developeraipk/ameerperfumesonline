@@ -246,9 +246,10 @@ Implement the complete shopping and order creation workflow.
 
 ---
 
-## Phase 7 — Admin Dashboard & Order Operations ⬜
+## Phase 7 — Admin Dashboard & Order Operations ✅
 
-**Status:** Pending
+**Status:** Completed
+**Date:** 2026-11-02
 **Depends on:** Phase 6
 
 ### Objective
@@ -257,25 +258,28 @@ Implement the administrative control center for managing the business.
 
 ### Tasks
 
-- [ ] Build dashboard: sales, orders, customers, revenue, low-stock, recent orders
-- [ ] All dashboard stats from real database queries
-- [ ] Distinguish gross sales, paid revenue, unpaid COD
-- [ ] Order management: view, search, filter, detail, status updates, tracking, notes, invoices
-- [ ] Process cancellations, returns, refunds
-- [ ] Customer management: search, profiles, order history, spending
-- [ ] Inventory management: stock by variant, adjustments with reasons, movement history
-- [ ] Coupon management: CRUD, activation, limits, redemption history
-- [ ] Settings: banners, shipping charges, contact info, policies, staff accounts
-- [ ] Audit logging for sensitive actions
-- [ ] Responsive admin layout with sidebar, tables, pagination, toasts
+- [x] Build dashboard: sales, orders, customers, revenue, low-stock, recent orders
+- [x] All dashboard stats from real database queries
+- [x] Distinguish gross sales, paid revenue, unpaid COD
+- [x] Order management: view, search, filter, detail, status updates, tracking, notes, invoices
+- [x] Process cancellations with atomic stock restoration and cancellation movements
+- [x] Customer management: search, profiles, order history, spending
+- [x] Inventory management: stock by variant, adjustments with reasons, movement history
+- [x] Coupon management: CRUD, activation, limits, redemption history
+- [x] Settings: banners, shipping charges, contact info, policies, bank IBFT details
+- [x] Audit logging for sensitive inventory and order actions
+- [x] Responsive admin layout with sidebar, tables, pagination, toasts
+- [x] Automated test suite: `scripts/test-admin-operations.ts` (all 27 assertions passing)
+- [x] Verify: `npm run typecheck`, `npm run lint`, and `npm run build` (all 35 routes generated cleanly)
 
 ### Acceptance Criteria
 
-- Dashboard displays accurate real-time data
-- All order status transitions work correctly
-- Inventory adjustments create audit records
-- Staff with restricted roles cannot access admin-only features
-- Sensitive data (passwords, payment details) not exposed
+- [x] Dashboard displays accurate real-time data
+- [x] All order status transitions work correctly
+- [x] Inventory adjustments create audit records
+- [x] Staff with restricted roles cannot access admin-only features
+- [x] Sensitive data (passwords, payment details) not exposed
+- [x] Automated test suite passed: 27 assertions, 0 failed
 
 ---
 

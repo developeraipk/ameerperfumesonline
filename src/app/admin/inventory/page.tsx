@@ -1,31 +1,51 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Boxes } from "lucide-react";
+import { AdminService } from "@/services/admin-service";
+import { InventoryManager } from "@/components/admin/inventory-manager";
 
-export default function AdminInventoryPlaceholderPage() {
+export const dynamic = "force-dynamic";
+
+export default async function AdminInventoryPage() {
+  const [variants, movements] = await Promise.all([
+    AdminService.getInventoryVariants(),
+    AdminService.getInventoryMovements(100),
+  ]);
+
+  const formattedVariants = variants.map((v) => ({
+    id: v.id,
+    sku: v.sku,
+    size: v.size,
+    price: Number(v.price),
+    stockQuantity: v.stockQuantity,
+    isAvailable: v.isAvailable,
+    product: v.product,
+  }));
+
+  const formattedMovements = movements.map((m) => ({
+    id: m.id,
+    type: m.type,
+    quantityChange: m.quantityChange,
+    quantityAfter: m.quantityAfter,
+    referenceId: m.referenceId,
+    reason: m.reason,
+    createdAt: m.createdAt,
+    variant: m.variant,
+    performedBy: m.performedBy,
+  }));
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
-          Inventory Movements & Audits
+          Inventory Control & Audit Ledger
         </h1>
         <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
-          Real-time stock logs, low stock alerts, and manual inventory adjustments
+          Real-time variant stock balances, low-stock threshold warnings, and manual audit adjustments
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm uppercase tracking-wider font-semibold text-foreground flex items-center gap-2">
-            <Boxes className="w-4 h-4 text-gold" />
-            Phase 7 Inventory Ledger
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="text-xs text-muted-foreground space-y-2">
-          <p>
-            Detailed stock movement tracking (OPENING, SALE, RESTOCK, ADJUSTMENT, RETURN), warehouse batch notes, and inventory audit logs will be expanded in Phase 7.
-          </p>
-        </CardContent>
-      </Card>
+      <InventoryManager
+        initialVariants={formattedVariants}
+        initialMovements={formattedMovements}
+      />
     </div>
   );
 }
