@@ -106,14 +106,14 @@ export function ProductCard({
 
   return (
     <div
-      className="group relative flex flex-col bg-surface/85 dark:bg-surface/50 backdrop-blur-xs rounded-3xl border border-border/80 dark:border-white/10 hover:border-gold/70 dark:hover:border-gold/60 transition-all duration-500 hover:shadow-xl p-3 sm:p-4 text-left shadow-none"
+      className="group relative flex flex-col bg-surface/90 dark:bg-surface/50 backdrop-blur-xs rounded-2xl sm:rounded-3xl border border-border/80 dark:border-white/10 hover:border-gold/70 dark:hover:border-gold/60 transition-all duration-500 hover:shadow-2xl overflow-hidden text-left shadow-none"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* 1. VISUAL FLACON SHOWCASE (Warm Pedestal + Smooth Dual-Image Cross-Fade) */}
+      {/* 1. VISUAL FLACON SHOWCASE (Fills the entire top width of the card edge-to-edge) */}
       <Link
         href={`/products/${slug}`}
-        className="relative aspect-4/5 w-full rounded-2xl overflow-hidden bg-radial from-[#faf8f4] to-[#ebe5da] dark:from-[#1b1b19] dark:to-[#111110] block"
+        className="relative aspect-4/5 w-full block overflow-hidden bg-radial from-[#faf8f4] to-[#ebe5da] dark:from-[#1b1b19] dark:to-[#111110]"
       >
         {/* Primary Flacon Image */}
         <Image
@@ -121,21 +121,21 @@ export function ProductCard({
           alt={name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          className={`object-cover transition-all duration-700 ease-out ${
+          className={`object-cover object-center transition-all duration-700 ease-out ${
             secondaryImage && isHovered
               ? "opacity-0 scale-105"
               : "opacity-100 group-hover:scale-106"
           }`}
         />
 
-        {/* Secondary Lifestyle Image on Hover (if available) */}
+        {/* Secondary Alternate View Image on Hover (if available) */}
         {secondaryImage && (
           <Image
             src={secondaryImage}
             alt={`${name} Alternate View`}
             fill
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-            className={`object-cover transition-all duration-700 ease-out ${
+            className={`object-cover object-center transition-all duration-700 ease-out ${
               isHovered ? "opacity-100 scale-104" : "opacity-0 scale-100"
             }`}
           />
@@ -145,7 +145,7 @@ export function ProductCard({
         <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-black/10 opacity-40 group-hover:opacity-20 transition-opacity pointer-events-none" />
 
         {/* TOP BADGE ROW */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between z-10 pointer-events-none">
+        <div className="absolute top-3 inset-x-3 flex items-center justify-between z-10 pointer-events-none">
           {/* Left Badges */}
           <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
             {isBestseller && (
@@ -201,8 +201,8 @@ export function ProductCard({
         </div>
       </Link>
 
-      {/* 2. PRODUCT DETAILS & PRICING */}
-      <div className="pt-3.5 pb-1 px-1 flex flex-col flex-1 justify-between">
+      {/* 2. PRODUCT DETAILS & PRICING (Comfortable inner padding) */}
+      <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between">
         <div>
           {/* Olfactory Family & Star Rating */}
           <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -255,7 +255,7 @@ export function ProductCard({
         {/* MOBILE INSTANT ADD TO BAG BUTTON (Visible on touchscreens < sm) */}
         <button
           onClick={handleQuickAdd}
-          className="mt-3 sm:hidden w-full py-2.5 px-3 rounded-xl bg-charcoal dark:bg-gold text-white dark:text-charcoal font-bold text-xs uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xs"
+          className="mt-3 sm:hidden w-full py-2.5 px-3 rounded-xl bg-charcoal dark:bg-gold text-white dark:text-charcoal font-bold text-xs uppercase tracking-[0.16em] flex items-center justify-center gap-2 transition-all active:scale-95 shadow-xs cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           <span>Add to Bag</span>
