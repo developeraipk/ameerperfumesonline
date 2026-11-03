@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Cormorant_Garamond, Montserrat } from "next/font/google";
+import { Cinzel, Plus_Jakarta_Sans, Cormorant_Garamond, Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
+
+const cinzel = Cinzel({
+  variable: "--font-cinzel",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800", "900"],
+});
 
 const jakarta = Plus_Jakarta_Sans({
   variable: "--font-modern",
@@ -72,7 +78,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${jakarta.variable} ${cormorant.variable} ${montserrat.variable} h-full antialiased font-sans`}
+      className={`${cinzel.variable} ${jakarta.variable} ${cormorant.variable} ${montserrat.variable} h-full antialiased font-sans`}
     >
       <head>
         <script
