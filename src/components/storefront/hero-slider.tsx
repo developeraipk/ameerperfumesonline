@@ -125,7 +125,7 @@ export function HeroSlider() {
 
   return (
     <section
-      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[560px] max-h-[880px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[580px] max-h-[900px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
@@ -155,23 +155,26 @@ export function HeroSlider() {
           );
         })}
 
-        {/* Ambient Gradient Overlays for Readability (No Box Shadows) */}
+        {/* Ambient Gradient Overlays for High Legibility (No Box Shadows) */}
         <div className="absolute inset-0 bg-linear-to-r from-black/92 via-black/50 to-transparent z-15 pointer-events-none" />
         <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-transparent z-15 pointer-events-none" />
       </div>
 
-      {/* 2. MAIN SHOWCASE CONTAINER (Anchored to Bottom, Strict Viewport Fit) */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-end pb-6 sm:pb-8 lg:pb-10 pt-16">
+      {/* 2. MAIN SHOWCASE CONTAINER (Left-Center Text & Bottom-Right Cards with Centered Controls) */}
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-6 sm:py-8 lg:py-10">
         
-        {/* Grid: Active Story (Bottom-Left) + Compact Cards & Controls (Bottom-Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end w-full">
+        {/* Subtle top spacer for breathing room */}
+        <div className="h-1 sm:h-2" />
+
+        {/* Main Grid: Left-Center Story + Right Bottom Cards & Centered Controls */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto w-full">
           
-          {/* LEFT: Active Slide Narrative (Cinzel Royal Perfume Typography, Professional & Clean) */}
+          {/* LEFT: Active Narrative (Positioned Left-Center) */}
           <div
             key={current}
-            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-end text-left max-w-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-50 slide-in-from-bottom-2 pb-1"
+            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center text-left max-w-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-50 slide-in-from-bottom-2 my-auto"
           >
-            {/* Professional Luxury Perfume Name (Cinzel Roman Typography - Refined & Alluring) */}
+            {/* Professional Luxury Perfume Name (Cinzel Roman Typography - Bold & Alluring) */}
             <h1 className="font-cinzel font-semibold text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white uppercase tracking-[0.14em] sm:tracking-[0.18em] leading-[0.96] shadow-none">
               <span className="block">{activeSlide.titleLine1}</span>
               <span className="block text-gold font-light tracking-[0.16em] sm:tracking-[0.2em]">
@@ -197,7 +200,7 @@ export function HeroSlider() {
               {activeSlide.description}
             </p>
 
-            {/* Action Buttons: BUY NOW (Primary Gold CTA) + DISCOVER (Bordered) */}
+            {/* Action Buttons: BUY NOW (Gold CTA) + DISCOVER (Bordered) */}
             <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href={activeSlide.link}
@@ -217,11 +220,11 @@ export function HeroSlider() {
             </div>
           </div>
 
-          {/* RIGHT: Floating Clean Preview Cards & Controls Anchored at Bottom (NO SHADOW) */}
-          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start lg:items-end justify-end w-full pb-1">
+          {/* RIGHT: Floating Clean Preview Cards & Centered Controls Below (NO SHADOW) */}
+          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-center lg:items-end justify-center lg:justify-end w-full">
             
             {/* Horizontal Compact Preview Cards Track */}
-            <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 no-scrollbar scroll-smooth snap-x max-w-full">
+            <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 no-scrollbar scroll-smooth snap-x max-w-full justify-center lg:justify-end">
               {SLIDES.map((item, slideIdx) => {
                 const isSelected = slideIdx === current;
                 return (
@@ -255,7 +258,7 @@ export function HeroSlider() {
                       }`}
                     />
 
-                    {/* Card Content at Bottom: Pure Luxury Perfume Name in Cinzel */}
+                    {/* Card Content at Bottom: Luxury Perfume Name in Cinzel */}
                     <div className="absolute inset-x-0 bottom-0 p-2 sm:p-2.5 text-white z-10 pointer-events-none">
                       <h3 className="font-cinzel font-semibold text-[11px] sm:text-xs md:text-sm uppercase tracking-[0.14em] leading-tight group-hover:text-gold transition-colors">
                         <span className="block truncate text-white">{item.cardTitleLine1}</span>
@@ -267,41 +270,42 @@ export function HeroSlider() {
               })}
             </div>
 
-            {/* CONTROLS PLACED DIRECTLY BELOW CARDS (NO DURATION PROGRESS BAR) */}
-            <div className="mt-3 sm:mt-4 flex items-center justify-between w-full max-w-[calc(4*7.5rem+3*0.75rem)] pt-1">
-              {/* Circular Navigation Arrows (< and >) */}
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={prevSlide}
-                  aria-label="Previous slide"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
-                >
-                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
+            {/* CONTROLS CENTERED DIRECTLY BELOW THE CARDS TRACK */}
+            <div className="mt-4 flex items-center justify-center gap-5 w-full max-w-[calc(4*7.5rem+3*0.75rem)] pt-1">
+              {/* Previous Slide Arrow */}
+              <button
+                onClick={prevSlide}
+                aria-label="Previous slide"
+                className="w-10 h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-gold hover:text-gold bg-black/40 hover:bg-black/70 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
+              >
+                <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
 
-                <button
-                  onClick={nextSlide}
-                  aria-label="Next slide"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
-                >
-                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              </div>
-
-              {/* Clean Slide Counter (e.g. 01 / 04) in Cinzel */}
-              <div className="flex items-baseline gap-1 font-cinzel">
-                <span className="text-3xl sm:text-4xl font-bold text-white tracking-tight leading-none shadow-none">
+              {/* Clean Slide Counter Centered with Subtle Gold Accent (01 / 04) */}
+              <div className="flex items-baseline gap-1.5 font-cinzel px-2">
+                <span className="text-2xl sm:text-3xl font-bold text-white tracking-wider leading-none shadow-none">
                   0{current + 1}
                 </span>
-                <span className="text-xs sm:text-sm text-white/45 font-mono tracking-widest">
+                <span className="text-xs sm:text-sm text-gold-light/60 font-mono tracking-widest">
                   / 0{SLIDES.length}
                 </span>
               </div>
+
+              {/* Next Slide Arrow */}
+              <button
+                onClick={nextSlide}
+                aria-label="Next slide"
+                className="w-10 h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-gold hover:text-gold bg-black/40 hover:bg-black/70 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
+              >
+                <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
             </div>
 
           </div>
         </div>
 
+        {/* Subtle bottom spacer for balanced margins */}
+        <div className="h-1 sm:h-2" />
       </div>
     </section>
   );
