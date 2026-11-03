@@ -42,28 +42,41 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
 
   if (!isMounted) {
     return (
-      <button
-        aria-label="Toggle theme"
-        className={`p-2 rounded-full text-foreground/70 transition-colors ${className}`}
-      >
-        <Moon className="h-4 w-4 opacity-40" />
-      </button>
+      <div className={`w-14 h-7 rounded-full bg-surface border border-border/80 ${className}`} />
     );
   }
+
+  const isDark = theme === "dark";
 
   return (
     <button
       onClick={toggleTheme}
-      aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-      className={`group relative p-2 rounded-full border border-border/60 bg-surface/50 hover:bg-surface hover:border-gold/60 text-foreground transition-all duration-300 focus:outline-hidden focus:ring-1 focus:ring-gold/50 ${className}`}
+      type="button"
+      role="switch"
+      aria-checked={isDark}
+      aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+      title={`Switch to ${isDark ? "light" : "dark"} mode`}
+      className={`relative inline-flex h-8 w-15 shrink-0 cursor-pointer items-center rounded-full border border-border/80 bg-surface-warm/80 p-1 transition-colors duration-300 focus:outline-hidden focus:ring-2 focus:ring-gold/50 shadow-inner ${className}`}
     >
-      {theme === "dark" ? (
-        <Sun className="h-4 w-4 text-gold transition-transform duration-500 rotate-0 group-hover:rotate-90 group-hover:text-gold-light" />
-      ) : (
-        <Moon className="h-4 w-4 text-foreground/80 transition-transform duration-500 -rotate-12 group-hover:rotate-0 group-hover:text-gold-dark" />
-      )}
-      <span className="sr-only">Toggle Dark / Light theme</span>
+      {/* Background Icons */}
+      <span className="flex w-full justify-between px-1 text-[10px]">
+        <Sun className="h-3.5 w-3.5 text-amber-500 opacity-70" />
+        <Moon className="h-3.5 w-3.5 text-gold opacity-70" />
+      </span>
+
+      {/* Animated Sliding Thumb */}
+      <span
+        className={`absolute left-1 inline-flex h-6 w-6 transform items-center justify-center rounded-full bg-white dark:bg-charcoal text-foreground shadow-md transition-transform duration-300 ease-out ${
+          isDark ? "translate-x-7 bg-charcoal text-gold" : "translate-x-0 bg-white text-amber-500"
+        }`}
+      >
+        {isDark ? (
+          <Moon className="h-3.5 w-3.5 text-gold transition-transform duration-300 -rotate-12" />
+        ) : (
+          <Sun className="h-3.5 w-3.5 text-amber-500 transition-transform duration-300 rotate-0" />
+        )}
+      </span>
+      <span className="sr-only">Toggle dark and light mode</span>
     </button>
   );
 }

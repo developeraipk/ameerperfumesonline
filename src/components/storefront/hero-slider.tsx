@@ -3,292 +3,289 @@
 import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, ArrowRight, Sparkles, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, ArrowRight, Truck, ShieldCheck, Banknote } from "lucide-react";
 
-export interface LuxurySlide {
+export interface HeroSlideData {
   id: number;
-  image: string;
-  badge: string;
-  name: string;
-  subtitle: string;
+  eyebrow: string;
+  headlineLine1: string;
+  headlineLine2: string;
+  scriptText: string;
   description: string;
-  notes: string[];
-  ctaText: string;
-  ctaLink: string;
+  badgeTop: string;
+  badgeMiddle: string;
+  badgeBottom: string;
+  image: string;
+  primaryCtaText: string;
+  primaryCtaLink: string;
+  secondaryCtaText: string;
+  secondaryCtaLink: string;
 }
 
-const SLIDES: LuxurySlide[] = [
+const SLIDES: HeroSlideData[] = [
   {
     id: 1,
-    image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=2000&q=85",
-    badge: "Private Reserve • Extrait de Parfum",
-    name: "Oud Royale",
-    subtitle: "Aged Cambodian Agarwood & Smoked Amber",
+    eyebrow: "WELCOME TO AMEER PERFUMES",
+    headlineLine1: "TIMELESS.",
+    headlineLine2: "FOR CONNOISSEURS.",
+    scriptText: "Best Quality, Artisanal Scents!",
     description:
-      "Distilled from wild centenarian trees, enveloped in warm bourbon vanilla, Taif rose, and resinous amber for unmatched projection.",
-    notes: ["Cambodian Oud", "Smoked Amber", "Bourbon Vanilla"],
-    ctaText: "Discover Oud Royale",
-    ctaLink: "/products/oud-royale",
+      "Discover a curated selection of top-quality handcrafted fragrances formulated with aged Cambodian agarwood, Taif rose, and warm amber for South Asian climates.",
+    badgeTop: "EXTRAIT",
+    badgeMiddle: "35%",
+    badgeBottom: "OIL CONCENTRATE",
+    image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1200&q=85",
+    primaryCtaText: "SHOP NOW",
+    primaryCtaLink: "/shop",
+    secondaryCtaText: "EXPLORE COLLECTIONS",
+    secondaryCtaLink: "/shop?sort=featured",
   },
   {
     id: 2,
-    image: "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=2000&q=85",
-    badge: "Harvest 2026 • Floral Extrait",
-    name: "Imperial Rose",
-    subtitle: "Mountain Damask Rose & Kashmiri Saffron",
+    eyebrow: "HARVEST 2026 PRIVATE RESERVE",
+    headlineLine1: "VELVET ROSE.",
+    headlineLine2: "PURE RADIANCE.",
+    scriptText: "Hand-Harvested Taif Damask Petals!",
     description:
-      "Hand-harvested at dawn in high-altitude mountain valleys. An opulent bloom of velvety rose absolute grounded by creamy Mysore sandalwood.",
-    notes: ["Taif Damask Rose", "Kashmiri Saffron", "Mysore Sandalwood"],
-    ctaText: "Discover Imperial Rose",
-    ctaLink: "/products/imperial-rose",
+      "Hand-gathered at dawn in mountain valleys. An opulent bloom of velvety rose absolute grounded by Kashmiri saffron and creamy Mysore sandalwood.",
+    badgeTop: "PRIVATE",
+    badgeMiddle: "TAIF",
+    badgeBottom: "MOUNTAIN RESERVE",
+    image: "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=1200&q=85",
+    primaryCtaText: "SHOP FLORALS",
+    primaryCtaLink: "/shop?category=floral-rose",
+    secondaryCtaText: "VIEW LOOKBOOK",
+    secondaryCtaLink: "/about",
   },
   {
     id: 3,
-    image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=2000&q=85",
-    badge: "Signature Nocturne • Intense Edition",
-    name: "Velvet Amber",
-    subtitle: "Virginian Cedarwood & Smoked Leather",
+    eyebrow: "SIGNATURE NOCTURNE COLLECTION",
+    headlineLine1: "SMOKED WOODS.",
+    headlineLine2: "RICH AMBER.",
+    scriptText: "14+ Hours Unrivaled Silage!",
     description:
-      "A commanding evening silhouette. Dry cedarwood accords, smoked birch tar, and crushed cardamom formulated for 14+ hours of persistence.",
-    notes: ["Golden Amber", "Smoked Birch Tar", "Tuscan Leather"],
-    ctaText: "Discover Velvet Amber",
-    ctaLink: "/products/velvet-amber",
+      "A commanding evening presence. Virginian cedarwood, birch tar, crushed cardamom, and animalic Tuscan leather accords for nocturnal sophistication.",
+    badgeTop: "NOCTURNE",
+    badgeMiddle: "14H+",
+    badgeBottom: "LONG LASTING",
+    image: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1200&q=85",
+    primaryCtaText: "SHOP WOODY",
+    primaryCtaLink: "/shop?category=woody-amber",
+    secondaryCtaText: "VIEW BESTSELLERS",
+    secondaryCtaLink: "/shop?sort=bestseller",
   },
   {
     id: 4,
-    image: "https://images.unsplash.com/photo-1615397349754-cfa2066a298e?auto=format&fit=crop&w=2000&q=85",
-    badge: "Artisanal Stills • 100% Pure Concentrate",
-    name: "Assam Pure Attar",
-    subtitle: "Alcohol-Free Artisanal Hydro-Distillate",
+    eyebrow: "HERITAGE COPPER STILLS",
+    headlineLine1: "PURE ATTARS.",
+    headlineLine2: "ZERO ALCOHOL.",
+    scriptText: "Hydro-Distilled in Traditional Degs!",
     description:
-      "Matured for 90 days in traditional copper degs. Ancient, intimate, and concentrated for unprecedented longevity on warm skin.",
-    notes: ["Wild Assam Agarwood", "Sacred Vetiver", "White Amber"],
-    ctaText: "Explore Pure Attars",
-    ctaLink: "/products/musk-al-ameer",
+      "Non-alcoholic concentrated perfume oils matured for ninety days. Sourced from Assam agarwood and wild vetiver for intimate, eternal skin longevity.",
+    badgeTop: "100%",
+    badgeMiddle: "PURE",
+    badgeBottom: "ATTAR CONCENTRATE",
+    image: "https://images.unsplash.com/photo-1615397349754-cfa2066a298e?auto=format&fit=crop&w=1200&q=85",
+    primaryCtaText: "SHOP ATTARS",
+    primaryCtaLink: "/shop?category=attar-pure-oils",
+    secondaryCtaText: "DISCOVER THE HOUSE",
+    secondaryCtaLink: "/about",
   },
 ];
 
-const AUTOPLAY_DURATION = 6000; // 6 seconds per slide
+const AUTOPLAY_INTERVAL = 6000; // 6 seconds
 
 export function HeroSlider() {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % SLIDES.length);
-    setProgress(0);
   }, []);
 
   const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-    setProgress(0);
   }, []);
 
-  const goToSlide = (index: number) => {
-    setCurrent(index);
-    setProgress(0);
-  };
-
-  // Pure state interval progress loop
   useEffect(() => {
     if (isPaused) return;
 
-    const intervalMs = 60;
-    const increment = (100 / (AUTOPLAY_DURATION / intervalMs));
-
     const timer = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          setCurrent((c) => (c + 1) % SLIDES.length);
-          return 0;
-        }
-        return Math.min(prev + increment, 100);
-      });
-    }, intervalMs);
+      nextSlide();
+    }, AUTOPLAY_INTERVAL);
 
     return () => clearInterval(timer);
-  }, [isPaused]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") prevSlide();
-      if (e.key === "ArrowRight") nextSlide();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [prevSlide, nextSlide]);
+  }, [nextSlide, isPaused]);
 
   return (
     <section
-      className="relative w-full h-[82vh] sm:h-[88vh] overflow-hidden bg-charcoal text-white select-none"
+      className="relative w-full overflow-hidden bg-[#faf8f5] dark:bg-[#0c0c0b] text-foreground transition-colors py-8 sm:py-12 lg:py-16 select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      aria-label="Artisanal Fragrance Showcase"
+      aria-label="Storefront Hero Slider"
     >
-      {/* Background Slides with Slow Cinematic Ken-Burns Crossfade */}
-      {SLIDES.map((slide, idx) => {
-        const isActive = idx === current;
-        return (
-          <div
-            key={slide.id}
-            className={`absolute inset-0 transition-all duration-1200 ease-in-out ${
-              isActive
-                ? "opacity-100 scale-100 z-1"
-                : "opacity-0 scale-105 pointer-events-none"
-            }`}
-          >
-            <Image
-              src={slide.image}
-              alt={slide.name}
-              fill
-              priority={idx === 0}
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-            {/* Multi-tier luxury darkening & vignette */}
-            <div className="absolute inset-0 bg-black/45" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-black/50" />
-            <div className="absolute inset-0 bg-radial-[circle_at_center,transparent_0%,rgba(0,0,0,0.4)_70%,rgba(0,0,0,0.85)_100%]" />
-          </div>
-        );
-      })}
-
-      {/* Main Luxury Hero Content */}
-      <div className="relative z-10 h-full max-w-5xl mx-auto px-6 pb-20 flex flex-col items-center justify-center text-center">
-        {SLIDES.map((slide, idx) => {
-          const isActive = idx === current;
-          return (
-            <div
-              key={slide.id}
-              className={`flex flex-col items-center max-w-3xl transition-all duration-700 ease-out ${
-                isActive
-                  ? "opacity-100 translate-y-0"
-                  : "opacity-0 translate-y-6 absolute pointer-events-none"
-              }`}
-            >
-              {/* Badge */}
-              <div className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-black/60 backdrop-blur-md px-4 py-1.5 text-xs text-gold-light mb-6 shadow-lg shadow-black/30">
-                <Sparkles className="h-3 w-3 text-gold animate-pulse" />
-                <span className="tracking-[0.25em] uppercase font-medium">
-                  {slide.badge}
-                </span>
-              </div>
-
-              {/* Fragrance Name */}
-              <h1 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-light tracking-wide text-white drop-shadow-xl leading-[1.05]">
-                {slide.name}
-              </h1>
-
-              {/* Subtitle / Olfactory Family */}
-              <p className="mt-3 text-base sm:text-xl font-light tracking-wider text-gold-light drop-shadow-md">
-                {slide.subtitle}
-              </p>
-
-              {/* Evocative Description */}
-              <p className="mt-4 text-xs sm:text-sm md:text-base text-white/80 font-light leading-relaxed max-w-2xl drop-shadow-sm">
-                {slide.description}
-              </p>
-
-              {/* Scent Notes Pill List */}
-              <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-[10px] sm:text-xs uppercase tracking-[0.2em] text-white/70">
-                {slide.notes.map((note) => (
-                  <span
-                    key={note}
-                    className="px-3 py-1 rounded-full border border-white/15 bg-black/40 backdrop-blur-xs"
-                  >
-                    {note}
-                  </span>
-                ))}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="mt-8 flex items-center justify-center gap-4">
-                <Link
-                  href={slide.ctaLink}
-                  className="group inline-flex items-center gap-2 px-8 py-3.5 bg-gold text-charcoal hover:bg-gold-light hover:text-black text-xs uppercase tracking-[0.25em] font-semibold transition-all duration-300 shadow-xl shadow-gold/20 hover:scale-105"
-                >
-                  <span>{slide.ctaText}</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                </Link>
-
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center px-6 py-3.5 border border-white/30 text-white hover:border-gold hover:text-gold bg-black/30 hover:bg-black/60 backdrop-blur-md text-xs uppercase tracking-[0.25em] font-medium transition-all duration-300"
-                >
-                  View All Scents
-                </Link>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Modern Circular Frosted-Glass Navigation Arrows */}
-      <button
-        onClick={prevSlide}
-        aria-label="Previous slide"
-        className="group absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-black/40 hover:bg-black/80 text-white/80 hover:text-gold border border-white/20 hover:border-gold/60 backdrop-blur-md transition-all duration-300 shadow-lg"
-      >
-        <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6 transition-transform group-hover:-translate-x-0.5" />
-      </button>
-
-      <button
-        onClick={nextSlide}
-        aria-label="Next slide"
-        className="group absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-13 sm:h-13 rounded-full flex items-center justify-center bg-black/40 hover:bg-black/80 text-white/80 hover:text-gold border border-white/20 hover:border-gold/60 backdrop-blur-md transition-all duration-300 shadow-lg"
-      >
-        <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6 transition-transform group-hover:translate-x-0.5" />
-      </button>
-
-      {/* Modern Floating Slide Controls Bar */}
-      <div className="absolute bottom-6 sm:bottom-8 inset-x-0 z-20 flex items-center justify-center px-4">
-        <div className="inline-flex items-center gap-1 sm:gap-2 px-3 py-1.5 sm:px-4 sm:py-2 rounded-full bg-black/60 border border-white/15 backdrop-blur-xl shadow-xl shadow-black/40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative min-h-[520px] sm:min-h-[580px] lg:min-h-[620px] flex items-center">
           
-          {/* Slide Numbers & Names Tabs */}
+          {/* Slides Loop */}
           {SLIDES.map((slide, idx) => {
             const isActive = idx === current;
             return (
-              <button
+              <div
                 key={slide.id}
-                onClick={() => goToSlide(idx)}
-                aria-label={`Jump to ${slide.name}`}
-                className={`relative px-3 py-1 rounded-full text-xs transition-all duration-300 flex items-center gap-2 overflow-hidden ${
+                className={`w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center transition-all duration-700 ease-in-out ${
                   isActive
-                    ? "text-white font-medium bg-white/10"
-                    : "text-white/50 hover:text-white/90 hover:bg-white/5"
+                    ? "opacity-100 translate-x-0 z-10"
+                    : "opacity-0 absolute pointer-events-none -translate-x-4"
                 }`}
               >
-                <span className="font-mono text-[10px] tracking-widest text-gold">
-                  0{idx + 1}
-                </span>
-                <span className="hidden md:inline uppercase tracking-[0.18em] text-[10.5px]">
-                  {slide.name}
-                </span>
+                {/* LEFT COLUMN: Modern Editorial Content Matching Reference Screenshot */}
+                <div className="lg:col-span-7 flex flex-col justify-center text-left pt-4 lg:pt-0">
+                  {/* Eyebrow Tag */}
+                  <span className="text-[11px] sm:text-xs font-semibold tracking-[0.25em] uppercase text-gold-dark dark:text-gold block mb-3">
+                    {slide.eyebrow}
+                  </span>
 
-                {/* Animated active progress underline */}
-                {isActive && (
-                  <span
-                    className="absolute bottom-0 left-0 h-0.5 bg-gold rounded-full transition-all duration-75"
-                    style={{ width: `${progress}%` }}
-                  />
-                )}
-              </button>
+                  {/* High-Impact Headline (2 Lines) */}
+                  <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-sans font-black tracking-tight text-[#141414] dark:text-white leading-[1.05]">
+                    <span className="block">{slide.headlineLine1}</span>
+                    <span className="block">{slide.headlineLine2}</span>
+                  </h1>
+
+                  {/* Cursive / Script Accent Line */}
+                  <p className="mt-2 text-2xl sm:text-3xl font-serif italic text-gold-dark dark:text-gold font-normal">
+                    {slide.scriptText}
+                  </p>
+
+                  {/* Clear Description Paragraph */}
+                  <p className="mt-4 text-xs sm:text-sm md:text-base text-muted font-light leading-relaxed max-w-xl">
+                    {slide.description}
+                  </p>
+
+                  {/* Two Buttons Side by Side */}
+                  <div className="mt-8 flex flex-wrap items-center gap-4">
+                    <Link
+                      href={slide.primaryCtaLink}
+                      className="group inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#141414] dark:bg-white text-white dark:text-black text-xs uppercase tracking-[0.2em] font-semibold rounded-md hover:bg-gold hover:text-black dark:hover:bg-gold transition-all duration-300 shadow-md"
+                    >
+                      <span>{slide.primaryCtaText}</span>
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    </Link>
+
+                    <Link
+                      href={slide.secondaryCtaLink}
+                      className="inline-flex items-center px-7 py-3.5 border border-border/80 dark:border-white/20 text-foreground text-xs uppercase tracking-[0.2em] font-semibold rounded-md hover:border-gold hover:text-gold transition-all duration-300"
+                    >
+                      {slide.secondaryCtaText}
+                    </Link>
+                  </div>
+
+                  {/* Three Value Badges in Row Below Buttons */}
+                  <div className="mt-12 pt-8 border-t border-border/60 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                        <Truck className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                          FREE SHIPPING
+                        </h4>
+                        <p className="text-[11px] text-muted">On orders over Rs. 5,000</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                        <ShieldCheck className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                          PURE EXTRAIT
+                        </h4>
+                        <p className="text-[11px] text-muted">35% Oil Concentration</p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                        <Banknote className="h-4.5 w-4.5" />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-foreground">
+                          CASH ON DELIVERY
+                        </h4>
+                        <p className="text-[11px] text-muted">Across Pakistan</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* RIGHT COLUMN: Clean Studio Product Display with Floating Round Badge */}
+                <div className="lg:col-span-5 relative flex items-center justify-center">
+                  <div className="relative w-full max-w-md aspect-4/5 sm:aspect-square lg:aspect-4/5 rounded-3xl overflow-hidden bg-surface-warm/40 border border-border/70 shadow-xl">
+                    <Image
+                      src={slide.image}
+                      alt={slide.headlineLine1}
+                      fill
+                      priority={idx === 0}
+                      sizes="(max-width: 1024px) 100vw, 45vw"
+                      className="object-cover transition-transform duration-700 hover:scale-105"
+                    />
+
+                    {/* Floating Circular Badge (like "UP TO 50% OFF" in screenshot) */}
+                    <div className="absolute top-6 left-6 z-10 w-22 h-22 sm:w-24 sm:h-24 rounded-full bg-[#141414] text-white flex flex-col items-center justify-center text-center p-2 shadow-2xl border-2 border-gold/40">
+                      <span className="text-[8px] uppercase tracking-widest text-gold font-semibold">
+                        {slide.badgeTop}
+                      </span>
+                      <span className="text-xl sm:text-2xl font-black leading-none my-0.5">
+                        {slide.badgeMiddle}
+                      </span>
+                      <span className="text-[7.5px] uppercase tracking-wider text-white/80 font-medium">
+                        {slide.badgeBottom}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             );
           })}
+        </div>
 
-          <div className="w-px h-4 bg-white/20 mx-1 hidden sm:block" />
+        {/* Minimalist Circular Navigation Arrows */}
+        <button
+          onClick={prevSlide}
+          aria-label="Previous slide"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-surface/90 hover:bg-surface text-foreground hover:text-gold border border-border shadow-md transition-all duration-200"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
 
-          {/* Autoplay Pause / Play Toggle */}
-          <button
-            onClick={() => setIsPaused((prev) => !prev)}
-            aria-label={isPaused ? "Play slideshow" : "Pause slideshow"}
-            title={isPaused ? "Play slideshow" : "Pause slideshow"}
-            className="p-1.5 text-white/50 hover:text-gold transition-colors rounded-full"
-          >
-            {isPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-          </button>
+        <button
+          onClick={nextSlide}
+          aria-label="Next slide"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center bg-surface/90 hover:bg-surface text-foreground hover:text-gold border border-border shadow-md transition-all duration-200"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+
+        {/* Centered Pagination Dots (Active is Gold Pill, like Reference Image) */}
+        <div className="flex items-center justify-center gap-2 pt-6">
+          {SLIDES.map((slide, idx) => (
+            <button
+              key={slide.id}
+              onClick={() => setCurrent(idx)}
+              aria-label={`Go to slide ${idx + 1}`}
+              className="p-1 focus:outline-hidden"
+            >
+              <span
+                className={`block h-2 transition-all duration-300 rounded-full ${
+                  idx === current
+                    ? "w-7 bg-gold-dark dark:bg-gold shadow-xs"
+                    : "w-2 bg-muted/30 hover:bg-muted/60"
+                }`}
+              />
+            </button>
+          ))}
         </div>
       </div>
     </section>
