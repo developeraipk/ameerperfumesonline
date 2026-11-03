@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatPKR } from "@/lib/format";
-import { Star, Eye } from "lucide-react";
+import { Star, Eye, Flame } from "lucide-react";
 
 export interface ProductCardProps {
   id: string;
@@ -65,8 +65,9 @@ export function ProductCard({
         {/* Floating Badges (Top Left) */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
           {isBestseller && (
-            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[9px] uppercase tracking-[0.2em] font-bold bg-[#c9a96e] text-charcoal shadow-sm">
-              Bestseller
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[9px] uppercase tracking-[0.18em] font-bold bg-gold text-charcoal shadow-sm">
+              <Flame className="w-2.5 h-2.5 fill-charcoal" />
+              <span>Bestseller</span>
             </span>
           )}
           {isFeatured && !isBestseller && (

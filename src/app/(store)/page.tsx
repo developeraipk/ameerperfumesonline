@@ -1,4 +1,6 @@
 import { ProductService } from "@/services/product-service";
+import { prisma } from "@/lib/prisma";
+import { ProductStatus } from "@prisma/client";
 import { HeroSection } from "@/components/storefront/hero-section";
 import { CollectionGrid } from "@/components/storefront/collection-grid";
 import { FeaturedProducts } from "@/components/storefront/featured-products";
@@ -9,13 +11,30 @@ import { Newsletter } from "@/components/storefront/newsletter";
 export const revalidate = 60; // Revalidate every minute
 
 export default async function HomePage() {
-  const [bestsellersRaw, featuredRaw] = await Promise.all([
-    ProductService.getBestsellers(4),
-    ProductService.getFeaturedProducts(4),
-  ]);
+  // Fetch Top Bestsellers (guaranteeing at least 4 items)
+  let bestsellersRaw = await ProductService.getBestsellers(4);
+  if (bestsellersRaw.length < 4) {
+    const existingIds = bestsellersRaw.map((p) => p.id);
+    const fallbackProducts = await prisma.product.findMany({
+      where: {
+        status: ProductStatus.ACTIVE,
+        id: { notIn: existingIds },
+      },
+      include: {
+        images: { orderBy: { displayOrder: "asc" } },
+        variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
+        categories: { include: { category: true } },
+      },
+      take: 4 - bestsellersRaw.length,
+      orderBy: { createdAt: "desc" },
+    });
+    bestsellersRaw = [...bestsellersRaw, ...fallbackProducts];
+  }
+
+  const featuredRaw = await ProductService.getFeaturedProducts(4);
 
   // Format products for component props
-  const bestsellers = bestsellersRaw.map((p) => ({
+  const bestsellers = bestsellersRaw.slice(0, 4).map((p) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
@@ -23,7 +42,7 @@ export default async function HomePage() {
     fragranceFamily: p.fragranceFamily,
     shortDescription: p.shortDescription,
     isFeatured: p.isFeatured,
-    isBestseller: p.isBestseller,
+    isBestseller: true, // Display with bestseller badge in this dedicated top 4 section
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
     variants: p.variants.map((v) => ({
       size: v.size,
@@ -56,24 +75,26 @@ export default async function HomePage() {
       {/* 1. Hero Showcase with 4-Slide Auto-Slider */}
       <HeroSection />
 
-      {/* 2. Flagship Collections */}
-      <CollectionGrid />
-
-      {/* 3. Bestselling Fragrances */}
+      {/* 2. Top 4 Bestseller Perfumes (Placed Directly After Hero Slider) */}
       <FeaturedProducts
-        title="Bestselling Formulations"
-        subtitle="The Most Coveted Releases"
+        title="Top 4 Best Seller Perfumes"
+        subtitle="Pakistan's Most Coveted Artisanal Fragrance Creations"
+        badgeText="Top 4 Best Sellers"
         products={bestsellers}
-        viewAllHref="/shop?sort=bestseller"
+        viewAllHref="/shop"
       />
+
+      {/* 3. Flagship Collections (Fragrance Families) */}
+      <CollectionGrid />
 
       {/* 4. House Story & Heritage */}
       <BrandStory />
 
-      {/* 5. Featured Extraits */}
+      {/* 5. Curated Private Reserves */}
       <FeaturedProducts
         title="Curated Private Reserves"
-        subtitle="Artisanal Selections"
+        subtitle="Artisanal Selections Handcrafted in Limited Batches"
+        badgeText="Private Vault"
         products={featured}
         viewAllHref="/shop?sort=featured"
       />
@@ -81,7 +102,7 @@ export default async function HomePage() {
       {/* 6. Connoisseur Impressions */}
       <Testimonials />
 
-      {/* 7. Private Salon Newsletter */}
+      {/* 7. Private Salon Newsletter & Store Perks */}
       <Newsletter />
     </div>
   );
