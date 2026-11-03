@@ -4,7 +4,6 @@ import { ProductStatus } from "@prisma/client";
 import { HeroSection } from "@/components/storefront/hero-section";
 import { CollectionGrid } from "@/components/storefront/collection-grid";
 import { FeaturedProducts } from "@/components/storefront/featured-products";
-import { BrandStory } from "@/components/storefront/brand-story";
 import { Testimonials } from "@/components/storefront/testimonials";
 import { Newsletter } from "@/components/storefront/newsletter";
 
@@ -31,8 +30,6 @@ export default async function HomePage() {
     bestsellersRaw = [...bestsellersRaw, ...fallbackProducts];
   }
 
-  const featuredRaw = await ProductService.getFeaturedProducts(4);
-
   // Format products for component props
   const bestsellers = bestsellersRaw.slice(0, 5).map((p) => ({
     id: p.id,
@@ -43,26 +40,6 @@ export default async function HomePage() {
     shortDescription: p.shortDescription,
     isFeatured: p.isFeatured,
     isBestseller: true, // Display with bestseller badge in this dedicated top 5 section
-    images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
-    variants: p.variants.map((v) => ({
-      id: v.id,
-      sku: v.sku,
-      size: v.size,
-      price: v.price.toString(),
-      compareAtPrice: v.compareAtPrice ? v.compareAtPrice.toString() : null,
-      stockQuantity: v.stockQuantity,
-    })),
-  }));
-
-  const featured = featuredRaw.map((p) => ({
-    id: p.id,
-    name: p.name,
-    slug: p.slug,
-    brand: p.brand,
-    fragranceFamily: p.fragranceFamily,
-    shortDescription: p.shortDescription,
-    isFeatured: p.isFeatured,
-    isBestseller: p.isBestseller,
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
     variants: p.variants.map((v) => ({
       id: v.id,
@@ -92,23 +69,10 @@ export default async function HomePage() {
       {/* 3. Flagship Collections (Men, Women, Unisex) */}
       <CollectionGrid />
 
-      {/* 4. House Story & Heritage */}
-      <BrandStory />
-
-      {/* 5. Curated Private Reserves (4 Featured Items) */}
-      <FeaturedProducts
-        title="Curated Private Reserves"
-        subtitle="Artisanal Selections Handcrafted in Limited Batches"
-        badgeText="Private Vault"
-        products={featured}
-        viewAllHref="/shop?sort=featured"
-        maxItems={4}
-      />
-
-      {/* 6. Connoisseur Impressions */}
+      {/* 4. Connoisseur Impressions (Marquee Reviews) */}
       <Testimonials />
 
-      {/* 7. Private Salon Newsletter & Store Perks */}
+      {/* 5. Private Salon Newsletter & Store Perks */}
       <Newsletter />
     </div>
   );
