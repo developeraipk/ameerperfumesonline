@@ -11,9 +11,9 @@ import { Newsletter } from "@/components/storefront/newsletter";
 export const revalidate = 60; // Revalidate every minute
 
 export default async function HomePage() {
-  // Fetch Top Bestsellers (guaranteeing at least 4 items)
-  let bestsellersRaw = await ProductService.getBestsellers(4);
-  if (bestsellersRaw.length < 4) {
+  // Fetch Top 5 Bestsellers (guaranteeing at least 5 items)
+  let bestsellersRaw = await ProductService.getBestsellers(5);
+  if (bestsellersRaw.length < 5) {
     const existingIds = bestsellersRaw.map((p) => p.id);
     const fallbackProducts = await prisma.product.findMany({
       where: {
@@ -25,7 +25,7 @@ export default async function HomePage() {
         variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
         categories: { include: { category: true } },
       },
-      take: 4 - bestsellersRaw.length,
+      take: 5 - bestsellersRaw.length,
       orderBy: { createdAt: "desc" },
     });
     bestsellersRaw = [...bestsellersRaw, ...fallbackProducts];
@@ -34,7 +34,7 @@ export default async function HomePage() {
   const featuredRaw = await ProductService.getFeaturedProducts(4);
 
   // Format products for component props
-  const bestsellers = bestsellersRaw.slice(0, 4).map((p) => ({
+  const bestsellers = bestsellersRaw.slice(0, 5).map((p) => ({
     id: p.id,
     name: p.name,
     slug: p.slug,
@@ -42,7 +42,7 @@ export default async function HomePage() {
     fragranceFamily: p.fragranceFamily,
     shortDescription: p.shortDescription,
     isFeatured: p.isFeatured,
-    isBestseller: true, // Display with bestseller badge in this dedicated top 4 section
+    isBestseller: true, // Display with bestseller badge in this dedicated top 5 section
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
     variants: p.variants.map((v) => ({
       id: v.id,
@@ -79,28 +79,30 @@ export default async function HomePage() {
       {/* 1. Hero Showcase with 4-Slide Auto-Slider */}
       <HeroSection />
 
-      {/* 2. Top 4 Bestseller Perfumes (Placed Directly After Hero Slider) */}
+      {/* 2. Top 5 Bestseller Perfumes (Placed Directly After Hero Slider) */}
       <FeaturedProducts
-        title="Top 4 Best Seller Perfumes"
+        title="Top 5 Best Seller Perfumes"
         subtitle="Pakistan's Most Coveted Artisanal Fragrance Creations"
-        badgeText="Top 4 Best Sellers"
+        badgeText="Top 5 Best Sellers"
         products={bestsellers}
         viewAllHref="/shop"
+        maxItems={5}
       />
 
-      {/* 3. Flagship Collections (Fragrance Families) */}
+      {/* 3. Flagship Collections (Men, Women, Unisex) */}
       <CollectionGrid />
 
       {/* 4. House Story & Heritage */}
       <BrandStory />
 
-      {/* 5. Curated Private Reserves */}
+      {/* 5. Curated Private Reserves (4 Featured Items) */}
       <FeaturedProducts
         title="Curated Private Reserves"
         subtitle="Artisanal Selections Handcrafted in Limited Batches"
         badgeText="Private Vault"
         products={featured}
         viewAllHref="/shop?sort=featured"
+        maxItems={4}
       />
 
       {/* 6. Connoisseur Impressions */}

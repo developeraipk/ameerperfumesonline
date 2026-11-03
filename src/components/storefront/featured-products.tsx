@@ -8,6 +8,7 @@ interface FeaturedProductsProps {
   products: ProductCardProps[];
   viewAllHref?: string;
   badgeText?: string;
+  maxItems?: number;
 }
 
 export function FeaturedProducts({
@@ -15,9 +16,13 @@ export function FeaturedProducts({
   subtitle,
   products,
   viewAllHref = "/shop",
-  badgeText = "Top 4 Best Sellers",
+  badgeText = "Top 5 Best Sellers",
+  maxItems = 5,
 }: FeaturedProductsProps) {
   if (products.length === 0) return null;
+
+  const itemsToRender = products.slice(0, maxItems);
+  const isFiveItems = itemsToRender.length === 5;
 
   return (
     <section className="py-14 sm:py-18 lg:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-border/60">
@@ -51,9 +56,15 @@ export function FeaturedProducts({
         </Link>
       </div>
 
-      {/* 2. Responsive 4-Column Perfumes Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:gap-7">
-        {products.slice(0, 4).map((product) => (
+      {/* 2. Responsive Perfumes Grid (5 Columns for Top 5, 4 Columns for 4 items) */}
+      <div
+        className={
+          isFiveItems
+            ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-4.5 lg:gap-5"
+            : "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6 lg:gap-7"
+        }
+      >
+        {itemsToRender.map((product) => (
           <ProductCard key={product.id} {...product} />
         ))}
       </div>
