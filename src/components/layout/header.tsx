@@ -20,8 +20,7 @@ function useIsMounted() {
 
 const NAV_LINKS = [
   { label: "Home", href: "/", hasDropdown: false },
-  { label: "Shop", href: "/shop", hasDropdown: true },
-  { label: "Collections", href: "/shop?sort=featured", hasDropdown: true },
+  { label: "Shop", href: "/shop", hasDropdown: false },
   { label: "About Us", href: "/about", hasDropdown: false },
   { label: "Contact Us", href: "/contact", hasDropdown: false },
 ];
