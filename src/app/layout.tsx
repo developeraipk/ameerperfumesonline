@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Oswald, Cormorant_Garamond, Montserrat } from "next/font/google";
+import { Plus_Jakarta_Sans, Cormorant_Garamond, Montserrat } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const oswald = Oswald({
-  variable: "--font-oswald",
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-modern",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const cormorant = Cormorant_Garamond({
@@ -72,7 +72,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${oswald.variable} ${cormorant.variable} ${montserrat.variable} h-full antialiased font-sans`}
+      className={`${jakarta.variable} ${cormorant.variable} ${montserrat.variable} h-full antialiased font-sans`}
     >
       <head>
         <script

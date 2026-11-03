@@ -15,6 +15,7 @@ export interface HeroSlideData {
   cardTitleLine1: string;
   cardTitleLine2: string;
   price: number;
+  discountPercentage: number;
   image: string;
   link: string;
 }
@@ -31,6 +32,7 @@ const SLIDES: HeroSlideData[] = [
     cardTitleLine1: "OUD",
     cardTitleLine2: "ROYALE",
     price: 6500,
+    discountPercentage: 10,
     image:
       "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1920&q=90",
     link: "/products/oud-royale",
@@ -46,6 +48,7 @@ const SLIDES: HeroSlideData[] = [
     cardTitleLine1: "IMPERIAL",
     cardTitleLine2: "ROSE",
     price: 5800,
+    discountPercentage: 10,
     image:
       "https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=1920&q=90",
     link: "/products/imperial-rose",
@@ -61,6 +64,7 @@ const SLIDES: HeroSlideData[] = [
     cardTitleLine1: "VELVET",
     cardTitleLine2: "AMBER",
     price: 5200,
+    discountPercentage: 10,
     image:
       "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1920&q=90",
     link: "/products/velvet-amber",
@@ -76,6 +80,7 @@ const SLIDES: HeroSlideData[] = [
     cardTitleLine1: "SULTAN",
     cardTitleLine2: "ATTAR",
     price: 7200,
+    discountPercentage: 10,
     image:
       "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1920&q=90",
     link: "/products/sultan-attar",
@@ -124,15 +129,18 @@ export function HeroSlider() {
   }, [isPaused, nextSlide]);
 
   const activeSlide = SLIDES[current];
+  const discountedPrice = Math.round(
+    activeSlide.price * (1 - activeSlide.discountPercentage / 100)
+  );
 
   return (
     <section
-      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[540px] max-h-[860px] overflow-hidden bg-black text-white select-none shadow-none"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[560px] max-h-[880px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
     >
-      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Silk Cross-Fade) */}
+      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Cross-Fade) */}
       <div className="absolute inset-0 z-0">
         {SLIDES.map((slide, idx) => {
           const isActive = idx === current;
@@ -157,9 +165,9 @@ export function HeroSlider() {
           );
         })}
 
-        {/* Ambient Gradient Overlays for High Legibility (No Box Shadows) */}
-        <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/45 to-transparent z-15 pointer-events-none" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/40 to-transparent z-15 pointer-events-none" />
+        {/* Ambient Gradient Overlays for Readability (No Box Shadows) */}
+        <div className="absolute inset-0 bg-linear-to-r from-black/92 via-black/50 to-transparent z-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-transparent z-15 pointer-events-none" />
       </div>
 
       {/* 2. MAIN SHOWCASE CONTAINER (Firmly Anchored at Bottom, Strict Viewport Fit) */}
@@ -168,43 +176,64 @@ export function HeroSlider() {
         {/* Grid: Active Story (Bottom-Left) + Compact Cards & Controls (Bottom-Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end w-full">
           
-          {/* LEFT: Active Slide Narrative (Smooth fade & subtle slide) */}
+          {/* LEFT: Active Slide Narrative (Modern Font, 10% OFF Badge, Buy Now CTA) */}
           <div
             key={current}
             className="lg:col-span-6 xl:col-span-6 flex flex-col justify-end text-left max-w-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-50 slide-in-from-bottom-2 pb-1"
           >
-            {/* Origin line with horizontal dash */}
-            <div className="flex items-center gap-2 text-white/90 text-xs sm:text-sm font-medium tracking-wider mb-2">
-              <span className="w-5 h-[2px] bg-white inline-block shrink-0" />
-              <span>{activeSlide.origin}</span>
+            {/* Top Badge Row: Origin + 10% OFF Tag */}
+            <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
+              <div className="flex items-center gap-2 text-white/90 text-xs sm:text-sm font-medium tracking-wide">
+                <span className="w-5 h-[2px] bg-gold inline-block shrink-0" />
+                <span>{activeSlide.origin}</span>
+              </div>
+
+              {/* 10% OFF Badge */}
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-gold/20 border border-gold/50 text-gold text-[10px] sm:text-xs font-bold uppercase tracking-wider backdrop-blur-xs shadow-none">
+                <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+                10% OFF
+              </span>
             </div>
 
-            {/* Giant 2-Line Condensed Headline (Oswald font - NO SHADOW) */}
-            <h1 className="font-display font-bold text-5xl sm:text-7xl md:text-8xl lg:text-9xl text-white uppercase leading-[0.88] tracking-tight shadow-none">
+            {/* Giant 2-Line Headline in Modern Geometric Font (Plus Jakarta Sans - NO SHADOW) */}
+            <h1 className="font-display font-extrabold text-5xl sm:text-7xl md:text-8xl lg:text-9xl text-white uppercase leading-[0.88] tracking-tight shadow-none">
               <span className="block">{activeSlide.titleLine1}</span>
               <span className="block">{activeSlide.titleLine2}</span>
             </h1>
 
+            {/* Price with 10% Off Display */}
+            <div className="mt-3 flex items-center gap-3">
+              <span className="text-xl sm:text-2xl font-extrabold text-gold tracking-tight">
+                Rs. {discountedPrice.toLocaleString()}
+              </span>
+              <span className="line-through text-white/45 text-sm sm:text-base font-normal">
+                Rs. {activeSlide.price.toLocaleString()}
+              </span>
+              <span className="text-[11px] font-bold text-charcoal bg-gold px-2 py-0.5 rounded-xs tracking-wider uppercase">
+                SAVE 10%
+              </span>
+            </div>
+
             {/* Clean Description Paragraph */}
-            <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-white/80 font-light leading-relaxed max-w-md line-clamp-3">
+            <p className="mt-2.5 text-xs sm:text-sm text-white/80 font-normal leading-relaxed max-w-md line-clamp-3">
               {activeSlide.description}
             </p>
 
-            {/* Action Buttons (Solid Gold Circle + Bordered Pill Button - NO SHADOW) */}
-            <div className="mt-5 sm:mt-7 flex items-center gap-3.5">
+            {/* Action Buttons: BUY NOW (Primary CTA) + DISCOVER (Secondary) */}
+            <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3">
               <Link
                 href={activeSlide.link}
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gold hover:bg-gold-light text-charcoal flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shrink-0 shadow-none border-0"
-                aria-label={`View ${activeSlide.titleLine1} ${activeSlide.titleLine2}`}
+                className="inline-flex items-center justify-center gap-2.5 px-7 sm:px-8 py-3 rounded-full bg-gold hover:bg-gold-light text-charcoal font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 hover:scale-105 active:scale-95 shadow-none border-0"
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span>BUY NOW</span>
               </Link>
 
               <Link
                 href={activeSlide.link}
-                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full border border-white/60 hover:border-white text-white bg-transparent hover:bg-white/10 text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 shadow-none"
+                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full border border-white/50 hover:border-white text-white bg-transparent hover:bg-white/10 text-xs uppercase tracking-[0.16em] font-semibold transition-all duration-300 shadow-none"
               >
-                <span>DISCOVER CREATION</span>
+                <span>DISCOVER</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -240,6 +269,11 @@ export function HeroSlider() {
 
                     {/* Subtle Gradient Overlay */}
                     <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+
+                    {/* 10% OFF Mini Tag on Card Top Right */}
+                    <div className="absolute top-2 right-2 px-1.5 py-0.5 rounded-xs bg-black/70 border border-gold/40 text-[8px] font-bold text-gold tracking-tight">
+                      -10%
+                    </div>
 
                     {/* Active Top Gold Line Indicator */}
                     <div
