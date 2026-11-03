@@ -153,7 +153,7 @@ async function main() {
       gender: "UNISEX" as const,
       status: "ACTIVE" as const,
       isFeatured: true,
-      isBestseller: false,
+      isBestseller: true,
       categorySlug: "woody-amber",
       variants: [
         { sku: "VA-30", size: "30ml", price: 5200.00, compareAtPrice: 6000.00, stock: 60 },
@@ -216,6 +216,32 @@ async function main() {
         publicId: "ameer-perfumes/products/lahore-nights-main",
         url: "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=800&q=80",
         altText: "Lahore Nights Luxury Perfume Bottle",
+      },
+    },
+    {
+      name: "Sultan Attar",
+      slug: "sultan-attar",
+      shortDescription: "Pure concentrated artisanal perfume oil steeped in royal Taif rose and aged white ambergris.",
+      description:
+        "Sultan Attar is hand-poured into heavy faceted crystal flacons. Formulated at 40% Extrait concentration with zero alcohol for intimate projection and legendary longevity. Notes of royal Taif rose petals, Mysore sandalwood, and warm golden ambergris.",
+      fragranceFamily: "Attar & Pure Oils",
+      topNotes: "Taif Rose, Persian Saffron, Bergamot Blossom",
+      middleNotes: "Aged White Ambergris, Smoked Cardamom, Jasmine Sambac",
+      baseNotes: "Mysore Sandalwood, Royal Musk, Dark Oud Resin",
+      gender: "UNISEX" as const,
+      status: "ACTIVE" as const,
+      isFeatured: true,
+      isBestseller: true,
+      categorySlug: "attar-pure-oils",
+      variants: [
+        { sku: "SA-12", size: "12ml", price: 4200.00, compareAtPrice: 4900.00, stock: 40 },
+        { sku: "SA-30", size: "30ml", price: 7200.00, compareAtPrice: 8200.00, stock: 25 },
+        { sku: "SA-50", size: "50ml", price: 11500.00, compareAtPrice: 13000.00, stock: 15 },
+      ],
+      image: {
+        publicId: "ameer-perfumes/products/sultan-attar-main",
+        url: "https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80",
+        altText: "Sultan Attar Luxury Perfume Flacon",
       },
     },
   ];
