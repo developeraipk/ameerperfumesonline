@@ -119,12 +119,16 @@ export function HeroSlider() {
 
   return (
     <section
-      className="relative w-full overflow-hidden bg-[#faf8f5] dark:bg-[#0c0c0b] text-foreground transition-colors py-8 sm:py-12 lg:py-16 select-none"
+      className="relative w-full overflow-hidden bg-[#faf8f5] dark:bg-[#0c0c0b] text-foreground transition-colors py-10 sm:py-14 lg:py-18 select-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Storefront Hero Slider"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Subtle Luxury Ambient Radial Lighting */}
+      <div className="absolute top-0 right-1/4 w-[500px] h-[500px] rounded-full bg-gold/10 blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-0 left-10 w-[400px] h-[400px] rounded-full bg-gold/5 blur-[100px] pointer-events-none" />
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         <div className="relative min-h-[520px] sm:min-h-[580px] lg:min-h-[620px] flex items-center">
           
           {/* Slides Loop */}
@@ -142,9 +146,9 @@ export function HeroSlider() {
                 {/* LEFT COLUMN: Modern Editorial Content Matching Reference Screenshot */}
                 <div className="lg:col-span-7 flex flex-col justify-center text-left pt-4 lg:pt-0">
                   {/* Eyebrow Tag */}
-                  <span className="text-[11px] sm:text-xs font-semibold tracking-[0.25em] uppercase text-gold-dark dark:text-gold block mb-3">
-                    {slide.eyebrow}
-                  </span>
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold/10 border border-gold/25 text-gold-dark dark:text-gold text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-semibold mb-4 self-start">
+                    <span>{slide.eyebrow}</span>
+                  </div>
 
                   {/* High-Impact Headline (2 Lines) */}
                   <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-sans font-black tracking-tight text-[#141414] dark:text-white leading-[1.05]">
@@ -166,7 +170,7 @@ export function HeroSlider() {
                   <div className="mt-8 flex flex-wrap items-center gap-4">
                     <Link
                       href={slide.primaryCtaLink}
-                      className="group inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#141414] dark:bg-white text-white dark:text-black text-xs uppercase tracking-[0.2em] font-semibold rounded-md hover:bg-gold hover:text-black dark:hover:bg-gold transition-all duration-300 shadow-md"
+                      className="group inline-flex items-center gap-2.5 px-8 py-3.5 bg-[#141414] dark:bg-white text-white dark:text-black text-xs uppercase tracking-[0.2em] font-semibold rounded-full hover:bg-gold hover:text-black dark:hover:bg-gold transition-all duration-300 shadow-md hover:shadow-xl"
                     >
                       <span>{slide.primaryCtaText}</span>
                       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
@@ -174,16 +178,16 @@ export function HeroSlider() {
 
                     <Link
                       href={slide.secondaryCtaLink}
-                      className="inline-flex items-center px-7 py-3.5 border border-border/80 dark:border-white/20 text-foreground text-xs uppercase tracking-[0.2em] font-semibold rounded-md hover:border-gold hover:text-gold transition-all duration-300"
+                      className="inline-flex items-center px-7 py-3.5 border border-border/80 dark:border-white/20 bg-surface/60 backdrop-blur-xs text-foreground text-xs uppercase tracking-[0.2em] font-semibold rounded-full hover:border-gold hover:text-gold hover:bg-surface transition-all duration-300 shadow-xs"
                     >
                       {slide.secondaryCtaText}
                     </Link>
                   </div>
 
                   {/* Three Value Badges in Row Below Buttons */}
-                  <div className="mt-12 pt-8 border-t border-border/60 grid grid-cols-1 sm:grid-cols-3 gap-6 text-left">
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                  <div className="mt-12 pt-8 border-t border-border/60 grid grid-cols-1 sm:grid-cols-3 gap-5 text-left">
+                    <div className="flex items-center gap-3 p-3 rounded-2xl bg-surface/70 border border-border/60 shadow-xs">
+                      <div className="p-2 rounded-xl bg-gold/10 text-gold-dark dark:text-gold shrink-0">
                         <Truck className="h-4.5 w-4.5" />
                       </div>
                       <div>
@@ -194,8 +198,8 @@ export function HeroSlider() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-2xl bg-surface/70 border border-border/60 shadow-xs">
+                      <div className="p-2 rounded-xl bg-gold/10 text-gold-dark dark:text-gold shrink-0">
                         <ShieldCheck className="h-4.5 w-4.5" />
                       </div>
                       <div>
@@ -206,8 +210,8 @@ export function HeroSlider() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-surface border border-border/60 text-gold-dark dark:text-gold shrink-0">
+                    <div className="flex items-center gap-3 p-3 rounded-2xl bg-surface/70 border border-border/60 shadow-xs">
+                      <div className="p-2 rounded-xl bg-gold/10 text-gold-dark dark:text-gold shrink-0">
                         <Banknote className="h-4.5 w-4.5" />
                       </div>
                       <div>
