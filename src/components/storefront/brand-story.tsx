@@ -1,107 +1,143 @@
-import Image from "next/image";
 import Link from "next/link";
-import { Sparkles, ArrowRight, ShieldCheck, Flame, Leaf, Clock } from "lucide-react";
+import { Droplets, Clock, Leaf, ShieldCheck, ArrowRight, MessageCircle } from "lucide-react";
+
+interface AtelierPillar {
+  number: string;
+  badge: string;
+  title: string;
+  description: string;
+  icon: typeof Droplets;
+}
+
+const PILLARS: AtelierPillar[] = [
+  {
+    number: "01",
+    badge: "35% Oil Strength",
+    title: "Pure Extrait Concentration",
+    description:
+      "Formulated at maximum oil saturation to deliver 16+ hours of enduring sillage, calibrated specifically for South Asian climates.",
+    icon: Droplets,
+  },
+  {
+    number: "02",
+    badge: "90-Day Maceration",
+    title: "Cellar Vault Maturation",
+    description:
+      "Every batch rests unhurried in temperature-controlled vaults to harmonize raw resins, ambergris, and floral absolutes.",
+    icon: Clock,
+  },
+  {
+    number: "03",
+    badge: "Zero Synthetic Fillers",
+    title: "Artisanal Raw Distillates",
+    description:
+      "Ethically sourced Cambodian agarwood, Taif mountain rose petals, and Madagascar vanilla steeped in pure artisanal bases.",
+    icon: Leaf,
+  },
+  {
+    number: "04",
+    badge: "Complimentary 2ml Vial",
+    title: "Risk-Free Trial Guarantee",
+    description:
+      "Every full-size flacon includes a 2ml matching sample vial to test on skin before opening the sealed master box.",
+    icon: ShieldCheck,
+  },
+];
 
 export function BrandStory() {
-  const stats = [
-    { value: "35%", label: "Extrait Concentration", icon: Flame, desc: "Highest luxury grade" },
-    { value: "14+ Hrs", label: "Enduring Projection", icon: Clock, desc: "Calibrated for South Asia" },
-    { value: "100%", label: "Botanical Extracts", icon: Leaf, desc: "Pure aged Cambodian oud" },
-    { value: "24-48h", label: "Nationwide Dispatch", icon: ShieldCheck, desc: "Insured express delivery" },
-  ];
-
   return (
-    <section className="py-20 sm:py-28 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
-      <div className="bg-[#faf8f5] dark:bg-[#111110] rounded-3xl p-6 sm:p-10 lg:p-16 border border-border/80 shadow-[0_20px_50px_rgba(0,0,0,0.04)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.3)]">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-          {/* Left Column: Editorial Studio Flacon & Glass Credential Card */}
-          <div className="lg:col-span-5 relative">
-            <div className="relative aspect-4/5 w-full rounded-2xl overflow-hidden bg-[#eae5dc] dark:bg-[#1a1a19] shadow-2xl border border-white/40 dark:border-white/10">
-              <Image
-                src="https://images.unsplash.com/photo-1547887537-6158d64c35b3?auto=format&fit=crop&w=1200&q=80"
-                alt="Artisanal perfume creation by Ameer Perfumes"
-                fill
-                sizes="(max-width: 1024px) 100vw, 40vw"
-                className="object-cover transition-transform duration-700 hover:scale-105"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-black/70 via-transparent to-black/10" />
+    <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-border/60">
+      {/* 1. Professional Minimalist Header */}
+      <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
+        <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.24em] font-semibold text-gold-dark dark:text-gold block mb-2.5">
+          Atelier Excellence
+        </span>
+        <h2 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-foreground">
+          The House Standards
+        </h2>
+        <p className="mt-2.5 text-sm sm:text-base font-serif italic text-gold-dark dark:text-gold font-normal">
+          Crafted with Uncompromising Oil Purity and Classical Cellar Maturation
+        </p>
+      </div>
 
-              {/* Floating Frosted Glass Guarantee Card */}
-              <div className="absolute bottom-5 left-5 right-5 bg-black/75 dark:bg-black/85 backdrop-blur-md p-5 rounded-xl border border-gold/30 text-white shadow-xl">
-                <span className="text-[9px] uppercase tracking-[0.25em] text-gold font-bold block mb-1">
-                  Atelier Maturation Standard
+      {/* 2. Four Clean Luxury Pillar Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+        {PILLARS.map((pillar) => {
+          const Icon = pillar.icon;
+          return (
+            <div
+              key={pillar.number}
+              className="group relative p-6 sm:p-7 rounded-2xl bg-surface/90 dark:bg-surface/50 backdrop-blur-xs border border-border/80 dark:border-white/10 hover:border-gold/60 dark:hover:border-gold/50 transition-all duration-300 shadow-xs flex flex-col justify-between"
+            >
+              <div>
+                {/* Top Row: Index Number and Icon */}
+                <div className="flex items-center justify-between mb-5">
+                  <span className="font-cinzel text-xl sm:text-2xl font-semibold text-gold-dark/60 dark:text-gold/60 group-hover:text-gold transition-colors">
+                    {pillar.number}
+                  </span>
+                  <div className="w-10 h-10 rounded-xl bg-gold/10 border border-gold/25 flex items-center justify-center text-gold-dark dark:text-gold group-hover:bg-gold group-hover:text-charcoal transition-all duration-300">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                </div>
+
+                {/* Badge */}
+                <span className="inline-block px-2.5 py-0.5 rounded-full text-[9px] uppercase tracking-wider font-semibold bg-surface-warm/80 dark:bg-charcoal/80 text-foreground/85 border border-border/70 dark:border-white/10 mb-2.5">
+                  {pillar.badge}
                 </span>
-                <p className="font-serif text-sm sm:text-base font-light italic text-white/95 leading-relaxed">
-                  &ldquo;Every flacon is matured for ninety days to harmonize rare raw resins and botanical absolutes.&rdquo;
+
+                {/* Title */}
+                <h3 className="font-cinzel text-base sm:text-lg font-semibold text-foreground group-hover:text-gold-dark dark:group-hover:text-gold transition-colors leading-snug">
+                  {pillar.title}
+                </h3>
+
+                {/* Description */}
+                <p className="mt-2 text-xs text-muted leading-relaxed font-light">
+                  {pillar.description}
                 </p>
               </div>
+
+              {/* Bottom Subtle Accent Line */}
+              <div className="mt-6 pt-4 border-t border-border/50 group-hover:border-gold/30 transition-colors" />
             </div>
+          );
+        })}
+      </div>
+
+      {/* 3. Professional Trust & Concierge Fulfillment Bar */}
+      <div className="mt-8 sm:mt-10 rounded-2xl bg-surface/80 dark:bg-surface/40 border border-border/70 dark:border-white/10 p-5 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-5 text-center md:text-left">
+        <div className="flex flex-col sm:flex-row items-center gap-4 sm:gap-6">
+          <div className="w-12 h-12 rounded-full bg-gold/15 border border-gold/30 flex items-center justify-center text-gold shrink-0">
+            <ShieldCheck className="w-6 h-6 text-gold" />
           </div>
-
-          {/* Right Column: Narrative & Luxury Metric Cards */}
-          <div className="lg:col-span-7 flex flex-col justify-center text-left">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/10 border border-gold/25 text-gold-dark dark:text-gold text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-medium mb-3 self-start">
-              <Sparkles className="h-3 w-3 text-gold" />
-              <span>The House Heritage</span>
-            </div>
-
-            <h2 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-light tracking-tight text-foreground leading-[1.12]">
-              Formulated for <span className="italic font-normal text-gold-dark dark:text-gold">Sillage</span>, Revered for Heritage
-            </h2>
-
-            <p className="mt-2 text-xl font-serif italic text-gold-dark dark:text-gold font-normal">
-              Where Eastern Tradition Meets Master Perfumery
+          <div>
+            <h4 className="font-cinzel text-sm sm:text-base font-semibold text-foreground">
+              Complimentary Nationwide Express & Cash on Delivery
+            </h4>
+            <p className="text-xs text-muted font-light mt-0.5">
+              Insured 24–48 hour dispatch across Karachi, Lahore, Islamabad, and nationwide.
             </p>
-
-            <p className="mt-4 text-xs sm:text-sm text-muted font-light leading-relaxed">
-              Founded on the belief that scent is the most intimate form of memory, Ameer Perfumes revives traditional Eastern perfumery with European precision. Each creation is blended with aged Cambodian oudh, wild Taif rose petals, and warm Madagascar vanilla.
-            </p>
-
-            <p className="mt-2 text-xs sm:text-sm text-muted font-light leading-relaxed">
-              Standard commercial Eau de Toilettes vanish within hours in South Asian climates. Ameer formulations boast a generous 30% to 35% oil concentration (Extrait de Parfum), ensuring exceptional projection from dawn till midnight across Karachi, Lahore, and Islamabad.
-            </p>
-
-            {/* 4 Modern Metric Counter Cards */}
-            <div className="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-              {stats.map((s, i) => {
-                const Icon = s.icon;
-                return (
-                  <div
-                    key={i}
-                    className="p-3.5 sm:p-4 rounded-xl bg-surface border border-border/80 shadow-xs hover:border-gold/50 transition-colors"
-                  >
-                    <Icon className="w-4 h-4 text-gold mb-2" />
-                    <span className="font-serif text-xl sm:text-2xl font-bold text-foreground block">
-                      {s.value}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider font-semibold text-foreground/90 block mt-0.5">
-                      {s.label}
-                    </span>
-                    <span className="text-[9px] text-muted block mt-0.5">
-                      {s.desc}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* CTAs */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                href="/about"
-                className="group inline-flex items-center gap-2 px-7 py-3.5 bg-[#141414] dark:bg-white text-white dark:text-black text-xs uppercase tracking-[0.2em] font-semibold rounded-full hover:bg-gold hover:text-black dark:hover:bg-gold transition-all duration-300 shadow-md"
-              >
-                <span>Discover The Heritage</span>
-                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <Link
-                href="/shop"
-                className="inline-flex items-center px-6 py-3.5 border border-border/80 dark:border-white/20 text-foreground text-xs uppercase tracking-[0.2em] font-semibold rounded-full hover:border-gold hover:text-gold transition-all duration-300"
-              >
-                Explore Formulations
-              </Link>
-            </div>
           </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex items-center gap-3 shrink-0 flex-wrap justify-center">
+          <a
+            href="https://wa.me/923001234567"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-border/80 hover:border-gold bg-surface text-xs uppercase tracking-[0.16em] font-semibold text-foreground hover:text-gold transition-all duration-300 shadow-none"
+          >
+            <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Fragrance Concierge</span>
+          </a>
+
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal text-xs uppercase tracking-[0.16em] font-semibold transition-all duration-300 shadow-none"
+          >
+            <span>Explore All Perfumes</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
     </section>
