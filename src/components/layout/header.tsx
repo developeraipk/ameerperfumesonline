@@ -10,10 +10,6 @@ import {
   Menu,
   ChevronDown,
   ArrowRight,
-  Flame,
-  Flower2,
-  Gem,
-  Sparkles,
 } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
@@ -29,21 +25,88 @@ function useIsMounted() {
   );
 }
 
+// 1. Man Icon (Universal Male ♂ Symbol)
+function MaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="10" cy="14" r="5" />
+      <path d="M19 5l-5.4 5.4" />
+      <path d="M19 5h-5" />
+      <path d="M19 5v5" />
+    </svg>
+  );
+}
+
+// 2. Woman Icon (Universal Female ♀ Symbol)
+function FemaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="9" r="5" />
+      <path d="M12 14v7" />
+      <path d="M9 17.5h6" />
+    </svg>
+  );
+}
+
+// 3. Unisex Icon (Combined Men & Women ♂♀ Symbols)
+function UnisexIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {/* Female symbol on left */}
+      <circle cx="7.5" cy="8.5" r="3.5" />
+      <path d="M7.5 12v6" />
+      <path d="M5 15h5" />
+      {/* Male symbol on right */}
+      <circle cx="15.5" cy="15" r="3.5" />
+      <path d="M20 7.5l-2.8 2.8" />
+      <path d="M20 7.5h-3.5" />
+      <path d="M20 7.5v3.5" />
+    </svg>
+  );
+}
+
 const GENDER_DROPDOWN = [
   {
     title: "Men's Perfumes",
     href: "/shop?gender=MEN",
-    icon: Flame,
+    icon: MaleIcon,
   },
   {
     title: "Women's Perfumes",
     href: "/shop?gender=WOMEN",
-    icon: Flower2,
+    icon: FemaleIcon,
   },
   {
     title: "Unisex Fragrances",
     href: "/shop?gender=UNISEX",
-    icon: Gem,
+    icon: UnisexIcon,
   },
 ];
 
@@ -112,7 +175,7 @@ export function Header() {
           </Link>
         </div>
 
-        {/* 2. CENTER: Clean Navigation with "Fragrances ˅" Dropdown (Men, Women, Unisex) */}
+        {/* 2. CENTER: Clean Navigation with "Fragrances ˅" Dropdown */}
         <nav className="hidden lg:flex items-center gap-7 xl:gap-9 text-xs uppercase tracking-[0.18em] font-medium">
           {/* Home Link */}
           <Link
@@ -150,7 +213,7 @@ export function Header() {
               )}
             </Link>
 
-            {/* Dropdown Floating Panel (Clean layout: Proper Icons, No Clutter Text) */}
+            {/* Dropdown Floating Panel (Men icon, Women icon, Unisex both icon, NO icon on view all) */}
             {isDropdownOpen && (
               <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 animate-in fade-in-50 zoom-in-95 duration-200">
                 <div className="w-60 p-2 rounded-2xl bg-surface/95 dark:bg-[#141413]/95 backdrop-blur-2xl border border-border/80 dark:border-white/10 shadow-2xl">
@@ -175,16 +238,13 @@ export function Header() {
 
                   <div className="my-1 border-t border-border/60 dark:border-white/10" />
 
-                  {/* View All Option */}
+                  {/* View All Option (NO ICON in front as requested) */}
                   <Link
                     href="/shop"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 rounded-xl text-[10px] uppercase tracking-[0.18em] font-bold text-gold hover:bg-gold/20 transition-all group/all"
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[10px] uppercase tracking-[0.18em] font-bold text-gold hover:bg-gold/20 transition-all group/all"
                   >
-                    <span className="flex items-center gap-2">
-                      <Sparkles className="w-3 h-3 text-gold" />
-                      <span>View All Fragrances</span>
-                    </span>
+                    <span>View All Perfumes</span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/all:translate-x-1" />
                   </Link>
                 </div>

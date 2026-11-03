@@ -2,6 +2,71 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Sparkles } from "lucide-react";
 
+// 1. Man Icon (♂)
+function MaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="10" cy="14" r="5" />
+      <path d="M19 5l-5.4 5.4" />
+      <path d="M19 5h-5" />
+      <path d="M19 5v5" />
+    </svg>
+  );
+}
+
+// 2. Woman Icon (♀)
+function FemaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="9" r="5" />
+      <path d="M12 14v7" />
+      <path d="M9 17.5h6" />
+    </svg>
+  );
+}
+
+// 3. Unisex Icon (♂♀ Combined)
+function UnisexIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="7.5" cy="8.5" r="3.5" />
+      <path d="M7.5 12v6" />
+      <path d="M5 15h5" />
+      <circle cx="15.5" cy="15" r="3.5" />
+      <path d="M20 7.5l-2.8 2.8" />
+      <path d="M20 7.5h-3.5" />
+      <path d="M20 7.5v3.5" />
+    </svg>
+  );
+}
+
 interface GenderCardData {
   id: string;
   badge: string;
@@ -10,6 +75,7 @@ interface GenderCardData {
   buttonLabel: string;
   imageUrl: string;
   href: string;
+  icon: typeof MaleIcon;
 }
 
 const GENDER_CARDS: GenderCardData[] = [
@@ -22,6 +88,7 @@ const GENDER_CARDS: GenderCardData[] = [
     imageUrl:
       "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=MEN",
+    icon: MaleIcon,
   },
   {
     id: "women",
@@ -32,6 +99,7 @@ const GENDER_CARDS: GenderCardData[] = [
     imageUrl:
       "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=WOMEN",
+    icon: FemaleIcon,
   },
   {
     id: "unisex",
@@ -42,6 +110,7 @@ const GENDER_CARDS: GenderCardData[] = [
     imageUrl:
       "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=UNISEX",
+    icon: UnisexIcon,
   },
 ];
 
@@ -64,53 +133,57 @@ export function CollectionGrid() {
 
       {/* 2. Visual, Clean Gender Cards with Dedicated Action Buttons */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-        {GENDER_CARDS.map((card) => (
-          <div
-            key={card.id}
-            className="group relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-[3/4] rounded-3xl overflow-hidden border border-border/80 dark:border-white/10 hover:border-gold/70 dark:hover:border-gold/60 transition-all duration-500 shadow-none flex flex-col justify-between p-6 sm:p-7 text-white"
-          >
-            {/* Background Image with Slow Smooth Zoom */}
-            <Image
-              src={card.imageUrl}
-              alt={card.title}
-              fill
-              sizes="(max-width: 768px) 100vw, 33vw"
-              className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108"
-            />
+        {GENDER_CARDS.map((card) => {
+          const IconComponent = card.icon;
+          return (
+            <div
+              key={card.id}
+              className="group relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-[3/4] rounded-3xl overflow-hidden border border-border/80 dark:border-white/10 hover:border-gold/70 dark:hover:border-gold/60 transition-all duration-500 shadow-none flex flex-col justify-between p-6 sm:p-7 text-white"
+            >
+              {/* Background Image with Slow Smooth Zoom */}
+              <Image
+                src={card.imageUrl}
+                alt={card.title}
+                fill
+                sizes="(max-width: 768px) 100vw, 33vw"
+                className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108"
+              />
 
-            {/* Ambient Dark Scrim Gradient */}
-            <div className="absolute inset-0 bg-linear-to-t from-black/92 via-black/45 to-black/20 group-hover:from-black/95 transition-all duration-300 pointer-events-none" />
+              {/* Ambient Dark Scrim Gradient */}
+              <div className="absolute inset-0 bg-linear-to-t from-black/92 via-black/45 to-black/20 group-hover:from-black/95 transition-all duration-300 pointer-events-none" />
 
-            {/* Top Pill Tag */}
-            <div className="relative z-10 flex items-center justify-between">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/20 dark:bg-black/50 backdrop-blur-md border border-white/25 text-white text-[10px] uppercase tracking-[0.22em] font-semibold font-serif italic">
-                {card.badge}
-              </span>
+              {/* Top Pill Tag with Icon */}
+              <div className="relative z-10 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 dark:bg-black/50 backdrop-blur-md border border-white/25 text-white text-[10px] uppercase tracking-[0.22em] font-semibold font-serif italic">
+                  <IconComponent className="w-3 h-3 text-gold" />
+                  <span>{card.badge}</span>
+                </span>
+              </div>
+
+              {/* Bottom Content: Clean Title, Scent Notes, and Dedicated Action Button */}
+              <div className="relative z-10 flex flex-col">
+                {/* Grand Title in Royal Cinzel */}
+                <h3 className="font-cinzel text-2xl sm:text-3xl font-semibold tracking-wide text-white group-hover:text-gold transition-colors leading-tight">
+                  {card.title}
+                </h3>
+
+                {/* Single Refined Note Line */}
+                <p className="mt-1.5 text-xs text-white/80 font-light tracking-wide">
+                  {card.subnote}
+                </p>
+
+                {/* Dedicated Button for this Gender */}
+                <Link
+                  href={card.href}
+                  className="mt-4 w-full py-3 px-5 rounded-full bg-white/20 hover:bg-gold hover:text-charcoal backdrop-blur-md border border-white/30 text-white text-xs uppercase tracking-[0.16em] font-bold flex items-center justify-center gap-2 transition-all duration-300 group-hover:bg-gold group-hover:text-charcoal group-hover:border-gold shadow-xs active:scale-95"
+                >
+                  <span>{card.buttonLabel}</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
+                </Link>
+              </div>
             </div>
-
-            {/* Bottom Content: Clean Title, Scent Notes, and Dedicated Action Button */}
-            <div className="relative z-10 flex flex-col">
-              {/* Grand Title in Royal Cinzel */}
-              <h3 className="font-cinzel text-2xl sm:text-3xl font-semibold tracking-wide text-white group-hover:text-gold transition-colors leading-tight">
-                {card.title}
-              </h3>
-
-              {/* Single Refined Note Line */}
-              <p className="mt-1.5 text-xs text-white/80 font-light tracking-wide">
-                {card.subnote}
-              </p>
-
-              {/* Dedicated Button for this Gender */}
-              <Link
-                href={card.href}
-                className="mt-4 w-full py-3 px-5 rounded-full bg-white/20 hover:bg-gold hover:text-charcoal backdrop-blur-md border border-white/30 text-white text-xs uppercase tracking-[0.16em] font-bold flex items-center justify-center gap-2 transition-all duration-300 group-hover:bg-gold group-hover:text-charcoal group-hover:border-gold shadow-xs active:scale-95"
-              >
-                <span>{card.buttonLabel}</span>
-                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );
