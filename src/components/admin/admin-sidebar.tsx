@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -12,7 +13,6 @@ import {
   Users,
   Settings,
   ArrowUpRight,
-  Sparkles,
   Tag,
 } from "lucide-react";
 
@@ -33,13 +33,16 @@ export function AdminSidebar() {
   return (
     <aside className="w-64 border-r border-border bg-charcoal text-ivory min-h-screen flex flex-col shrink-0">
       {/* Brand Header */}
-      <div className="h-16 border-b border-white/10 px-6 flex items-center justify-between">
+      <div className="h-16 border-b border-white/10 px-5 flex items-center justify-between">
         <Link href="/admin" className="flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-gold" />
-          <span className="font-serif tracking-widest text-base font-semibold uppercase text-gold">
-            AMEER
-          </span>
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground ml-1">
+          <Image
+            src="/images/logo.png"
+            alt="Ameer Perfumes"
+            width={120}
+            height={70}
+            className="h-8 w-auto object-contain brightness-110"
+          />
+          <span className="text-[9px] uppercase tracking-wider text-gold/80 border border-gold/30 rounded-xs px-1.5 py-0.5 ml-1">
             Portal
           </span>
         </Link>

@@ -14,6 +14,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXTAUTH_URL || "https://ameerperfumes.pk"),
   title: "Ameer Perfumes | Luxury Fragrances Pakistan",
   description:
     "Discover exquisite, luxury perfumes and bespoke fragrances crafted with artisanal perfection. Experience luxury delivered across Pakistan.",
@@ -27,6 +28,24 @@ export const metadata: Metadata = {
     "perfume karachi lahore islamabad",
   ],
   authors: [{ name: "Ameer Perfumes" }],
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/favicon.ico",
+    apple: "/apple-icon.png",
+  },
+  openGraph: {
+    title: "Ameer Perfumes | Luxury Fragrances Pakistan",
+    description:
+      "Discover exquisite, luxury perfumes and bespoke fragrances crafted with artisanal perfection. Experience luxury delivered across Pakistan.",
+    images: [
+      {
+        url: "/images/logo.png",
+        width: 314,
+        height: 183,
+        alt: "Ameer Perfumes Official Logo",
+      },
+    ],
+  },
 };
 
 export const viewport: Viewport = {

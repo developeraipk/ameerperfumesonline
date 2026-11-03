@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, User, Menu, Sparkles, ChevronDown } from "lucide-react";
+import { Search, ShoppingBag, User, Menu, ChevronDown } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -63,18 +64,15 @@ export function Header() {
             <Menu className="h-5 w-5" />
           </button>
 
-          <Link href="/" className="group flex items-center gap-3 select-none py-1">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gold/10 border border-gold/30 flex items-center justify-center text-gold group-hover:bg-gold group-hover:text-charcoal transition-all shadow-xs">
-              <Sparkles className="h-4.5 w-4.5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif text-lg sm:text-xl md:text-2xl tracking-[0.18em] font-medium text-foreground group-hover:text-gold transition-colors leading-tight">
-                AMEER PERFUMES
-              </span>
-              <span className="text-[8px] sm:text-[9px] uppercase tracking-[0.25em] text-gold font-medium">
-                Haute Parfumerie
-              </span>
-            </div>
+          <Link href="/" className="group flex items-center py-1 select-none">
+            <Image
+              src="/images/logo.png"
+              alt="Ameer Perfumes Official Logo"
+              width={180}
+              height={105}
+              priority
+              className="h-10 sm:h-12 md:h-13 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+            />
           </Link>
         </div>
 

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { AdminService } from "@/services/admin-service";
 import { formatPKR, formatDate } from "@/lib/format";
 import { PrintButton } from "@/components/admin/print-button";
@@ -35,9 +36,13 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
         {/* Invoice Header */}
         <div className="flex justify-between items-start border-b border-zinc-900 pb-6 mb-8">
           <div>
-            <h1 className="font-serif text-3xl font-bold tracking-widest uppercase text-zinc-900">
-              AMEER
-            </h1>
+            <Image
+              src="/images/logo.png"
+              alt="Ameer Perfumes"
+              width={160}
+              height={93}
+              className="h-12 w-auto object-contain mb-2"
+            />
             <span className="text-[10px] tracking-[0.3em] uppercase text-zinc-500 block font-medium">
               Haute Parfumerie • Pakistan
             </span>

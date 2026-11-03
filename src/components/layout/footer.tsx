@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Sparkles, MapPin, Phone, Mail, ShieldCheck } from "lucide-react";
+import Image from "next/image";
+import { MapPin, Phone, Mail, ShieldCheck } from "lucide-react";
 
 export function Footer() {
   return (
@@ -8,15 +9,15 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-12 border-b border-border/20">
           {/* Col 1: Brand Philosophy */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-gold" />
-              <span className="text-[10px] uppercase tracking-[0.3em] text-gold font-medium">
-                The House of
-              </span>
-            </div>
-            <h3 className="font-serif text-2xl font-light tracking-widest text-white">
-              AMEER PERFUMES
-            </h3>
+            <Link href="/" className="inline-block group">
+              <Image
+                src="/images/logo.png"
+                alt="Ameer Perfumes Official Logo"
+                width={180}
+                height={105}
+                className="h-12 sm:h-14 w-auto object-contain brightness-110 drop-shadow-sm transition-transform group-hover:scale-105"
+              />
+            </Link>
             <p className="text-xs text-muted-light font-light leading-relaxed max-w-sm">
               Artisanal luxury perfumery rooted in timeless heritage. Handcrafted with aged agarwood, Damask rose, and golden amber, formulated for enduring sillage across Pakistan.
             </p>

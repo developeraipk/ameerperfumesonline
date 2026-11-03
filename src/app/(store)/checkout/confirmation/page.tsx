@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/format";
@@ -120,6 +121,16 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
       {/* Header Banner */}
       <div className="text-center max-w-xl mx-auto mb-10">
+        <Link href="/" className="inline-block group mb-4">
+          <Image
+            src="/images/logo.png"
+            alt="Ameer Perfumes Official Logo"
+            width={180}
+            height={105}
+            priority
+            className="h-14 sm:h-16 w-auto mx-auto object-contain transition-transform group-hover:scale-105"
+          />
+        </Link>
         <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center">
           <CheckCircle className="w-8 h-8 text-gold-dark" />
         </div>

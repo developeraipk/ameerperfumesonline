@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { X, User, ShoppingBag, Search } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -33,9 +34,15 @@ export function MobileNav() {
         <div>
           {/* Top Brand & Theme Toggle Bar */}
           <div className="flex items-center justify-between pb-5 border-b border-border/60">
-            <h2 className="font-serif text-lg tracking-[0.2em] text-foreground">
-              AMEER <span className="text-gold font-light">PERFUMES</span>
-            </h2>
+            <Link href="/" onClick={closeMobileMenu} className="flex items-center">
+              <Image
+                src="/images/logo.png"
+                alt="Ameer Perfumes Official Logo"
+                width={150}
+                height={87}
+                className="h-10 w-auto object-contain"
+              />
+            </Link>
             
             <div className="flex items-center gap-2">
               <ThemeToggle />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -64,15 +65,17 @@ export default function RegisterPage() {
       <div className="w-full max-w-md border border-border bg-surface p-8 shadow-sm sm:p-10">
         {/* Header */}
         <div className="text-center">
-          <Link href="/" className="inline-block">
-            <span className="text-[10px] uppercase tracking-[0.3em] text-gold font-medium">
-              The House of
-            </span>
-            <h1 className="text-2xl font-serif font-light tracking-wider text-foreground">
-              AMEER PERFUMES
-            </h1>
+          <Link href="/" className="inline-block group mb-2">
+            <Image
+              src="/images/logo.png"
+              alt="Ameer Perfumes Official Logo"
+              width={180}
+              height={105}
+              priority
+              className="h-14 sm:h-16 w-auto mx-auto object-contain transition-transform group-hover:scale-105 drop-shadow-sm"
+            />
           </Link>
-          <div className="mt-6 flex items-center justify-center gap-1.5 text-xs text-gold-dark">
+          <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-gold-dark">
             <Sparkles className="h-3.5 w-3.5 text-gold" />
             <span className="uppercase tracking-widest font-medium">Create Member Profile</span>
           </div>
