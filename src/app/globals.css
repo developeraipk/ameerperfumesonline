@@ -27,6 +27,10 @@
 }
 
 @theme inline {
+  --font-display: var(--font-oswald), sans-serif;
+  --font-serif: var(--font-cormorant), serif;
+  --font-sans: var(--font-montserrat), sans-serif;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);

@@ -128,16 +128,9 @@ export function HeroSlider() {
 
   const activeSlide = SLIDES[current];
 
-  // Ordered preview cards (showing other slides in cyclic order)
-  const previewIndices = [
-    (current + 1) % SLIDES.length,
-    (current + 2) % SLIDES.length,
-    (current + 3) % SLIDES.length,
-  ];
-
   return (
     <section
-      className="relative w-full overflow-hidden bg-black text-white select-none transition-all duration-700"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[540px] max-h-[860px] overflow-hidden bg-black text-white select-none transition-all duration-700"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
@@ -162,125 +155,135 @@ export function HeroSlider() {
           </div>
         ))}
 
-        {/* Cinematic Vignette & Deep Lighting Scrims for 100% Text Legibility */}
+        {/* Multi-Layer Cinematic Vignettes for High Text Legibility */}
         <div className="absolute inset-0 bg-linear-to-r from-black/95 via-black/75 to-black/35" />
         <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/40 to-black/30" />
         <div className="absolute inset-0 bg-radial-at-c from-transparent via-transparent to-black/80" />
       </div>
 
-      {/* 2. MAIN SHOWCASE CONTAINER */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-[640px] sm:min-h-[700px] lg:min-h-[760px] flex flex-col justify-between pt-12 sm:pt-16 lg:pt-20 pb-10 sm:pb-14">
+      {/* 2. MAIN SHOWCASE CONTAINER (Strict Viewport Fit - No Vertical Scroll) */}
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-5 sm:py-7 lg:py-8">
         
-        {/* Top Floating Badge */}
-        <div className="flex items-center justify-between">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-gold text-[10px] sm:text-xs uppercase tracking-[0.25em] font-medium shadow-lg">
-            <Sparkles className="w-3.5 h-3.5 text-gold animate-pulse" />
-            <span>Haute Parfumerie • Private Collection</span>
+        {/* Top Micro-Bar */}
+        <div className="flex items-center justify-between shrink-0">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-gold text-[10px] sm:text-xs uppercase tracking-[0.25em] font-medium shadow-md">
+            <Sparkles className="w-3 h-3 text-gold animate-pulse" />
+            <span>Haute Parfumerie • Private Reserve</span>
           </div>
 
-          <div className="hidden sm:inline-flex items-center gap-2 text-white/80 text-xs font-mono tracking-widest bg-black/40 backdrop-blur-md px-3 py-1 rounded-full border border-white/10">
+          <div className="hidden sm:inline-flex items-center gap-2 text-white/80 text-[11px] font-mono tracking-widest bg-black/40 backdrop-blur-md px-3 py-0.5 rounded-full border border-white/10">
             <span>{activeSlide.concentration}</span>
           </div>
         </div>
 
-        {/* Center Grid: Active Story (Left) + Floating Cards (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto py-6">
+        {/* Center Grid: Active Story (Left) + 4 Floating Preview Cards (Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center my-auto py-2">
           
-          {/* LEFT: Active Slide Narrative (Inspired by Globe Express) */}
-          <div className="lg:col-span-6 xl:col-span-7 flex flex-col justify-center text-left max-w-2xl">
-            {/* Origin Line with Dash */}
-            <div className="flex items-center gap-2.5 text-gold text-xs sm:text-sm uppercase tracking-[0.25em] font-semibold mb-3">
-              <span className="w-6 h-0.5 bg-gold inline-block" />
+          {/* LEFT: Active Slide Narrative with Oswald Display Font */}
+          <div className="lg:col-span-7 xl:col-span-7 flex flex-col justify-center text-left max-w-xl">
+            {/* Origin Line with Gold Dash */}
+            <div className="flex items-center gap-2 text-gold text-xs sm:text-sm uppercase tracking-[0.25em] font-semibold mb-2">
+              <span className="w-5 h-0.5 bg-gold inline-block" />
               <span>{activeSlide.origin}</span>
             </div>
 
-            {/* Giant Condensed Headline */}
-            <h1 className="font-sans font-black tracking-tighter text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white uppercase leading-[0.95] drop-shadow-2xl">
+            {/* Giant Condensed Display Headline (Oswald) */}
+            <h1 className="font-display font-bold text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white uppercase tracking-normal leading-[0.92] drop-shadow-2xl">
               {activeSlide.title}
             </h1>
 
-            {/* Subtitle with Artisanal Accent */}
-            <p className="mt-2 text-lg sm:text-xl md:text-2xl font-serif italic text-gold font-normal">
+            {/* Subtitle with Cormorant Garamond Italic Accent */}
+            <p className="mt-1.5 text-base sm:text-xl font-serif italic text-gold font-normal">
               {activeSlide.subTitle}
             </p>
 
-            {/* Poetic Description */}
-            <p className="mt-4 text-xs sm:text-sm md:text-base text-white/85 font-light leading-relaxed max-w-xl">
+            {/* Description Paragraph */}
+            <p className="mt-3 text-xs sm:text-sm text-white/85 font-light leading-relaxed line-clamp-3 sm:line-clamp-none max-w-lg">
               {activeSlide.description}
             </p>
 
-            {/* Scent Notes Pill Bar */}
-            <div className="mt-5 inline-flex items-center gap-2 p-1.5 pr-4 rounded-full bg-white/10 backdrop-blur-md border border-white/15 max-w-fit">
-              <span className="px-2.5 py-1 rounded-full bg-gold text-charcoal font-bold text-[9px] uppercase tracking-wider">
+            {/* Scent Notes Tag Bar */}
+            <div className="mt-3 sm:mt-4 inline-flex items-center gap-2 p-1 pr-3 rounded-full bg-white/10 backdrop-blur-md border border-white/15 max-w-fit">
+              <span className="px-2 py-0.5 rounded-full bg-gold text-charcoal font-bold text-[9px] uppercase tracking-wider">
                 Notes
               </span>
-              <span className="text-[11px] sm:text-xs text-white/90 font-light truncate">
+              <span className="text-[10px] sm:text-xs text-white/90 font-light truncate">
                 {activeSlide.scentNotes}
               </span>
             </div>
 
-            {/* Action Buttons (Circular Icon + Discover Pill) */}
-            <div className="mt-8 flex items-center gap-4">
+            {/* Action Buttons (Circular Shopping Bag + Discover Pill) */}
+            <div className="mt-5 sm:mt-6 flex items-center gap-3.5">
               <Link
                 href={activeSlide.link}
-                className="w-12 h-12 rounded-full bg-gold hover:bg-gold-light text-charcoal flex items-center justify-center transition-all duration-300 shadow-xl hover:scale-105 shrink-0"
+                className="w-11 h-11 rounded-full bg-gold hover:bg-gold-light text-charcoal flex items-center justify-center transition-all duration-300 shadow-xl hover:scale-105 shrink-0"
                 aria-label={`View ${activeSlide.title}`}
               >
-                <ShoppingBag className="w-5 h-5" />
+                <ShoppingBag className="w-4.5 h-4.5" />
               </Link>
 
               <Link
                 href={activeSlide.link}
-                className="group inline-flex items-center gap-3 px-7 sm:px-8 py-3.5 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/30 hover:border-white backdrop-blur-md text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 shadow-lg hover:shadow-2xl"
+                className="group inline-flex items-center gap-2.5 px-6 sm:px-7 py-3 rounded-full bg-white/10 hover:bg-white text-white hover:text-black border border-white/30 hover:border-white backdrop-blur-md text-[11px] sm:text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 shadow-lg hover:shadow-2xl"
               >
                 <span>Discover Creation</span>
                 <span className="text-gold font-mono font-bold group-hover:text-black">
                   • {formatPKR(activeSlide.price)}
                 </span>
-                <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </Link>
             </div>
           </div>
 
-          {/* RIGHT: Floating Timed Opening Preview Cards */}
-          <div className="lg:col-span-6 xl:col-span-5 relative w-full">
-            <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto pb-4 pt-2 no-scrollbar scroll-smooth snap-x">
-              {previewIndices.map((slideIdx) => {
-                const item = SLIDES[slideIdx];
+          {/* RIGHT: Floating Timed Opening Preview Cards (All 4 Slides) */}
+          <div className="lg:col-span-5 xl:col-span-5 relative w-full">
+            <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-1 no-scrollbar scroll-smooth snap-x">
+              {SLIDES.map((item, slideIdx) => {
+                const isSelected = slideIdx === current;
                 return (
                   <button
                     key={item.id}
                     onClick={() => selectSlide(slideIdx)}
-                    className="group relative flex-none w-36 sm:w-44 md:w-48 aspect-3/4 rounded-2xl sm:rounded-3xl overflow-hidden border border-white/20 hover:border-gold transition-all duration-500 shadow-2xl hover:scale-105 hover:-translate-y-2 text-left cursor-pointer focus:outline-hidden snap-start"
+                    className={`group relative flex-none w-28 sm:w-34 md:w-38 lg:w-40 aspect-3/4 rounded-2xl overflow-hidden border transition-all duration-500 shadow-xl text-left cursor-pointer focus:outline-hidden snap-start ${
+                      isSelected
+                        ? "border-gold ring-2 ring-gold/60 scale-102 shadow-gold/20"
+                        : "border-white/20 opacity-70 hover:opacity-100 hover:scale-105 hover:border-white/60"
+                    }`}
                   >
                     {/* Card Thumbnail Image */}
                     <Image
                       src={item.image}
                       alt={item.title}
                       fill
-                      sizes="(max-width: 640px) 150px, 220px"
+                      sizes="(max-width: 640px) 120px, 180px"
                       className="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                     />
 
                     {/* Gradient Overlay */}
-                    <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/50 to-transparent group-hover:opacity-85 transition-opacity" />
+                    <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-transparent transition-opacity" />
 
-                    {/* Card Content (Micro origin + Bold Title) */}
-                    <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 text-white z-10">
-                      <div className="flex items-center gap-1.5 text-gold text-[9px] sm:text-[10px] uppercase tracking-wider font-semibold mb-1 truncate">
-                        <span className="w-3 h-0.5 bg-gold inline-block shrink-0" />
+                    {/* Active Pill Indicator */}
+                    {isSelected && (
+                      <div className="absolute top-2 right-2 z-10">
+                        <span className="px-1.5 py-0.5 rounded-full bg-gold text-charcoal text-[8px] font-bold uppercase tracking-wider shadow-sm">
+                          Active
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Card Content with Oswald Condensed Font */}
+                    <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-3 text-white z-10">
+                      <div className="flex items-center gap-1 text-gold text-[8px] sm:text-[9px] uppercase tracking-wider font-semibold mb-0.5 truncate">
+                        <span className="w-2.5 h-0.5 bg-gold inline-block shrink-0" />
                         <span className="truncate">{item.origin.split(" ")[0]}</span>
                       </div>
-                      <h3 className="font-sans font-black tracking-tight text-sm sm:text-base md:text-lg text-white uppercase leading-tight line-clamp-1 group-hover:text-gold transition-colors">
+                      <h3 className="font-display font-bold text-xs sm:text-sm md:text-base text-white uppercase tracking-tight leading-tight line-clamp-1 group-hover:text-gold transition-colors">
                         {item.title}
                       </h3>
-                      <p className="text-[10px] text-white/70 line-clamp-1 font-light mt-0.5">
+                      <p className="text-[9px] text-white/70 line-clamp-1 font-light">
                         {item.subTitle}
                       </p>
                     </div>
-
-                    {/* Subtle Hover Glow Ring */}
-                    <div className="absolute inset-0 rounded-2xl sm:rounded-3xl ring-1 ring-inset ring-white/10 group-hover:ring-gold/60 transition-all pointer-events-none" />
                   </button>
                 );
               })}
@@ -288,29 +291,29 @@ export function HeroSlider() {
           </div>
         </div>
 
-        {/* 3. BOTTOM CONTROLS & TIMELINE (Matching Reference Design) */}
-        <div className="pt-6 border-t border-white/15 flex flex-col sm:flex-row items-center justify-between gap-5">
+        {/* 3. BOTTOM TIMELINE & SLIDE COUNTER (Strict Fit) */}
+        <div className="pt-4 border-t border-white/15 flex items-center justify-between gap-4 shrink-0">
           
           {/* Navigation Arrows */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <button
               onClick={prevSlide}
               aria-label="Previous fragrance slide"
-              className="w-11 h-11 rounded-full flex items-center justify-center border border-white/30 hover:border-gold bg-black/30 hover:bg-gold hover:text-black text-white backdrop-blur-md transition-all duration-300 shadow-md cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/30 hover:border-gold bg-black/30 hover:bg-gold hover:text-black text-white backdrop-blur-md transition-all duration-300 shadow-md cursor-pointer"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <button
               onClick={nextSlide}
               aria-label="Next fragrance slide"
-              className="w-11 h-11 rounded-full flex items-center justify-center border border-white/30 hover:border-gold bg-black/30 hover:bg-gold hover:text-black text-white backdrop-blur-md transition-all duration-300 shadow-md cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/30 hover:border-gold bg-black/30 hover:bg-gold hover:text-black text-white backdrop-blur-md transition-all duration-300 shadow-md cursor-pointer"
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             {/* Quick Slide Dots */}
-            <div className="flex items-center gap-1.5 ml-2">
+            <div className="flex items-center gap-1 ml-1 sm:ml-2">
               {SLIDES.map((_, i) => (
                 <button
                   key={i}
@@ -320,7 +323,7 @@ export function HeroSlider() {
                 >
                   <span
                     className={`block h-1.5 rounded-full transition-all duration-300 ${
-                      i === current ? "w-6 bg-gold" : "w-1.5 bg-white/30 hover:bg-white/60"
+                      i === current ? "w-5 bg-gold" : "w-1.5 bg-white/30 hover:bg-white/60"
                     }`}
                   />
                 </button>
@@ -328,8 +331,8 @@ export function HeroSlider() {
             </div>
           </div>
 
-          {/* Center: Live Timed Progress Bar */}
-          <div className="flex items-center gap-3 w-full sm:w-auto flex-1 max-w-xs sm:max-w-sm px-2">
+          {/* Center: Live Timed Progress Scrubber */}
+          <div className="hidden sm:flex items-center gap-3 flex-1 max-w-xs sm:max-w-sm px-2">
             <span className="text-[10px] font-mono text-white/50 tracking-wider">AUTO</span>
             <div className="relative flex-1 h-1 bg-white/20 rounded-full overflow-hidden">
               <div
@@ -342,12 +345,12 @@ export function HeroSlider() {
             </span>
           </div>
 
-          {/* Right: Big Stylized Slide Counter (e.g., "01" from Globe Express) */}
-          <div className="flex items-baseline gap-2 font-mono">
-            <span className="text-3xl sm:text-4xl md:text-5xl font-black text-white tracking-tighter leading-none">
+          {/* Right: Big Stylized Slide Counter (Oswald Display Font) */}
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-display font-bold text-3xl sm:text-4xl md:text-5xl text-white tracking-tight leading-none">
               0{current + 1}
             </span>
-            <span className="text-xs sm:text-sm text-white/40 font-semibold tracking-widest">
+            <span className="text-xs sm:text-sm text-white/40 font-mono font-semibold tracking-widest">
               / 0{SLIDES.length}
             </span>
           </div>
