@@ -6,7 +6,7 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function createPrismaClient(): PrismaClient {
-  const databaseUrl = process.env.DATABASE_URL || "mysql://root:@localhost:3306/ameer_perfumes";
+  const databaseUrl = process.env.DATABASE_URL || "mysql://root:@127.0.0.1:3306/ameer_perfumes";
   const adapter = new PrismaMariaDb(databaseUrl);
 
   return new PrismaClient({
