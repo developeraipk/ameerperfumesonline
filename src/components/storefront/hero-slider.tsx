@@ -99,7 +99,6 @@ export function HeroSlider() {
 
   const selectSlide = (index: number) => {
     setCurrent(index);
-    // Reset timer on manual selection
     if (timerRef.current) {
       clearInterval(timerRef.current);
       if (!isPaused) {
@@ -128,19 +127,19 @@ export function HeroSlider() {
 
   return (
     <section
-      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[520px] max-h-[850px] overflow-hidden bg-black text-white select-none transition-all duration-700 shadow-none"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[540px] max-h-[860px] overflow-hidden bg-black text-white select-none shadow-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
     >
-      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Cross-Fade) */}
+      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Silk Cross-Fade) */}
       <div className="absolute inset-0 z-0">
         {SLIDES.map((slide, idx) => {
           const isActive = idx === current;
           return (
             <div
               key={slide.id}
-              className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
+              className={`absolute inset-0 transition-all duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] ${
                 isActive
                   ? "opacity-100 scale-100 z-10 pointer-events-auto"
                   : "opacity-0 scale-105 z-0 pointer-events-none"
@@ -160,22 +159,19 @@ export function HeroSlider() {
 
         {/* Ambient Gradient Overlays for High Legibility (No Box Shadows) */}
         <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/45 to-transparent z-15 pointer-events-none" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent z-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/40 to-transparent z-15 pointer-events-none" />
       </div>
 
-      {/* 2. MAIN SHOWCASE CONTAINER (Strict Viewport Fit - No Vertical Scroll) */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-6 sm:py-8 lg:py-10">
+      {/* 2. MAIN SHOWCASE CONTAINER (Firmly Anchored at Bottom, Strict Viewport Fit) */}
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-end pb-6 sm:pb-8 lg:pb-10 pt-16">
         
-        {/* Spacer top */}
-        <div className="h-2 sm:h-4" />
-
-        {/* Center Grid: Active Story (Left) + Floating Compact Cards (Right) */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center my-auto py-2">
+        {/* Grid: Active Story (Bottom-Left) + Compact Cards & Controls (Bottom-Right) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-end w-full">
           
-          {/* LEFT: Active Slide Narrative (Smooth fade on slide change) */}
+          {/* LEFT: Active Slide Narrative (Smooth fade & subtle slide) */}
           <div
             key={current}
-            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center text-left max-w-xl transition-all duration-700 ease-out animate-in fade-in-50 slide-in-from-bottom-2"
+            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-end text-left max-w-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-50 slide-in-from-bottom-2 pb-1"
           >
             {/* Origin line with horizontal dash */}
             <div className="flex items-center gap-2 text-white/90 text-xs sm:text-sm font-medium tracking-wider mb-2">
@@ -189,16 +185,16 @@ export function HeroSlider() {
               <span className="block">{activeSlide.titleLine2}</span>
             </h1>
 
-            {/* Clean Description Paragraph (2 lines) */}
-            <p className="mt-4 text-xs sm:text-sm text-white/80 font-light leading-relaxed max-w-md line-clamp-3">
+            {/* Clean Description Paragraph */}
+            <p className="mt-3 sm:mt-4 text-xs sm:text-sm text-white/80 font-light leading-relaxed max-w-md line-clamp-3">
               {activeSlide.description}
             </p>
 
             {/* Action Buttons (Solid Gold Circle + Bordered Pill Button - NO SHADOW) */}
-            <div className="mt-6 sm:mt-8 flex items-center gap-3.5">
+            <div className="mt-5 sm:mt-7 flex items-center gap-3.5">
               <Link
                 href={activeSlide.link}
-                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gold hover:bg-gold-light text-charcoal flex items-center justify-center transition-transform hover:scale-105 shrink-0 shadow-none border-0"
+                className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gold hover:bg-gold-light text-charcoal flex items-center justify-center transition-transform hover:scale-105 active:scale-95 shrink-0 shadow-none border-0"
                 aria-label={`View ${activeSlide.titleLine1} ${activeSlide.titleLine2}`}
               >
                 <ShoppingBag className="w-5 h-5" />
@@ -206,7 +202,7 @@ export function HeroSlider() {
 
               <Link
                 href={activeSlide.link}
-                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full border border-white/60 hover:border-white text-white bg-transparent hover:bg-white/10 text-xs uppercase tracking-[0.2em] font-semibold transition-all shadow-none"
+                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full border border-white/60 hover:border-white text-white bg-transparent hover:bg-white/10 text-xs uppercase tracking-[0.2em] font-semibold transition-all duration-300 shadow-none"
               >
                 <span>DISCOVER CREATION</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
@@ -214,21 +210,21 @@ export function HeroSlider() {
             </div>
           </div>
 
-          {/* RIGHT: Floating Compact Preview Cards & Controls Directly Below (NO SHADOW) */}
-          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start lg:items-end w-full">
+          {/* RIGHT: Floating Compact Preview Cards & Controls Anchored at Bottom (NO SHADOW) */}
+          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start lg:items-end justify-end w-full pb-1">
             
             {/* Horizontal Compact Preview Cards Track */}
-            <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto pb-1 pt-1 no-scrollbar scroll-smooth snap-x max-w-full">
+            <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 no-scrollbar scroll-smooth snap-x max-w-full">
               {SLIDES.map((item, slideIdx) => {
                 const isSelected = slideIdx === current;
                 return (
                   <button
                     key={item.id}
                     onClick={() => selectSlide(slideIdx)}
-                    className={`group relative flex-none w-24 sm:w-28 md:w-32 lg:w-34 aspect-3/4 rounded-xl sm:rounded-2xl overflow-hidden border transition-all duration-500 text-left cursor-pointer focus:outline-hidden snap-start shadow-none ${
+                    className={`group relative flex-none w-24 sm:w-28 md:w-32 lg:w-34 aspect-3/4 rounded-xl sm:rounded-2xl overflow-hidden border transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] text-left cursor-pointer focus:outline-hidden snap-start shadow-none ${
                       isSelected
-                        ? "border-gold ring-1 ring-gold opacity-100 scale-102"
-                        : "border-white/25 opacity-70 hover:opacity-100 hover:border-white/70 hover:scale-103"
+                        ? "border-gold ring-1 ring-gold/80 -translate-y-2 opacity-100"
+                        : "border-white/25 opacity-60 hover:opacity-95 hover:border-white/70 hover:-translate-y-1 translate-y-0"
                     }`}
                   >
                     {/* Card Thumbnail Image */}
@@ -237,11 +233,20 @@ export function HeroSlider() {
                       alt={`${item.titleLine1} ${item.titleLine2}`}
                       fill
                       sizes="(max-width: 640px) 110px, 150px"
-                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
+                      className={`object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isSelected ? "scale-108" : "group-hover:scale-108"
+                      }`}
                     />
 
                     {/* Subtle Gradient Overlay */}
                     <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
+
+                    {/* Active Top Gold Line Indicator */}
+                    <div
+                      className={`absolute top-0 inset-x-0 h-0.5 bg-gold transition-opacity duration-500 ${
+                        isSelected ? "opacity-100" : "opacity-0"
+                      }`}
+                    />
 
                     {/* Card Content at Bottom */}
                     <div className="absolute inset-x-0 bottom-0 p-2 sm:p-2.5 text-white z-10 pointer-events-none">
@@ -259,14 +264,14 @@ export function HeroSlider() {
               })}
             </div>
 
-            {/* CONTROLS PLACED DIRECTLY BELOW THESE CARDS (NO DURATION LINE) */}
-            <div className="mt-4 flex items-center justify-between w-full max-w-[calc(4*7.5rem+3*0.75rem)] pt-1">
+            {/* CONTROLS PLACED DIRECTLY BELOW CARDS (NO DURATION PROGRESS BAR) */}
+            <div className="mt-3 sm:mt-4 flex items-center justify-between w-full max-w-[calc(4*7.5rem+3*0.75rem)] pt-1">
               {/* Circular Navigation Arrows (< and >) */}
               <div className="flex items-center gap-2">
                 <button
                   onClick={prevSlide}
                   aria-label="Previous slide"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
                 >
                   <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -274,7 +279,7 @@ export function HeroSlider() {
                 <button
                   onClick={nextSlide}
                   aria-label="Next slide"
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none active:scale-95"
                 >
                   <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
@@ -294,8 +299,6 @@ export function HeroSlider() {
           </div>
         </div>
 
-        {/* Bottom subtle padding to prevent edge touching */}
-        <div className="h-2 sm:h-3" />
       </div>
     </section>
   );
