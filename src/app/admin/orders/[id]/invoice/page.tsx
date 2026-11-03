@@ -47,7 +47,7 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               Haute Parfumerie • Pakistan
             </span>
             <p className="text-xs text-zinc-600 mt-2 leading-relaxed">
-              Main Clifton Boulevard, Block 4, Clifton, Karachi
+              Ameer Perfumes, Kohat Road, Near Sports Complex, Bannu, KP
               <br />
               NTN: 8920147-3 • WhatsApp: +92 300 1234567
               <br />

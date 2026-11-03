@@ -25,7 +25,7 @@ export default function ShippingAndReturnsPage() {
             <h2 className="font-serif text-xl font-light">Nationwide Express Delivery</h2>
           </div>
           <p>
-            Ameer Perfumes dispatches all orders from our climate-regulated fulfillment hubs in Karachi and Lahore. Every package is sealed in tamper-evident cushioning to protect precious glass flacons.
+            Ameer Perfumes dispatches all orders from our flagship boutique and atelier on Kohat Road, Bannu, supported by climate-regulated fulfillment hubs across Pakistan. Every package is sealed in tamper-evident cushioning to protect precious glass flacons.
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>

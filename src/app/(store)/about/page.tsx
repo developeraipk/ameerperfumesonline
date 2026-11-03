@@ -73,7 +73,7 @@ export default function AboutPage() {
           Uncompromised Artisanal Integrity
         </h2>
         <p className="text-sm text-muted font-light leading-relaxed max-w-2xl mx-auto">
-          We never use synthetic dye fillers or cheap denatured diluents. Every bottle leaving our house is individually inspected, serial-numbered, and shipped with care across Pakistan.
+          We never use synthetic dye fillers or cheap denatured diluents. Every bottle leaving our house is individually inspected, serial-numbered, and shipped with care across Pakistan. Patrons are warmly invited to visit our flagship boutique on Kohat Road, Near Sports Complex, Bannu for private olfactory consultations.
         </p>
         <div className="pt-4 flex justify-center">
           <Button asChild className="h-12 px-8">

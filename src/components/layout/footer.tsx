@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Phone, Mail, ShieldCheck } from "lucide-react";
+import { MapPin, Phone, Mail, ShieldCheck, ExternalLink } from "lucide-react";
 
 export function Footer() {
   return (
@@ -21,10 +21,13 @@ export function Footer() {
             <p className="text-xs text-muted-light font-light leading-relaxed max-w-sm">
               Artisanal luxury perfumery rooted in timeless heritage. Handcrafted with aged agarwood, Damask rose, and golden amber, formulated for enduring sillage across Pakistan.
             </p>
-            <div className="pt-2 text-xs text-muted-light space-y-1.5 font-light">
-              <div className="flex items-center gap-2">
-                <MapPin className="h-3.5 w-3.5 text-gold shrink-0" />
-                <span>Karachi • Lahore • Islamabad • Nationwide Courier</span>
+            <div className="pt-2 text-xs text-muted-light space-y-2 font-light">
+              <div className="flex items-start gap-2">
+                <MapPin className="h-4 w-4 text-gold shrink-0 mt-0.5" />
+                <div>
+                  <span className="font-medium text-white block">Ameer Perfumes Flagship Boutique</span>
+                  <span>Kohat Road, Near Sports Complex, Bannu, Khyber Pakhtunkhwa</span>
+                </div>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="h-3.5 w-3.5 text-gold shrink-0" />
@@ -128,6 +131,52 @@ export function Footer() {
                 </div>
               </li>
             </ul>
+          </div>
+        </div>
+
+        {/* Flagship Boutique Visual Map Card */}
+        <div className="my-10 p-6 sm:p-8 rounded-3xl bg-white/5 border border-gold/30 backdrop-blur-md">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Info Column */}
+            <div className="lg:col-span-5 space-y-3 text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold text-[10px] uppercase tracking-[0.25em] font-semibold">
+                <MapPin className="w-3 h-3 text-gold" />
+                <span>Flagship Boutique & Atelier</span>
+              </div>
+              <h3 className="font-serif text-2xl sm:text-3xl font-light text-white tracking-wide">
+                Ameer Perfumes Bannu
+              </h3>
+              <p className="text-xs text-muted-light font-light leading-relaxed">
+                Experience our full collection of Extrait de Parfum flacons and pure concentrated perfume oils in person. Complimentary olfactory consultations available.
+              </p>
+              <div className="pt-1 text-xs space-y-1">
+                <p className="font-medium text-gold">Kohat Road, Near Sports Complex, Bannu</p>
+                <p className="text-[11px] text-muted-light">Khyber Pakhtunkhwa, Pakistan • Mon–Sat: 10:00 AM – 10:00 PM PKT</p>
+              </div>
+              <div className="pt-2">
+                <a
+                  href="https://www.google.com/maps/search/?api=1&query=Kohat+Road+Near+Sports+Complex+Bannu"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gold hover:bg-gold-light text-charcoal font-semibold text-xs uppercase tracking-wider transition-all duration-300 shadow-md"
+                >
+                  <span>Open in Google Maps</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            {/* Visual Interactive Map Column */}
+            <div className="lg:col-span-7">
+              <div className="relative aspect-16/9 sm:aspect-21/9 w-full rounded-2xl overflow-hidden border border-gold/25 shadow-2xl">
+                <iframe
+                  title="Ameer Perfumes Flagship Boutique Location Map"
+                  src="https://www.openstreetmap.org/export/embed.html?bbox=70.58,32.97,70.63,33.01&layer=mapnik&marker=32.9861,70.6042"
+                  className="w-full h-full border-0 filter contrast-[1.05]"
+                  loading="lazy"
+                />
+              </div>
+            </div>
           </div>
         </div>
 

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Phone, Mail, MapPin, Clock, Send } from "lucide-react";
+import { Phone, Mail, MapPin, Clock, Send, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function ContactPage() {
@@ -84,11 +84,45 @@ export default function ContactPage() {
                 <MapPin className="h-4 w-4 text-gold shrink-0 mt-0.5" />
                 <div>
                   <h4 className="font-medium text-foreground uppercase tracking-wider">
-                    Warehouse & Distribution
+                    Flagship Boutique & Atelier
                   </h4>
-                  <p className="mt-0.5">Karachi & Lahore Fulfillment Centers, Pakistan</p>
+                  <p className="mt-0.5 text-foreground font-medium">Ameer Perfumes</p>
+                  <p className="text-xs text-muted">Kohat Road, Near Sports Complex, Bannu</p>
+                  <p className="text-[11px] text-gold-dark dark:text-gold mt-0.5">Khyber Pakhtunkhwa, Pakistan</p>
                 </div>
               </div>
+            </div>
+          </div>
+
+          {/* Visual Interactive Boutique Map Card */}
+          <div className="p-6 bg-surface rounded-2xl border border-border space-y-4 shadow-sm">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-serif text-lg font-medium text-foreground">
+                  Boutique Location
+                </h3>
+                <p className="text-xs text-muted">
+                  Kohat Road, Near Sports Complex, Bannu
+                </p>
+              </div>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=Kohat+Road+Near+Sports+Complex+Bannu"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gold/10 hover:bg-gold hover:text-charcoal border border-gold/30 text-gold-dark dark:text-gold text-[11px] font-semibold uppercase tracking-wider transition-all"
+              >
+                <span>Directions</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
+
+            <div className="relative aspect-16/9 sm:aspect-2/1 w-full rounded-xl overflow-hidden border border-border shadow-inner">
+              <iframe
+                title="Ameer Perfumes Boutique Location"
+                src="https://www.openstreetmap.org/export/embed.html?bbox=70.58,32.97,70.63,33.01&layer=mapnik&marker=32.9861,70.6042"
+                className="w-full h-full border-0"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>

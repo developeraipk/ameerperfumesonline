@@ -77,7 +77,7 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
             "Please transfer the total amount via Inter-Bank Funds Transfer (IBFT) using the details below. Once transferred, share the receipt with our Concierge.",
           bankDetails: {
             bankName: "Meezan Bank Limited",
-            branch: "Clifton Executive Branch, Karachi",
+            branch: "Kohat Road Branch, Bannu",
             accountTitle: "Ameer Perfumes (Pvt) Ltd",
             accountNumber: "0102-0105829101",
             iban: "PK36MEZN0001020105829101",
