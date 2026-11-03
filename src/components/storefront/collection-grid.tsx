@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 // 1. Man Icon (♂)
 function MaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
@@ -84,7 +84,7 @@ const GENDER_CARDS: GenderCardData[] = [
     badge: "Pour Homme",
     title: "Men's Perfumes",
     subnote: "Aged Agarwood · Leather · Spiced Amber",
-    buttonLabel: "Shop All Men's Perfumes",
+    buttonLabel: "Shop Men's Perfumes",
     imageUrl:
       "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=MEN",
@@ -95,7 +95,7 @@ const GENDER_CARDS: GenderCardData[] = [
     badge: "Pour Femme",
     title: "Women's Perfumes",
     subnote: "Taif Rose · White Musk · Bourbon Vanilla",
-    buttonLabel: "Shop All Women's Perfumes",
+    buttonLabel: "Shop Women's Perfumes",
     imageUrl:
       "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=WOMEN",
@@ -106,7 +106,7 @@ const GENDER_CARDS: GenderCardData[] = [
     badge: "L'Unisexe",
     title: "Unisex Perfumes",
     subnote: "Royal Ambergris · Sandalwood · Pure Attars",
-    buttonLabel: "Shop All Unisex Perfumes",
+    buttonLabel: "Shop Unisex Perfumes",
     imageUrl:
       "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=85",
     href: "/shop?gender=UNISEX",
@@ -117,28 +117,25 @@ const GENDER_CARDS: GenderCardData[] = [
 export function CollectionGrid() {
   return (
     <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-border/60">
-      {/* 1. Minimalist Editorial Section Header */}
+      {/* 1. Clean Minimalist Section Header (No AI icon or extra badge) */}
       <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold-dark dark:text-gold text-[10px] sm:text-[11px] uppercase tracking-[0.22em] font-bold mb-3">
-          <Sparkles className="w-3.5 h-3.5 text-gold fill-gold" />
-          <span>Curated For Every Presence</span>
-        </div>
         <h2 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-foreground">
           Men, Women & Unisex
         </h2>
-        <p className="mt-2 text-base sm:text-lg font-serif italic text-gold-dark dark:text-gold font-normal">
+        <p className="mt-2 text-sm sm:text-base font-serif italic text-gold-dark dark:text-gold font-normal">
           Distinctive Formulations Crafted for Every Character
         </p>
       </div>
 
-      {/* 2. Visual, Clean Gender Cards with Dedicated Action Buttons */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+      {/* 2. Visual, Clean Luxury Gender Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 lg:gap-8">
         {GENDER_CARDS.map((card) => {
           const IconComponent = card.icon;
           return (
-            <div
+            <Link
               key={card.id}
-              className="group relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-[3/4] rounded-3xl overflow-hidden border border-border/80 dark:border-white/10 hover:border-gold/70 dark:hover:border-gold/60 transition-all duration-500 shadow-none flex flex-col justify-between p-6 sm:p-7 text-white"
+              href={card.href}
+              className="group relative aspect-[3/4] sm:aspect-[4/5] lg:aspect-[3/4] rounded-2xl sm:rounded-3xl overflow-hidden border border-border/70 dark:border-white/10 hover:border-gold/60 dark:hover:border-gold/50 transition-all duration-500 shadow-none flex flex-col justify-between p-6 sm:p-7 text-white"
             >
               {/* Background Image with Slow Smooth Zoom */}
               <Image
@@ -146,15 +143,15 @@ export function CollectionGrid() {
                 alt={card.title}
                 fill
                 sizes="(max-width: 768px) 100vw, 33vw"
-                className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108"
+                className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
               />
 
-              {/* Ambient Dark Scrim Gradient */}
-              <div className="absolute inset-0 bg-linear-to-t from-black/92 via-black/45 to-black/20 group-hover:from-black/95 transition-all duration-300 pointer-events-none" />
+              {/* Ambient Dark Scrim Gradient (Soft and balanced so bottles stay radiant) */}
+              <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/10 group-hover:from-black/90 transition-all duration-500 pointer-events-none" />
 
               {/* Top Pill Tag with Icon */}
               <div className="relative z-10 flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 dark:bg-black/50 backdrop-blur-md border border-white/25 text-white text-[10px] uppercase tracking-[0.22em] font-semibold font-serif italic">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/20 text-white/95 text-[10px] uppercase tracking-[0.2em] font-medium font-serif italic shadow-xs">
                   <IconComponent className="w-3 h-3 text-gold" />
                   <span>{card.badge}</span>
                 </span>
@@ -168,20 +165,17 @@ export function CollectionGrid() {
                 </h3>
 
                 {/* Single Refined Note Line */}
-                <p className="mt-1.5 text-xs text-white/80 font-light tracking-wide">
+                <p className="mt-1.5 text-xs text-white/75 font-light tracking-wide">
                   {card.subnote}
                 </p>
 
-                {/* Dedicated Button for this Gender */}
-                <Link
-                  href={card.href}
-                  className="mt-4 w-full py-3 px-5 rounded-full bg-white/20 hover:bg-gold hover:text-charcoal backdrop-blur-md border border-white/30 text-white text-xs uppercase tracking-[0.16em] font-bold flex items-center justify-center gap-2 transition-all duration-300 group-hover:bg-gold group-hover:text-charcoal group-hover:border-gold shadow-xs active:scale-95"
-                >
+                {/* Dedicated Action Button */}
+                <div className="mt-4 w-full py-2.5 sm:py-3 px-5 rounded-full bg-white/15 group-hover:bg-gold text-white group-hover:text-charcoal backdrop-blur-md border border-white/20 group-hover:border-gold text-xs uppercase tracking-[0.16em] font-semibold flex items-center justify-center gap-2 transition-all duration-300 shadow-sm active:scale-95">
                   <span>{card.buttonLabel}</span>
                   <ArrowRight className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1" />
-                </Link>
+                </div>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
