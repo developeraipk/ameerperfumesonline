@@ -45,6 +45,8 @@ export default async function HomePage() {
     isBestseller: true, // Display with bestseller badge in this dedicated top 4 section
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
     variants: p.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
       size: v.size,
       price: v.price.toString(),
       compareAtPrice: v.compareAtPrice ? v.compareAtPrice.toString() : null,
@@ -63,6 +65,8 @@ export default async function HomePage() {
     isBestseller: p.isBestseller,
     images: p.images.map((img) => ({ url: img.url, altText: img.altText })),
     variants: p.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
       size: v.size,
       price: v.price.toString(),
       compareAtPrice: v.compareAtPrice ? v.compareAtPrice.toString() : null,
