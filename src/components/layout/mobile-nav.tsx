@@ -12,14 +12,13 @@ export function MobileNav() {
   if (!isMobileMenuOpen) return null;
 
   const navLinks = [
-    { label: "Shop", href: "/shop" },
-    { label: "Oud", href: "/shop?category=oriental-oud" },
-    { label: "Amber", href: "/shop?category=woody-amber" },
-    { label: "Floral", href: "/shop?category=floral-rose" },
-    { label: "Attar", href: "/shop?category=attar-pure-oils" },
-    { label: "About", href: "/about" },
+    { label: "All Fragrances", href: "/shop" },
+    { label: "Men's Perfumes", href: "/shop?gender=MEN" },
+    { label: "Women's Perfumes", href: "/shop?gender=WOMEN" },
+    { label: "Unisex Fragrances", href: "/shop?gender=UNISEX" },
+    { label: "About Us", href: "/about" },
+    { label: "Contact Us", href: "/contact" },
     { label: "Track Order", href: "/track-order" },
-    { label: "Contact", href: "/contact" },
   ];
 
   return (

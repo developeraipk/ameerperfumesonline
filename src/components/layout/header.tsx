@@ -3,12 +3,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, User, Menu, ChevronDown } from "lucide-react";
+import { Search, ShoppingBag, User, Menu, ChevronDown, ArrowRight } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { formatPKR } from "@/lib/format";
-import { useSyncExternalStore, useState, useEffect } from "react";
+import { useSyncExternalStore, useState, useEffect, useRef } from "react";
 
 function useIsMounted() {
   return useSyncExternalStore(
@@ -18,11 +18,25 @@ function useIsMounted() {
   );
 }
 
-const NAV_LINKS = [
-  { label: "Home", href: "/", hasDropdown: false },
-  { label: "Shop", href: "/shop", hasDropdown: false },
-  { label: "About Us", href: "/about", hasDropdown: false },
-  { label: "Contact Us", href: "/contact", hasDropdown: false },
+const GENDER_DROPDOWN = [
+  {
+    title: "Men's Perfumes",
+    french: "Pour Homme",
+    badge: "Bold & Smoky",
+    href: "/shop?gender=MEN",
+  },
+  {
+    title: "Women's Perfumes",
+    french: "Pour Femme",
+    badge: "Floral & Vanilla",
+    href: "/shop?gender=WOMEN",
+  },
+  {
+    title: "Unisex Fragrances",
+    french: "L'Unisexe",
+    badge: "Shared Sillage",
+    href: "/shop?gender=UNISEX",
+  },
 ];
 
 export function Header() {
@@ -32,6 +46,8 @@ export function Header() {
   const getSubtotal = useCartStore((state) => state.getSubtotal);
   const isMounted = useIsMounted();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -43,6 +59,19 @@ export function Header() {
 
   const totalItems = isMounted ? getTotalItems() : 0;
   const subtotal = isMounted ? getSubtotal() : 0;
+
+  const handleDropdownEnter = () => {
+    if (dropdownTimerRef.current) clearTimeout(dropdownTimerRef.current);
+    setIsDropdownOpen(true);
+  };
+
+  const handleDropdownLeave = () => {
+    dropdownTimerRef.current = setTimeout(() => {
+      setIsDropdownOpen(false);
+    }, 150);
+  };
+
+  const isShopActive = pathname.startsWith("/shop");
 
   return (
     <header className="sticky top-2 sm:top-3.5 z-40 w-full px-3 sm:px-6 lg:px-8 transition-all duration-300">
@@ -75,29 +104,110 @@ export function Header() {
           </Link>
         </div>
 
-        {/* 2. CENTER: Clean Navigation Links Matching Reference Design */}
+        {/* 2. CENTER: Clean Navigation with "Fragrances ˅" Dropdown (Men, Women, Unisex) */}
         <nav className="hidden lg:flex items-center gap-7 xl:gap-9 text-xs uppercase tracking-[0.18em] font-medium">
-          {NAV_LINKS.map((link) => {
-            const isActive = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
-            return (
-              <Link
-                key={link.label}
-                href={link.href}
-                className={`group relative py-2 flex items-center gap-1 transition-colors duration-200 ${
-                  isActive ? "text-foreground font-bold" : "text-foreground/75 hover:text-foreground"
+          {/* Home Link */}
+          <Link
+            href="/"
+            className={`group relative py-2 transition-colors duration-200 ${
+              pathname === "/" ? "text-foreground font-bold" : "text-foreground/75 hover:text-foreground"
+            }`}
+          >
+            <span>Home</span>
+            {pathname === "/" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full animate-in fade-in" />
+            )}
+          </Link>
+
+          {/* Fragrances Dropdown Menu (Men, Women, Unisex) */}
+          <div
+            className="relative py-2"
+            onMouseEnter={handleDropdownEnter}
+            onMouseLeave={handleDropdownLeave}
+          >
+            <Link
+              href="/shop"
+              className={`group flex items-center gap-1.5 transition-colors duration-200 ${
+                isShopActive ? "text-foreground font-bold" : "text-foreground/75 hover:text-foreground"
+              }`}
+            >
+              <span>Fragrances</span>
+              <ChevronDown
+                className={`h-3 w-3 text-muted group-hover:text-foreground transition-transform duration-300 ${
+                  isDropdownOpen ? "rotate-180 text-gold" : ""
                 }`}
-              >
-                <span>{link.label}</span>
-                {link.hasDropdown && (
-                  <ChevronDown className="h-3 w-3 text-muted group-hover:text-foreground transition-transform group-hover:translate-y-0.5" />
-                )}
-                {/* Active indicator bar */}
-                {isActive && (
-                  <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full animate-in fade-in" />
-                )}
-              </Link>
-            );
-          })}
+              />
+              {isShopActive && (
+                <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full animate-in fade-in" />
+              )}
+            </Link>
+
+            {/* Dropdown Floating Panel */}
+            {isDropdownOpen && (
+              <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 animate-in fade-in-50 zoom-in-95 duration-200">
+                <div className="w-72 p-2 rounded-2xl bg-surface/95 dark:bg-[#141413]/95 backdrop-blur-2xl border border-border/80 dark:border-white/10 shadow-2xl">
+                  {GENDER_DROPDOWN.map((item) => (
+                    <Link
+                      key={item.title}
+                      href={item.href}
+                      onClick={() => setIsDropdownOpen(false)}
+                      className="flex items-center justify-between p-3 rounded-xl hover:bg-gold/15 dark:hover:bg-gold/15 transition-all duration-200 group/item"
+                    >
+                      <div>
+                        <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-foreground group-hover/item:text-gold transition-colors">
+                          {item.title}
+                        </span>
+                        <span className="text-[10px] font-serif italic text-muted group-hover/item:text-gold-light">
+                          {item.french}
+                        </span>
+                      </div>
+                      <span className="text-[9px] uppercase tracking-wider text-muted font-medium group-hover/item:text-foreground">
+                        {item.badge}
+                      </span>
+                    </Link>
+                  ))}
+
+                  <div className="my-1.5 border-t border-border/60 dark:border-white/10" />
+
+                  {/* View All Option */}
+                  <Link
+                    href="/shop"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-[10px] uppercase tracking-[0.18em] font-bold text-gold hover:bg-gold/20 transition-all group/all"
+                  >
+                    <span>View All Fragrances</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/all:translate-x-1" />
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* About Us Link */}
+          <Link
+            href="/about"
+            className={`group relative py-2 transition-colors duration-200 ${
+              pathname === "/about" ? "text-foreground font-bold" : "text-foreground/75 hover:text-foreground"
+            }`}
+          >
+            <span>About Us</span>
+            {pathname === "/about" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full animate-in fade-in" />
+            )}
+          </Link>
+
+          {/* Contact Us Link */}
+          <Link
+            href="/contact"
+            className={`group relative py-2 transition-colors duration-200 ${
+              pathname === "/contact" ? "text-foreground font-bold" : "text-foreground/75 hover:text-foreground"
+            }`}
+          >
+            <span>Contact Us</span>
+            {pathname === "/contact" && (
+              <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-foreground rounded-full animate-in fade-in" />
+            )}
+          </Link>
         </nav>
 
         {/* 3. RIGHT: Modern Action Controls with Animated Dark/Light Toggle */}
@@ -105,7 +215,7 @@ export function Header() {
           {/* Search Trigger */}
           <button
             onClick={() => setSearchOpen(true)}
-            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden"
+            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden cursor-pointer"
             aria-label="Search Fragrances"
             title="Search (Press / or Cmd+K)"
           >
@@ -115,37 +225,34 @@ export function Header() {
           {/* Customer Account */}
           <Link
             href="/account"
-            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all hidden sm:flex items-center"
+            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden"
             aria-label="Account"
-            title="Account"
+            title="My Profile & Orders"
           >
             <User className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
           </Link>
 
-          {/* Animated Dark / Light Toggle Pill Switch */}
+          {/* Dark / Light Luxury Animated Mode Toggle */}
           <ThemeToggle />
 
-          {/* Shopping Bag with Badge and Subtotal (like Reference: $59.98) */}
+          {/* Luxury Cart Trigger Pill */}
           <button
             onClick={openCart}
-            className="group flex items-center gap-2 p-2 sm:px-3 sm:py-2 rounded-full border border-border/80 bg-surface-warm/50 hover:bg-surface hover:border-gold/60 text-foreground transition-all shadow-xs"
-            aria-label="Shopping Bag"
-            title="View Bag"
+            className="group flex items-center gap-2.5 pl-3.5 pr-4 py-2 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal transition-all duration-300 shadow-xs focus:outline-hidden cursor-pointer active:scale-95"
+            aria-label={`Shopping bag with ${totalItems} items`}
           >
             <div className="relative">
-              <ShoppingBag className="h-4 w-4 sm:h-4.5 sm:w-4.5 text-foreground group-hover:text-gold transition-colors" />
+              <ShoppingBag className="h-4 w-4 text-gold dark:text-charcoal group-hover:text-charcoal transition-colors" />
               {totalItems > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 rounded-full bg-gold text-charcoal text-[9px] font-bold flex items-center justify-center leading-none shadow-xs">
-                  {totalItems}
+                <span className="absolute -top-2 -right-2 bg-rose-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center animate-in zoom-in shadow-xs">
+                  {totalItems > 99 ? "99+" : totalItems}
                 </span>
               )}
             </div>
 
-            {subtotal > 0 && (
-              <span className="hidden xl:inline text-xs font-serif font-medium text-foreground">
-                {formatPKR(subtotal)}
-              </span>
-            )}
+            <span className="hidden sm:inline-block text-xs font-semibold tracking-wider font-mono">
+              {formatPKR(subtotal)}
+            </span>
           </button>
         </div>
       </div>
