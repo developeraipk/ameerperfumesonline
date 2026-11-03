@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { X, User, ShoppingBag } from "lucide-react";
+import { X, User, ShoppingBag, Search } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function MobileNav() {
-  const { isMobileMenuOpen, closeMobileMenu, openCart } = useUiStore();
+  const { isMobileMenuOpen, closeMobileMenu, openCart, setSearchOpen } = useUiStore();
 
   if (!isMobileMenuOpen) return null;
 
@@ -49,8 +49,20 @@ export function MobileNav() {
             </div>
           </div>
 
+          {/* Quick Search Trigger */}
+          <button
+            onClick={() => {
+              closeMobileMenu();
+              setSearchOpen(true);
+            }}
+            className="w-full mt-4 flex items-center gap-2.5 px-3.5 py-2.5 rounded-full border border-border/70 bg-surface-warm/40 text-muted hover:text-foreground hover:border-gold/50 text-xs transition-colors"
+          >
+            <Search className="h-4 w-4 text-gold shrink-0" />
+            <span className="tracking-wide">Search fragrances...</span>
+          </button>
+
           {/* Clean To-The-Point Navigation Links */}
-          <nav className="mt-6 flex flex-col space-y-2">
+          <nav className="mt-5 flex flex-col space-y-1.5">
             {navLinks.map((link) => (
               <Link
                 key={link.href}

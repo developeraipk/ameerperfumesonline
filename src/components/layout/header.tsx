@@ -28,7 +28,7 @@ const NAV_LINKS = [
 
 export function Header() {
   const pathname = usePathname();
-  const { toggleMobileMenu, openCart } = useUiStore();
+  const { toggleMobileMenu, openCart, setSearchOpen } = useUiStore();
   const getTotalItems = useCartStore((state) => state.getTotalItems);
   const isMounted = useIsMounted();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -94,15 +94,15 @@ export function Header() {
 
         {/* 3. RIGHT: Clean Action Buttons with Rounded Icon Buttons */}
         <div className="flex items-center gap-1.5 sm:gap-2.5">
-          {/* Quick Search */}
-          <Link
-            href="/shop"
-            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all"
-            aria-label="Search"
-            title="Search"
+          {/* Quick Search Trigger */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            className="p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden"
+            aria-label="Search Fragrances"
+            title="Search (Press / or Cmd+K)"
           >
             <Search className="h-4 w-4" />
-          </Link>
+          </button>
 
           {/* Dark / Light Mode Toggle */}
           <ThemeToggle />
