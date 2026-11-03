@@ -3,7 +3,18 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { Search, ShoppingBag, User, Menu, ChevronDown, ArrowRight } from "lucide-react";
+import {
+  Search,
+  ShoppingBag,
+  User,
+  Menu,
+  ChevronDown,
+  ArrowRight,
+  Flame,
+  Flower2,
+  Gem,
+  Sparkles,
+} from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -21,21 +32,18 @@ function useIsMounted() {
 const GENDER_DROPDOWN = [
   {
     title: "Men's Perfumes",
-    french: "Pour Homme",
-    badge: "Bold & Smoky",
     href: "/shop?gender=MEN",
+    icon: Flame,
   },
   {
     title: "Women's Perfumes",
-    french: "Pour Femme",
-    badge: "Floral & Vanilla",
     href: "/shop?gender=WOMEN",
+    icon: Flower2,
   },
   {
     title: "Unisex Fragrances",
-    french: "L'Unisexe",
-    badge: "Shared Sillage",
     href: "/shop?gender=UNISEX",
+    icon: Gem,
   },
 ];
 
@@ -86,7 +94,7 @@ export function Header() {
         <div className="flex items-center gap-3">
           <button
             onClick={toggleMobileMenu}
-            className="lg:hidden p-2 -ml-1 text-foreground hover:text-gold transition-colors rounded-full"
+            className="lg:hidden p-2 -ml-1 text-foreground hover:text-gold transition-colors rounded-full cursor-pointer"
             aria-label="Open navigation menu"
           >
             <Menu className="h-5 w-5" />
@@ -119,7 +127,7 @@ export function Header() {
             )}
           </Link>
 
-          {/* Fragrances Dropdown Menu (Men, Women, Unisex) */}
+          {/* Fragrances Dropdown Menu */}
           <div
             className="relative py-2"
             onMouseEnter={handleDropdownEnter}
@@ -142,40 +150,41 @@ export function Header() {
               )}
             </Link>
 
-            {/* Dropdown Floating Panel */}
+            {/* Dropdown Floating Panel (Clean layout: Proper Icons, No Clutter Text) */}
             {isDropdownOpen && (
               <div className="absolute top-full left-1/2 -translate-x-1/2 pt-2.5 z-50 animate-in fade-in-50 zoom-in-95 duration-200">
-                <div className="w-72 p-2 rounded-2xl bg-surface/95 dark:bg-[#141413]/95 backdrop-blur-2xl border border-border/80 dark:border-white/10 shadow-2xl">
-                  {GENDER_DROPDOWN.map((item) => (
-                    <Link
-                      key={item.title}
-                      href={item.href}
-                      onClick={() => setIsDropdownOpen(false)}
-                      className="flex items-center justify-between p-3 rounded-xl hover:bg-gold/15 dark:hover:bg-gold/15 transition-all duration-200 group/item"
-                    >
-                      <div>
-                        <span className="block text-xs font-semibold uppercase tracking-[0.14em] text-foreground group-hover/item:text-gold transition-colors">
+                <div className="w-60 p-2 rounded-2xl bg-surface/95 dark:bg-[#141413]/95 backdrop-blur-2xl border border-border/80 dark:border-white/10 shadow-2xl">
+                  {GENDER_DROPDOWN.map((item) => {
+                    const IconComponent = item.icon;
+                    return (
+                      <Link
+                        key={item.title}
+                        href={item.href}
+                        onClick={() => setIsDropdownOpen(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-gold/15 dark:hover:bg-gold/15 transition-all duration-200 group/item"
+                      >
+                        <div className="w-7 h-7 rounded-lg bg-surface-warm/80 dark:bg-white/5 border border-border/60 dark:border-white/10 flex items-center justify-center text-foreground/80 group-hover/item:text-gold group-hover/item:border-gold/40 transition-colors shrink-0">
+                          <IconComponent className="w-3.5 h-3.5" />
+                        </div>
+                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-foreground group-hover/item:text-gold transition-colors">
                           {item.title}
                         </span>
-                        <span className="text-[10px] font-serif italic text-muted group-hover/item:text-gold-light">
-                          {item.french}
-                        </span>
-                      </div>
-                      <span className="text-[9px] uppercase tracking-wider text-muted font-medium group-hover/item:text-foreground">
-                        {item.badge}
-                      </span>
-                    </Link>
-                  ))}
+                      </Link>
+                    );
+                  })}
 
-                  <div className="my-1.5 border-t border-border/60 dark:border-white/10" />
+                  <div className="my-1 border-t border-border/60 dark:border-white/10" />
 
                   {/* View All Option */}
                   <Link
                     href="/shop"
                     onClick={() => setIsDropdownOpen(false)}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-xl text-[10px] uppercase tracking-[0.18em] font-bold text-gold hover:bg-gold/20 transition-all group/all"
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-[10px] uppercase tracking-[0.18em] font-bold text-gold hover:bg-gold/20 transition-all group/all"
                   >
-                    <span>View All Fragrances</span>
+                    <span className="flex items-center gap-2">
+                      <Sparkles className="w-3 h-3 text-gold" />
+                      <span>View All Fragrances</span>
+                    </span>
                     <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/all:translate-x-1" />
                   </Link>
                 </div>
