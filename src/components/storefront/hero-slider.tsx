@@ -87,103 +87,96 @@ const AUTOPLAY_INTERVAL = 6000;
 export function HeroSlider() {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const progressIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % SLIDES.length);
-    setProgress(0);
   }, []);
 
   const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-    setProgress(0);
   }, []);
 
   const selectSlide = (index: number) => {
     setCurrent(index);
-    setProgress(0);
+    // Reset timer on manual selection
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      if (!isPaused) {
+        timerRef.current = setInterval(nextSlide, AUTOPLAY_INTERVAL);
+      }
+    }
   };
 
-  // Progress Bar & Autoplay Loop
+  // Autoplay Loop with Pause-on-Hover
   useEffect(() => {
     if (isPaused) {
-      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (timerRef.current) clearInterval(timerRef.current);
       return;
     }
 
-    const stepMs = 50;
-    const increment = (stepMs / AUTOPLAY_INTERVAL) * 100;
-
-    progressIntervalRef.current = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          nextSlide();
-          return 0;
-        }
-        return prev + increment;
-      });
-    }, stepMs);
+    timerRef.current = setInterval(() => {
+      nextSlide();
+    }, AUTOPLAY_INTERVAL);
 
     return () => {
-      if (progressIntervalRef.current) clearInterval(progressIntervalRef.current);
+      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [isPaused, nextSlide]);
 
   const activeSlide = SLIDES[current];
 
-  // The 4 preview cards shown on the right (matching the 4 cards in the Pinterest screenshot)
-  // We order them starting from (current + 1) % 4 so the user sees all other options and can jump to any
-  const previewCards = [
-    (current + 1) % SLIDES.length,
-    (current + 2) % SLIDES.length,
-    (current + 3) % SLIDES.length,
-    current,
-  ];
-
   return (
     <section
-      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[540px] max-h-[880px] overflow-hidden bg-black text-white select-none transition-all duration-700 shadow-none"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[520px] max-h-[850px] overflow-hidden bg-black text-white select-none transition-all duration-700 shadow-none"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
     >
-      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (No Shadow, Pure Cross-Fade) */}
+      {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Cross-Fade) */}
       <div className="absolute inset-0 z-0">
-        {SLIDES.map((slide, idx) => (
-          <div
-            key={slide.id}
-            className={`absolute inset-0 transition-opacity duration-1000 ease-out ${
-              idx === current ? "opacity-100 scale-100" : "opacity-0 scale-105 pointer-events-none"
-            } transform transition-transform duration-10000`}
-          >
-            <Image
-              src={slide.image}
-              alt={`${slide.titleLine1} ${slide.titleLine2}`}
-              fill
-              priority={idx === 0}
-              sizes="100vw"
-              className="object-cover object-center"
-            />
-          </div>
-        ))}
+        {SLIDES.map((slide, idx) => {
+          const isActive = idx === current;
+          return (
+            <div
+              key={slide.id}
+              className={`absolute inset-0 transition-all duration-1000 ease-in-out ${
+                isActive
+                  ? "opacity-100 scale-100 z-10 pointer-events-auto"
+                  : "opacity-0 scale-105 z-0 pointer-events-none"
+              }`}
+            >
+              <Image
+                src={slide.image}
+                alt={`${slide.titleLine1} ${slide.titleLine2}`}
+                fill
+                priority={idx === 0}
+                sizes="100vw"
+                className="object-cover object-center"
+              />
+            </div>
+          );
+        })}
 
-        {/* Ambient Vignette Gradients for Legibility (No Box Shadows) */}
-        <div className="absolute inset-0 bg-linear-to-r from-black/85 via-black/45 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
+        {/* Ambient Gradient Overlays for High Legibility (No Box Shadows) */}
+        <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/45 to-transparent z-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/20 to-transparent z-15 pointer-events-none" />
       </div>
 
       {/* 2. MAIN SHOWCASE CONTAINER (Strict Viewport Fit - No Vertical Scroll) */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-6 sm:py-8 lg:py-10">
+      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-6 sm:py-8 lg:py-10">
         
         {/* Spacer top */}
         <div className="h-2 sm:h-4" />
 
-        {/* Center Grid: Active Story (Left) + Floating Cards (Right) */}
+        {/* Center Grid: Active Story (Left) + Floating Compact Cards (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center my-auto py-2">
           
-          {/* LEFT: Active Slide Narrative (Matching SAINT ANTÖNIEN layout 100%) */}
-          <div className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center text-left max-w-xl">
+          {/* LEFT: Active Slide Narrative (Smooth fade on slide change) */}
+          <div
+            key={current}
+            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center text-left max-w-xl transition-all duration-700 ease-out animate-in fade-in-50 slide-in-from-bottom-2"
+          >
             {/* Origin line with horizontal dash */}
             <div className="flex items-center gap-2 text-white/90 text-xs sm:text-sm font-medium tracking-wider mb-2">
               <span className="w-5 h-[2px] bg-white inline-block shrink-0" />
@@ -191,7 +184,7 @@ export function HeroSlider() {
             </div>
 
             {/* Giant 2-Line Condensed Headline (Oswald font - NO SHADOW) */}
-            <h1 className="font-display font-bold text-5xl sm:text-7xl md:text-8xl lg:text-9xl text-white uppercase leading-[0.88] tracking-tight">
+            <h1 className="font-display font-bold text-5xl sm:text-7xl md:text-8xl lg:text-9xl text-white uppercase leading-[0.88] tracking-tight shadow-none">
               <span className="block">{activeSlide.titleLine1}</span>
               <span className="block">{activeSlide.titleLine2}</span>
             </h1>
@@ -221,20 +214,21 @@ export function HeroSlider() {
             </div>
           </div>
 
-          {/* RIGHT: Floating Preview Cards (Matching Pinterest screenshot cards - NO SHADOW) */}
-          <div className="lg:col-span-6 xl:col-span-6 relative w-full overflow-hidden">
-            <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto pb-2 pt-1 no-scrollbar scroll-smooth snap-x">
-              {previewCards.map((slideIdx, cardOrder) => {
-                const item = SLIDES[slideIdx];
-                const isCurrentActive = slideIdx === current;
+          {/* RIGHT: Floating Compact Preview Cards & Controls Directly Below (NO SHADOW) */}
+          <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-start lg:items-end w-full">
+            
+            {/* Horizontal Compact Preview Cards Track */}
+            <div className="flex items-center gap-2.5 sm:gap-3.5 overflow-x-auto pb-1 pt-1 no-scrollbar scroll-smooth snap-x max-w-full">
+              {SLIDES.map((item, slideIdx) => {
+                const isSelected = slideIdx === current;
                 return (
                   <button
-                    key={`${item.id}-${cardOrder}`}
+                    key={item.id}
                     onClick={() => selectSlide(slideIdx)}
-                    className={`group relative flex-none w-32 sm:w-38 md:w-44 lg:w-48 aspect-3/4 rounded-2xl sm:rounded-3xl overflow-hidden border transition-all duration-300 text-left cursor-pointer focus:outline-hidden snap-start shadow-none ${
-                      isCurrentActive
-                        ? "border-gold ring-1 ring-gold opacity-100"
-                        : "border-white/20 opacity-80 hover:opacity-100 hover:border-white/70"
+                    className={`group relative flex-none w-24 sm:w-28 md:w-32 lg:w-34 aspect-3/4 rounded-xl sm:rounded-2xl overflow-hidden border transition-all duration-500 text-left cursor-pointer focus:outline-hidden snap-start shadow-none ${
+                      isSelected
+                        ? "border-gold ring-1 ring-gold opacity-100 scale-102"
+                        : "border-white/25 opacity-70 hover:opacity-100 hover:border-white/70 hover:scale-103"
                     }`}
                   >
                     {/* Card Thumbnail Image */}
@@ -242,68 +236,66 @@ export function HeroSlider() {
                       src={item.image}
                       alt={`${item.titleLine1} ${item.titleLine2}`}
                       fill
-                      sizes="(max-width: 640px) 140px, 200px"
-                      className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                      sizes="(max-width: 640px) 110px, 150px"
+                      className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                     />
 
                     {/* Subtle Gradient Overlay */}
                     <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/20 to-transparent pointer-events-none" />
 
-                    {/* Card Content at Bottom (Small Dash + 2-Line Bold Title) */}
-                    <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4 text-white z-10 pointer-events-none">
-                      <div className="flex items-center gap-1.5 text-white/80 text-[8px] sm:text-[9px] uppercase tracking-wider font-medium mb-1 truncate">
-                        <span className="w-2.5 h-[1.5px] bg-white inline-block shrink-0" />
+                    {/* Card Content at Bottom */}
+                    <div className="absolute inset-x-0 bottom-0 p-2 sm:p-2.5 text-white z-10 pointer-events-none">
+                      <div className="flex items-center gap-1 text-white/80 text-[7px] sm:text-[8px] uppercase tracking-wider font-medium mb-0.5 truncate">
+                        <span className="w-2 h-[1px] bg-white inline-block shrink-0" />
                         <span className="truncate">{item.cardCategory}</span>
                       </div>
-                      <h3 className="font-display font-bold text-xs sm:text-sm md:text-base text-white uppercase tracking-tight leading-tight group-hover:text-gold transition-colors">
-                        <span className="block">{item.cardTitleLine1}</span>
-                        <span className="block">{item.cardTitleLine2}</span>
+                      <h3 className="font-display font-bold text-[11px] sm:text-xs md:text-sm text-white uppercase tracking-tight leading-tight group-hover:text-gold transition-colors">
+                        <span className="block truncate">{item.cardTitleLine1}</span>
+                        <span className="block truncate">{item.cardTitleLine2}</span>
                       </h3>
                     </div>
                   </button>
                 );
               })}
             </div>
+
+            {/* CONTROLS PLACED DIRECTLY BELOW THESE CARDS (NO DURATION LINE) */}
+            <div className="mt-4 flex items-center justify-between w-full max-w-[calc(4*7.5rem+3*0.75rem)] pt-1">
+              {/* Circular Navigation Arrows (< and >) */}
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={prevSlide}
+                  aria-label="Previous slide"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none"
+                >
+                  <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+
+                <button
+                  onClick={nextSlide}
+                  aria-label="Next slide"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-300 cursor-pointer shadow-none"
+                >
+                  <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                </button>
+              </div>
+
+              {/* Clean Slide Counter (e.g. 01 / 04) */}
+              <div className="flex items-baseline gap-1 font-display">
+                <span className="text-3xl sm:text-4xl font-bold text-white tracking-tight leading-none shadow-none">
+                  0{current + 1}
+                </span>
+                <span className="text-xs sm:text-sm text-white/45 font-mono tracking-widest">
+                  / 0{SLIDES.length}
+                </span>
+              </div>
+            </div>
+
           </div>
         </div>
 
-        {/* 3. BOTTOM CONTROLS & TIMELINE LINE (Matching Reference Design 100% - NO SHADOW) */}
-        <div className="pt-4 border-t-0 flex items-center gap-4 sm:gap-6 w-full shrink-0">
-          
-          {/* Circular Navigation Arrows (< and >) - NO SHADOW */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <button
-              onClick={prevSlide}
-              aria-label="Previous fragrance slide"
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-200 cursor-pointer shadow-none"
-            >
-              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-
-            <button
-              onClick={nextSlide}
-              aria-label="Next fragrance slide"
-              className="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center border border-white/40 hover:border-white bg-transparent hover:bg-white/10 text-white transition-all duration-200 cursor-pointer shadow-none"
-            >
-              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
-            </button>
-          </div>
-
-          {/* Thin Horizontal Timeline Line stretching across */}
-          <div className="relative flex-1 h-[1px] bg-white/25 overflow-hidden">
-            <div
-              className="absolute top-0 bottom-0 left-0 bg-gold transition-all ease-linear"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          {/* Stylized Big Slide Number Counter (e.g. 01) at Far Right of Line - NO SHADOW */}
-          <div className="shrink-0 flex items-baseline">
-            <span className="font-display font-bold text-4xl sm:text-5xl md:text-6xl text-white tracking-tight leading-none shadow-none">
-              0{current + 1}
-            </span>
-          </div>
-        </div>
+        {/* Bottom subtle padding to prevent edge touching */}
+        <div className="h-2 sm:h-3" />
       </div>
     </section>
   );
