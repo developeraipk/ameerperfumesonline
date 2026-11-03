@@ -48,10 +48,10 @@ export function Header() {
   return (
     <header className="sticky top-2 sm:top-3.5 z-40 w-full px-3 sm:px-6 lg:px-8 transition-all duration-300">
       <div
-        className={`max-w-7xl mx-auto rounded-2xl sm:rounded-full px-4 sm:px-8 h-18 sm:h-20 flex items-center justify-between transition-all duration-300 border ring-1 ${
+        className={`max-w-7xl mx-auto rounded-2xl sm:rounded-full px-4 sm:px-8 h-18 sm:h-20 flex items-center justify-between transition-all duration-300 border ${
           isScrolled
-            ? "bg-background/95 backdrop-blur-2xl border-border/90 ring-black/5 dark:ring-white/10 shadow-[0_16px_40px_rgba(0,0,0,0.12),0_4px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_16px_45px_rgba(0,0,0,0.7),0_0_1px_rgba(255,255,255,0.2)]"
-            : "bg-background/90 backdrop-blur-xl border-border/80 ring-black/5 dark:ring-white/10 shadow-[0_12px_32px_rgba(0,0,0,0.08),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-[0_12px_35px_rgba(0,0,0,0.5),0_0_1px_rgba(255,255,255,0.15)]"
+            ? "bg-background/95 backdrop-blur-2xl border-border/90"
+            : "bg-background/80 backdrop-blur-xl border-border/70"
         }`}
       >
         {/* 1. LEFT: Brand Icon & Logo Name */}
