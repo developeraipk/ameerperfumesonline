@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireStaff } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -11,21 +11,25 @@ interface RouteParams {
 
 export async function PATCH(req: NextRequest, { params }: RouteParams) {
   try {
-    const admin = await requireStaff();
+    const admin = await requireSuperAdmin();
     const { id } = await params;
     const body = await req.json();
 
-    const { paymentStatus } = body;
+    const { paymentStatus, reason } = body;
 
     const updated = await AdminService.updatePaymentStatus({
       orderId: id,
       paymentStatus: paymentStatus as PaymentStatus,
+      reason: typeof reason === "string" ? reason.trim() : undefined,
       adminId: admin.id,
     });
 
     return apiSuccess({
       order: updated,
-      message: `Payment status updated to ${paymentStatus}.`,
+      message:
+        paymentStatus === PaymentStatus.FAILED
+          ? `Payment rejected: ${reason || "Verification rejected"}`
+          : `Payment status updated to ${paymentStatus}.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

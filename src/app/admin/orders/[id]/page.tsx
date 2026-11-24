@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { AdminService } from "@/services/admin-service";
 import { OrderDetailManager } from "@/components/admin/order-detail-manager";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { OrderStatus } from "@prisma/client";
 
 interface AdminOrderDetailPageProps {
   params: Promise<{ id: string }>;
@@ -11,6 +14,15 @@ interface AdminOrderDetailPageProps {
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrderDetailPage({ params }: AdminOrderDetailPageProps) {
+  const session = await auth();
+  const dbUser = session?.user?.id
+    ? await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { role: true },
+      })
+    : null;
+  const userRole = dbUser?.role || session?.user?.role || "STAFF";
+
   const { id } = await params;
 
   let order;
@@ -20,10 +32,20 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
     notFound();
   }
 
+  // Master Admin (non-SUPER_ADMIN) is restricted to only seeing confirmed dispatch pipeline orders (CONFIRMED, PROCESSING, SHIPPED)
+  const allowedMasterAdminStatuses: OrderStatus[] = [
+    OrderStatus.CONFIRMED,
+    OrderStatus.PROCESSING,
+    OrderStatus.SHIPPED,
+  ];
+  if (userRole !== "SUPER_ADMIN" && !allowedMasterAdminStatuses.includes(order.status)) {
+    notFound();
+  }
+
   const formattedOrder = {
     id: order.id,
     orderNumber: order.orderNumber,
-    createdAt: order.createdAt,
+    createdAt: order.createdAt instanceof Date ? order.createdAt.toISOString() : String(order.createdAt),
     status: order.status,
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod,
@@ -57,7 +79,8 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
       status: p.status,
       amount: Number(p.amount),
       transactionReference: p.transactionReference,
-      paidAt: p.paidAt,
+      gatewayResponse: p.gatewayResponse,
+      paidAt: p.paidAt instanceof Date ? p.paidAt.toISOString() : p.paidAt ? String(p.paidAt) : null,
     })),
     coupon: order.coupon
       ? {
@@ -69,21 +92,23 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
+    <div className="space-y-4">
+      {/* ── Breadcrumb / Back Link ── */}
+      <div className="flex items-center gap-2 text-xs text-neutral-500">
         <Link
           href="/admin/orders"
-          className="p-2 border border-border hover:border-gold rounded-sm transition-colors text-muted-foreground hover:text-foreground"
-          title="Back to Orders"
+          className="inline-flex items-center gap-1.5 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors font-medium"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Orders</span>
         </Link>
-        <span className="text-xs uppercase tracking-wider text-muted-foreground">
-          Consignment Fulfillment Center
+        <span className="text-neutral-300 dark:text-neutral-700">/</span>
+        <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+          {formattedOrder.orderNumber}
         </span>
       </div>
 
-      <OrderDetailManager order={formattedOrder} />
+      <OrderDetailManager order={formattedOrder} userRole={userRole} />
     </div>
   );
 }

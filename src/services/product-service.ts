@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { ProductStatus, FragranceGender, Prisma } from "@prisma/client";
 import { ConflictError, NotFoundError } from "@/lib/exceptions";
@@ -6,7 +8,6 @@ import { ProductInput, CategoryInput } from "@/lib/validations/product";
 export interface ProductFilterParams {
   categorySlug?: string;
   gender?: FragranceGender;
-  fragranceFamily?: string;
   minPrice?: number;
   maxPrice?: number;
   search?: string;
@@ -15,6 +16,14 @@ export interface ProductFilterParams {
   page?: number;
   limit?: number;
 }
+
+export type CatalogProductItem = Prisma.ProductGetPayload<{
+  include: {
+    images: { orderBy: { displayOrder: "asc" } };
+    variants: { where: { isAvailable: true }; orderBy: { price: "asc" } };
+    categories: { include: { category: true } };
+  };
+}>;
 
 export class ProductService {
   /**
@@ -26,16 +35,29 @@ export class ProductService {
         status: ProductStatus.ACTIVE,
         isFeatured: true,
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        shortDescription: true,
+        isFeatured: true,
+        isBestseller: true,
         images: {
+          select: { url: true, altText: true },
           orderBy: { displayOrder: "asc" },
         },
         variants: {
           where: { isAvailable: true },
           orderBy: { price: "asc" },
-        },
-        categories: {
-          include: { category: true },
+          select: {
+            id: true,
+            sku: true,
+            size: true,
+            price: true,
+            compareAtPrice: true,
+            stockQuantity: true,
+          },
         },
       },
       take: limit,
@@ -52,16 +74,29 @@ export class ProductService {
         status: ProductStatus.ACTIVE,
         isBestseller: true,
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        shortDescription: true,
+        isFeatured: true,
+        isBestseller: true,
         images: {
+          select: { url: true, altText: true },
           orderBy: { displayOrder: "asc" },
         },
         variants: {
           where: { isAvailable: true },
           orderBy: { price: "asc" },
-        },
-        categories: {
-          include: { category: true },
+          select: {
+            id: true,
+            sku: true,
+            size: true,
+            price: true,
+            compareAtPrice: true,
+            stockQuantity: true,
+          },
         },
       },
       take: limit,
@@ -71,17 +106,37 @@ export class ProductService {
 
   /**
    * Fetches active categories with product counts.
+   * Uses Next.js unstable_cache when in web request context, with direct DB fallback for scripts/tests.
    */
   static async getCategories() {
-    return prisma.category.findMany({
-      where: { isActive: true },
-      orderBy: { displayOrder: "asc" },
-      include: {
-        _count: {
-          select: { products: true },
+    try {
+      const getCached = unstable_cache(
+        async () => {
+          return prisma.category.findMany({
+            where: { isActive: true },
+            orderBy: { displayOrder: "asc" },
+            include: {
+              _count: {
+                select: { products: true },
+              },
+            },
+          });
         },
-      },
-    });
+        ["active-categories-cache"],
+        { revalidate: 3600, tags: ["categories"] }
+      );
+      return await getCached();
+    } catch {
+      return prisma.category.findMany({
+        where: { isActive: true },
+        orderBy: { displayOrder: "asc" },
+        include: {
+          _count: {
+            select: { products: true },
+          },
+        },
+      });
+    }
   }
 
   /**
@@ -100,8 +155,9 @@ export class ProductService {
 
   /**
    * Fetches single product by slug with all relations.
+   * Wrapped in React cache() to deduplicate repeated SSR queries in generateMetadata + page component.
    */
-  static async getProductBySlug(slug: string) {
+  static getProductBySlug = cache(async (slug: string) => {
     return prisma.product.findUnique({
       where: { slug },
       include: {
@@ -121,7 +177,7 @@ export class ProductService {
         },
       },
     });
-  }
+  });
 
   /**
    * Fetches single product by ID for admin edit.
@@ -140,12 +196,11 @@ export class ProductService {
   /**
    * Fetches related products.
    */
-  static async getRelatedProducts(productId: string, fragranceFamily?: string | null, limit = 4) {
+  static async getRelatedProducts(productId: string, limit = 4) {
     return prisma.product.findMany({
       where: {
         id: { not: productId },
         status: ProductStatus.ACTIVE,
-        ...(fragranceFamily ? { fragranceFamily } : {}),
       },
       include: {
         images: { orderBy: { displayOrder: "asc" } },
@@ -162,7 +217,6 @@ export class ProductService {
     const {
       categorySlug,
       gender,
-      fragranceFamily,
       minPrice,
       maxPrice,
       search,
@@ -192,16 +246,11 @@ export class ProductService {
       where.gender = gender;
     }
 
-    if (fragranceFamily) {
-      where.fragranceFamily = fragranceFamily;
-    }
-
     if (search) {
       where.OR = [
         { name: { contains: search } },
         { description: { contains: search } },
         { shortDescription: { contains: search } },
-        { fragranceFamily: { contains: search } },
       ];
     }
 
@@ -231,25 +280,54 @@ export class ProductService {
       orderBy = { createdAt: "desc" };
     }
 
-    const [items, total] = await Promise.all([
-      prisma.product.findMany({
-        where,
-        include: {
-          images: { orderBy: { displayOrder: "asc" } },
-          variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
-          categories: { include: { category: true } },
-        },
-        orderBy,
-        skip,
-        take: limit,
-      }),
-      prisma.product.count({ where }),
-    ]);
+    let items: CatalogProductItem[] = [];
+    let total = 0;
 
-    if (sortBy === "price-asc") {
-      items.sort((a, b) => Number(a.variants[0]?.price || 0) - Number(b.variants[0]?.price || 0));
-    } else if (sortBy === "price-desc") {
-      items.sort((a, b) => Number(b.variants[0]?.price || 0) - Number(a.variants[0]?.price || 0));
+    if (sortBy === "price-asc" || sortBy === "price-desc") {
+      const dir = sortBy === "price-asc" ? "asc" : "desc";
+      const matchingVariants = await prisma.productVariant.findMany({
+        where: {
+          isAvailable: true,
+          product: where,
+        },
+        orderBy: { price: dir },
+        select: { productId: true },
+        distinct: ["productId"],
+      });
+
+      total = matchingVariants.length;
+      const pagedProductIds = matchingVariants.slice(skip, skip + limit).map((v) => v.productId);
+
+      if (pagedProductIds.length > 0) {
+        const fetchedProducts = await prisma.product.findMany({
+          where: { id: { in: pagedProductIds } },
+          include: {
+            images: { orderBy: { displayOrder: "asc" } },
+            variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
+            categories: { include: { category: true } },
+          },
+        });
+
+        // Preserve authoritative database price ordering
+        items = pagedProductIds
+          .map((id) => fetchedProducts.find((p) => p.id === id))
+          .filter((p): p is CatalogProductItem => p !== undefined);
+      }
+    } else {
+      [items, total] = await Promise.all([
+        prisma.product.findMany({
+          where,
+          include: {
+            images: { orderBy: { displayOrder: "asc" } },
+            variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
+            categories: { include: { category: true } },
+          },
+          orderBy,
+          skip,
+          take: limit,
+        }),
+        prisma.product.count({ where }),
+      ]);
     }
 
     return {
@@ -344,10 +422,11 @@ export class ProductService {
           shortDescription: input.shortDescription || null,
           description: input.description,
           brand: input.brand || "Ameer Perfumes",
-          fragranceFamily: input.fragranceFamily || null,
-          topNotes: input.topNotes || null,
-          middleNotes: input.middleNotes || null,
-          baseNotes: input.baseNotes || null,
+          fragranceFamily: null,
+          topNotes: null,
+          middleNotes: null,
+          baseNotes: null,
+          extraNotes: null,
           gender: input.gender,
           status: input.status,
           isFeatured: input.isFeatured,
@@ -369,41 +448,30 @@ export class ProductService {
 
       // Create variants & initial stock movements
       for (const v of input.variants) {
-        const variant = await tx.productVariant.create({
+        const stockQty = v.stockQuantity ?? 999;
+        await tx.productVariant.create({
           data: {
             productId: product.id,
             sku: v.sku,
             size: v.size,
             price: new Prisma.Decimal(v.price),
             compareAtPrice: v.compareAtPrice ? new Prisma.Decimal(v.compareAtPrice) : null,
-            stockQuantity: v.stockQuantity,
+            stockQuantity: stockQty,
             isAvailable: v.isAvailable,
           },
         });
-
-        if (v.stockQuantity > 0) {
-          await tx.inventoryMovement.create({
-            data: {
-              variantId: variant.id,
-              type: "OPENING",
-              quantityChange: v.stockQuantity,
-              quantityAfter: v.stockQuantity,
-              reason: "Initial product creation load",
-              performedById: performedById || null,
-            },
-          });
-        }
       }
 
       // Create images
       if (input.images && input.images.length > 0) {
+        const hasExplicitPrimary = input.images.some((img) => img.isPrimary);
         await tx.productImage.createMany({
           data: input.images.map((img, idx) => ({
             productId: product.id,
             publicId: img.publicId,
             url: img.url,
             altText: img.altText || product.name,
-            isPrimary: img.isPrimary || idx === 0,
+            isPrimary: hasExplicitPrimary ? Boolean(img.isPrimary) : idx === 0,
             displayOrder: img.displayOrder !== undefined ? img.displayOrder : idx,
           })),
         });
@@ -462,10 +530,11 @@ export class ProductService {
           shortDescription: input.shortDescription || null,
           description: input.description,
           brand: input.brand || "Ameer Perfumes",
-          fragranceFamily: input.fragranceFamily || null,
-          topNotes: input.topNotes || null,
-          middleNotes: input.middleNotes || null,
-          baseNotes: input.baseNotes || null,
+          fragranceFamily: null,
+          topNotes: null,
+          middleNotes: null,
+          baseNotes: null,
+          extraNotes: null,
           gender: input.gender,
           status: input.status,
           isFeatured: input.isFeatured,
@@ -488,10 +557,8 @@ export class ProductService {
 
       // 3. Upsert variants
       for (const v of input.variants) {
+        const stockQty = v.stockQuantity ?? 999;
         if (v.id) {
-          const oldVariant = existing.variants.find((ov) => ov.id === v.id);
-          const stockDiff = v.stockQuantity - (oldVariant?.stockQuantity || 0);
-
           await tx.productVariant.update({
             where: { id: v.id },
             data: {
@@ -499,62 +566,37 @@ export class ProductService {
               size: v.size,
               price: new Prisma.Decimal(v.price),
               compareAtPrice: v.compareAtPrice ? new Prisma.Decimal(v.compareAtPrice) : null,
-              stockQuantity: v.stockQuantity,
+              stockQuantity: stockQty,
               isAvailable: v.isAvailable,
             },
           });
-
-          if (stockDiff !== 0) {
-            await tx.inventoryMovement.create({
-              data: {
-                variantId: v.id,
-                type: "ADJUSTMENT_MANUAL",
-                quantityChange: stockDiff,
-                quantityAfter: v.stockQuantity,
-                reason: "Administrative stock level adjustment during product edit",
-                performedById: performedById || null,
-              },
-            });
-          }
         } else {
           // New variant
-          const createdVar = await tx.productVariant.create({
+          await tx.productVariant.create({
             data: {
               productId: id,
               sku: v.sku,
               size: v.size,
               price: new Prisma.Decimal(v.price),
               compareAtPrice: v.compareAtPrice ? new Prisma.Decimal(v.compareAtPrice) : null,
-              stockQuantity: v.stockQuantity,
+              stockQuantity: stockQty,
               isAvailable: v.isAvailable,
             },
           });
-
-          if (v.stockQuantity > 0) {
-            await tx.inventoryMovement.create({
-              data: {
-                variantId: createdVar.id,
-                type: "OPENING",
-                quantityChange: v.stockQuantity,
-                quantityAfter: v.stockQuantity,
-                reason: "New variant added to existing product",
-                performedById: performedById || null,
-              },
-            });
-          }
         }
       }
 
       // 4. Sync images
       await tx.productImage.deleteMany({ where: { productId: id } });
       if (input.images && input.images.length > 0) {
+        const hasExplicitPrimary = input.images.some((img) => img.isPrimary);
         await tx.productImage.createMany({
           data: input.images.map((img, idx) => ({
             productId: id,
             publicId: img.publicId,
             url: img.url,
             altText: img.altText || input.name,
-            isPrimary: img.isPrimary || idx === 0,
+            isPrimary: hasExplicitPrimary ? Boolean(img.isPrimary) : idx === 0,
             displayOrder: img.displayOrder !== undefined ? img.displayOrder : idx,
           })),
         });
@@ -626,6 +668,74 @@ export class ProductService {
     });
 
     return updated;
+  }
+
+  /**
+   * Permanently deletes a perfume formulation and all associated variants,
+   * images, and catalog references from the database.
+   * Safely disassociates past order items to preserve historical customer records.
+   */
+  static async deleteProductPermanently(id: string, performedById?: string) {
+    const product = await prisma.product.findUnique({
+      where: { id },
+      include: { variants: { select: { id: true } } },
+    });
+    if (!product) throw new NotFoundError("Product not found.");
+
+    return prisma.$transaction(async (tx) => {
+      const variantIds = product.variants.map((v) => v.id);
+
+      // Disconnect order items by setting variantId to null (preserves order snapshot)
+      if (variantIds.length > 0) {
+        await tx.orderItem.updateMany({
+          where: { variantId: { in: variantIds } },
+          data: { variantId: null },
+        });
+
+        // Delete cart and wishlist items
+        await tx.cartItem.deleteMany({
+          where: { variantId: { in: variantIds } },
+        });
+        await tx.wishlistItem.deleteMany({
+          where: { variantId: { in: variantIds } },
+        });
+
+        // Delete inventory movements for these variants
+        await tx.inventoryMovement.deleteMany({
+          where: { variantId: { in: variantIds } },
+        });
+
+        // Delete variants
+        await tx.productVariant.deleteMany({
+          where: { productId: id },
+        });
+      }
+
+      // Delete category joins, images, reviews, wishlists
+      await tx.productCategory.deleteMany({ where: { productId: id } });
+      await tx.productImage.deleteMany({ where: { productId: id } });
+      await tx.review.deleteMany({ where: { productId: id } });
+      await tx.wishlistItem.deleteMany({ where: { productId: id } });
+
+      // Delete the product itself
+      const deleted = await tx.product.delete({
+        where: { id },
+      });
+
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          userId: performedById || null,
+          action: "PRODUCT_DELETE_PERMANENT",
+          entityType: "Product",
+          entityId: id,
+          previousState: { name: product.name, slug: product.slug, status: product.status },
+          newState: { deleted: true },
+        },
+      });
+
+      return deleted;
+    });
   }
 
   /**

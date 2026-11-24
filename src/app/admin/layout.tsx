@@ -26,17 +26,19 @@ export default async function AdminLayout({
     redirect("/login?error=InactiveAccount");
   }
 
-  const staffRoles: Role[] = ["STAFF", "MANAGER", "ADMIN"];
+  const staffRoles: Role[] = ["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"];
   if (!staffRoles.includes(dbUser.role)) {
     redirect("/?error=UnauthorizedAdminAccess");
   }
 
   return (
-    <div className="flex min-h-screen bg-surface-warm/40">
-      <AdminSidebar />
-      <div className="flex-1 flex flex-col min-w-0">
+    <div className="flex h-screen overflow-hidden bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans">
+      <AdminSidebar userRole={dbUser.role} />
+      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
         <AdminHeader user={dbUser} />
-        <main className="flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto">{children}</main>
+        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full max-w-[1600px] mx-auto">
+          {children}
+        </main>
       </div>
     </div>
   );

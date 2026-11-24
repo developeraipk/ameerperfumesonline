@@ -67,70 +67,111 @@ function UnisexIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
   );
 }
 
-interface GenderCardData {
-  id: string;
+export interface GenderCardConfig {
+  id: "men" | "women" | "unisex" | string;
   badge: string;
   title: string;
   subnote: string;
   buttonLabel: string;
   imageUrl: string;
   href: string;
-  icon: typeof MaleIcon;
 }
 
-const GENDER_CARDS: GenderCardData[] = [
-  {
-    id: "men",
-    badge: "Pour Homme",
-    title: "Men's Perfumes",
-    subnote: "Aged Agarwood · Leather · Spiced Amber",
-    buttonLabel: "Shop Men's Perfumes",
-    imageUrl:
-      "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=85",
-    href: "/shop?gender=MEN",
-    icon: MaleIcon,
-  },
-  {
-    id: "women",
-    badge: "Pour Femme",
-    title: "Women's Perfumes",
-    subnote: "Taif Rose · White Musk · Bourbon Vanilla",
-    buttonLabel: "Shop Women's Perfumes",
-    imageUrl:
-      "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1000&q=85",
-    href: "/shop?gender=WOMEN",
-    icon: FemaleIcon,
-  },
-  {
-    id: "unisex",
-    badge: "L'Unisexe",
-    title: "Unisex Perfumes",
-    subnote: "Royal Ambergris · Sandalwood · Pure Attars",
-    buttonLabel: "Shop Unisex Perfumes",
-    imageUrl:
-      "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=85",
-    href: "/shop?gender=UNISEX",
-    icon: UnisexIcon,
-  },
-];
+export interface GenderCollectionsData {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  cards: GenderCardConfig[];
+}
 
-export function CollectionGrid() {
+export const DEFAULT_GENDER_COLLECTIONS: GenderCollectionsData = {
+  sectionTitle: "Men, Women & Unisex",
+  sectionSubtitle: "Distinctive Formulations Crafted for Every Character",
+  cards: [
+    {
+      id: "men",
+      badge: "Pour Homme",
+      title: "Men's Perfumes",
+      subnote: "Aged Agarwood · Leather · Spiced Amber",
+      buttonLabel: "Shop Men's Perfumes",
+      imageUrl:
+        "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=85",
+      href: "/shop?gender=MEN",
+    },
+    {
+      id: "women",
+      badge: "Pour Femme",
+      title: "Women's Perfumes",
+      subnote: "Taif Rose · White Musk · Bourbon Vanilla",
+      buttonLabel: "Shop Women's Perfumes",
+      imageUrl:
+        "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1000&q=85",
+      href: "/shop?gender=WOMEN",
+    },
+    {
+      id: "unisex",
+      badge: "L'Unisexe",
+      title: "Unisex Perfumes",
+      subnote: "Royal Ambergris · Sandalwood · Pure Attars",
+      buttonLabel: "Shop Unisex Perfumes",
+      imageUrl:
+        "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=85",
+      href: "/shop?gender=UNISEX",
+    },
+  ],
+};
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  men: MaleIcon,
+  women: FemaleIcon,
+  unisex: UnisexIcon,
+};
+
+export function CollectionGrid({
+  data,
+}: {
+  data?: GenderCollectionsData | null;
+}) {
+  const sectionTitle =
+    data?.sectionTitle?.trim() || DEFAULT_GENDER_COLLECTIONS.sectionTitle || "Men, Women & Unisex";
+  const sectionSubtitle =
+    data?.sectionSubtitle?.trim() ||
+    DEFAULT_GENDER_COLLECTIONS.sectionSubtitle ||
+    "Distinctive Formulations Crafted for Every Character";
+
+  // Merge provided cards with defaults to ensure all 3 gender categories always render reliably
+  const cards = DEFAULT_GENDER_COLLECTIONS.cards.map((defaultCard) => {
+    const customCard = data?.cards?.find((c) => c.id === defaultCard.id);
+    if (!customCard) return defaultCard;
+    return {
+      ...defaultCard,
+      badge: customCard.badge || defaultCard.badge,
+      title: customCard.title || defaultCard.title,
+      subnote: customCard.subnote || defaultCard.subnote,
+      buttonLabel: customCard.buttonLabel || defaultCard.buttonLabel,
+      imageUrl: customCard.imageUrl || defaultCard.imageUrl,
+      href: customCard.href || defaultCard.href,
+    };
+  });
+
   return (
     <section className="py-16 sm:py-20 lg:py-24 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto border-t border-border/60">
-      {/* 1. Clean Minimalist Section Header (No AI icon or extra badge) */}
+      {/* 1. Clean Minimalist Section Header */}
       <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-14">
         <h2 className="font-cinzel text-3xl sm:text-4xl md:text-5xl font-medium tracking-tight text-foreground">
-          Men, Women & Unisex
+          {sectionTitle}
         </h2>
         <p className="mt-2 text-sm sm:text-base font-serif italic text-gold-dark dark:text-gold font-normal">
-          Distinctive Formulations Crafted for Every Character
+          {sectionSubtitle}
         </p>
       </div>
 
       {/* 2. Visual, Clean Luxury Gender Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 lg:gap-8">
-        {GENDER_CARDS.map((card) => {
-          const IconComponent = card.icon;
+        {cards.map((card) => {
+          const IconComponent = ICON_MAP[card.id] || UnisexIcon;
+          const isRemoteOptimized =
+            card.imageUrl.includes("cloudinary.com") || card.imageUrl.includes("unsplash.com");
+
           return (
             <Link
               key={card.id}
@@ -142,11 +183,12 @@ export function CollectionGrid() {
                 src={card.imageUrl}
                 alt={card.title}
                 fill
+                unoptimized={!isRemoteOptimized}
                 sizes="(max-width: 768px) 100vw, 33vw"
                 className="object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
               />
 
-              {/* Ambient Dark Scrim Gradient (Soft and balanced so bottles stay radiant) */}
+              {/* Ambient Dark Scrim Gradient */}
               <div className="absolute inset-0 bg-linear-to-t from-black/85 via-black/30 to-black/10 group-hover:from-black/90 transition-all duration-500 pointer-events-none" />
 
               {/* Top Pill Tag with Icon */}
@@ -165,7 +207,7 @@ export function CollectionGrid() {
                 </h3>
 
                 {/* Single Refined Note Line */}
-                <p className="mt-1.5 text-xs text-white/75 font-light tracking-wide">
+                <p className="mt-1.5 text-xs text-white/75 font-light tracking-wide line-clamp-2">
                   {card.subnote}
                 </p>
 

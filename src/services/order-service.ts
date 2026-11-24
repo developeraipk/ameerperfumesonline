@@ -83,22 +83,14 @@ export class OrderService {
       throw new BadRequestError("One or more fragrances in your bag are no longer available.");
     }
 
-    // 2. Resolve items, check stock, and calculate subtotal
+    // 2. Resolve items and calculate subtotal
     const resolvedItems: ResolvedQuoteItem[] = [];
     let subtotal = 0;
 
     for (const reqItem of items) {
       const v = dbVariants.find((dbv) => dbv.id === reqItem.variantId);
-      if (!v) {
-        throw new BadRequestError(`Fragrance variant not found.`);
-      }
-
-      if (v.stockQuantity < reqItem.quantity) {
-        throw new BadRequestError(
-          `Insufficient stock for "${v.product.name} (${v.size})". Only ${v.stockQuantity} bottle${
-            v.stockQuantity === 1 ? "" : "s"
-          } available.`
-        );
+      if (!v || !v.isAvailable) {
+        throw new BadRequestError(`Fragrance variant is not currently available.`);
       }
 
       const unitPrice = Number(v.price);
@@ -118,7 +110,7 @@ export class OrderService {
         unitPrice,
         quantity: reqItem.quantity,
         subtotal: itemSubtotal,
-        stockAvailable: v.stockQuantity,
+        stockAvailable: 999,
       });
     }
 
@@ -128,35 +120,88 @@ export class OrderService {
     let estimatedDelivery = "2-4 Business Days";
     let freeShippingQualified = false;
 
-    // Check store-wide free shipping threshold (default Rs. 10,000)
-    const freeShippingSetting = await prisma.storeSetting.findUnique({
-      where: { key: "free_shipping_threshold" },
-    });
-    const freeShippingMin = freeShippingSetting ? parseFloat(freeShippingSetting.value) : 10000;
+    // Check Nationwide Free Delivery Campaign (Super Admin Toggle & Date Range)
+    const [freeDeliveryEnabled, freeDeliveryFrom, freeDeliveryTo, freeDeliveryLabel] = await Promise.all([
+      prisma.storeSetting.findUnique({ where: { key: "free_delivery_nationwide_enabled" } }),
+      prisma.storeSetting.findUnique({ where: { key: "free_delivery_nationwide_start_date" } }),
+      prisma.storeSetting.findUnique({ where: { key: "free_delivery_nationwide_end_date" } }),
+      prisma.storeSetting.findUnique({ where: { key: "free_delivery_nationwide_label" } }),
+    ]);
 
-    if (subtotal >= freeShippingMin) {
+    let isNationwideFreeCampaign = false;
+    if (freeDeliveryEnabled?.value === "true") {
+      const now = new Date();
+      const startStr = freeDeliveryFrom?.value?.trim();
+      const endStr = freeDeliveryTo?.value?.trim();
+
+      const startDate = startStr ? new Date(`${startStr}T00:00:00`) : null;
+      const endDate = endStr ? new Date(`${endStr}T23:59:59`) : null;
+
+      const afterStart = !startDate || isNaN(startDate.getTime()) || now >= startDate;
+      const beforeEnd = !endDate || isNaN(endDate.getTime()) || now <= endDate;
+
+      if (afterStart && beforeEnd) {
+        isNationwideFreeCampaign = true;
+      }
+    }
+
+    if (isNationwideFreeCampaign) {
       shippingFee = 0;
       freeShippingQualified = true;
-      shippingZoneName = "Complimentary Royal Delivery";
-      estimatedDelivery = "2-3 Business Days";
-    } else if (province || city) {
-      // Find matching shipping zone in DB
-      const searchTarget = (city || province || "").toLowerCase();
-      const zones = await prisma.shippingZone.findMany({
-        where: { isActive: true },
+      shippingZoneName = freeDeliveryLabel?.value || "Free Nationwide Delivery (Special Promotion)";
+      estimatedDelivery = "2-4 Business Days";
+    } else {
+      // Check store-wide free shipping threshold (default Rs. 10,000)
+      const freeShippingSetting = await prisma.storeSetting.findUnique({
+        where: { key: "free_shipping_threshold" },
       });
+      const freeShippingMin = freeShippingSetting ? parseFloat(freeShippingSetting.value) : 10000;
 
-      for (const zone of zones) {
-        const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
-        if (regions.some((r) => searchTarget.includes(r))) {
-          shippingFee = Number(zone.rate);
-          shippingZoneName = zone.name;
-          estimatedDelivery = zone.estimatedDays;
-          if (zone.freeShippingThreshold && subtotal >= Number(zone.freeShippingThreshold)) {
+      if (subtotal >= freeShippingMin) {
+        shippingFee = 0;
+        freeShippingQualified = true;
+        shippingZoneName = "Complimentary Royal Delivery";
+        estimatedDelivery = "2-3 Business Days";
+      } else if (province || city) {
+        // Find matching shipping zone in DB
+        const searchCity = (city || "").toLowerCase().trim();
+        const searchProvince = (province || "").toLowerCase().trim();
+        const zones = await prisma.shippingZone.findMany({
+          where: { isActive: true },
+        });
+
+        let matchedZone = null;
+
+        // Specific City Match (Highest priority)
+        if (searchCity) {
+          for (const zone of zones) {
+            const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
+            if (regions.some((r) => r === searchCity || searchCity.includes(r) || r.includes(searchCity))) {
+              matchedZone = zone;
+              break;
+            }
+          }
+        }
+
+        // Broader Province or Rest of Pakistan match
+        if (!matchedZone && (searchProvince || searchCity)) {
+          for (const zone of zones) {
+            const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
+            if (regions.some((r) => searchProvince.includes(r) || r.includes(searchProvince) || r === "rest of pakistan")) {
+              matchedZone = zone;
+              break;
+            }
+          }
+        }
+
+        if (matchedZone) {
+          shippingFee = Number(matchedZone.rate);
+          shippingZoneName = matchedZone.name;
+          estimatedDelivery = matchedZone.estimatedDays;
+          if (matchedZone.freeShippingThreshold && subtotal >= Number(matchedZone.freeShippingThreshold)) {
             shippingFee = 0;
             freeShippingQualified = true;
           }
-          break;
         }
       }
     }
@@ -278,59 +323,76 @@ export class OrderService {
 
     // 3. Database Transaction
     return prisma.$transaction(async (tx) => {
-      // Re-verify stock inside transaction and deduct atomically
+      // Verify variant availability inside transaction
       for (const item of quote.items) {
         const variant = await tx.productVariant.findUnique({
           where: { id: item.variantId },
-          select: { id: true, stockQuantity: true, isAvailable: true },
+          select: { isAvailable: true },
         });
 
         if (!variant || !variant.isAvailable) {
-          throw new BadRequestError(`"${item.productName} (${item.size})" is no longer available.`);
-        }
-
-        if (variant.stockQuantity < item.quantity) {
           throw new BadRequestError(
-            `Insufficient stock for "${item.productName} (${item.size})". Only ${variant.stockQuantity} bottle(s) remain.`
+            `"${item.productName} (${item.size})" is currently not available.`
           );
         }
-
-        const newStock = variant.stockQuantity - item.quantity;
-
-        // Atomic decrement
-        await tx.productVariant.update({
-          where: { id: item.variantId },
-          data: { stockQuantity: newStock },
-        });
-
-        // Record inventory ledger movement
-        await tx.inventoryMovement.create({
-          data: {
-            variantId: item.variantId,
-            type: "SALE",
-            quantityChange: -item.quantity,
-            quantityAfter: newStock,
-            reason: `Order #${orderNumber}`,
-            referenceId: orderNumber,
-            performedById: userId,
-          },
-        });
       }
 
-      // If coupon used, find coupon and update usage
+      // If coupon used, find coupon and atomically verify limits
       let couponId: string | null = null;
       if (quote.couponCode) {
         const coupon = await tx.coupon.findUnique({
           where: { code: quote.couponCode },
         });
-        if (coupon) {
-          couponId = coupon.id;
-          await tx.coupon.update({
-            where: { id: coupon.id },
-            data: { usageCount: { increment: 1 } },
-          });
+
+        if (!coupon || !coupon.isActive) {
+          throw new BadRequestError("The promotional coupon is no longer active.");
         }
+
+        const now = new Date();
+        if (now < coupon.startsAt || now > coupon.expiresAt) {
+          throw new BadRequestError("The promotional coupon has expired.");
+        }
+
+        if (coupon.usageLimit && coupon.usageCount >= coupon.usageLimit) {
+          throw new BadRequestError("This promotional coupon has reached its maximum redemptions.");
+        }
+
+        if (userId && coupon.perUserLimit) {
+          const userUsageCount = await tx.couponUsage.count({
+            where: { couponId: coupon.id, userId },
+          });
+          if (userUsageCount >= coupon.perUserLimit) {
+            throw new BadRequestError("You have already redeemed this promotional coupon.");
+          }
+        }
+
+        couponId = coupon.id;
+        await tx.coupon.update({
+          where: { id: coupon.id },
+          data: { usageCount: { increment: 1 } },
+        });
       }
+
+      // Determine internal notes with online payment reference if applicable
+      const paymentMetadata =
+        input.paymentMethod !== "COD"
+          ? {
+              transactionReference: input.transactionReference?.trim() || null,
+              senderAccount: input.senderAccount?.trim() || null,
+              screenshotUrl: input.paymentScreenshot?.trim() || null,
+            }
+          : null;
+
+      const internalNotes =
+        input.paymentMethod !== "COD"
+          ? `[PREPAID] TRX: ${input.transactionReference?.trim() || "Not provided"}${
+              input.senderAccount?.trim() ? ` | Sender: ${input.senderAccount.trim()}` : ""
+            }${
+              input.paymentScreenshot?.trim()
+                ? ` | Receipt: ${input.paymentScreenshot.trim()}`
+                : ""
+            }`
+          : null;
 
       // Create Order
       const order = await tx.order.create({
@@ -350,6 +412,7 @@ export class OrderService {
           shippingAddress: input.shippingAddress as unknown as Prisma.InputJsonValue,
           billingAddress: (input.billingAddress || input.shippingAddress) as unknown as Prisma.InputJsonValue,
           customerNotes: input.customerNotes || null,
+          internalNotes,
           idempotencyKey: input.idempotencyKey,
         },
       });
@@ -378,7 +441,8 @@ export class OrderService {
           status: input.paymentMethod === "COD" ? PaymentStatus.UNPAID : PaymentStatus.PENDING,
           amount: new Prisma.Decimal(quote.totalAmount),
           currency: "PKR",
-          transactionReference: `PAY-${orderNumber}`,
+          transactionReference: input.transactionReference?.trim() || `PAY-${orderNumber}`,
+          gatewayResponse: paymentMetadata ? JSON.stringify(paymentMetadata) : null,
         },
       });
 
@@ -447,7 +511,9 @@ export class OrderService {
       const inputCleanPhone = cleanInput.replace(/[^0-9]/g, "");
 
       const matchesEmail = cleanInput === orderEmail;
-      const matchesPhone = inputCleanPhone.length > 5 && orderPhone.includes(inputCleanPhone);
+      const matchesPhone =
+        inputCleanPhone.length >= 9 &&
+        (orderPhone === inputCleanPhone || orderPhone.endsWith(inputCleanPhone));
 
       if (!matchesEmail && !matchesPhone) {
         throw new NotFoundError(

@@ -50,3 +50,33 @@ export const updateProfileSchema = z.object({
     .optional()
     .or(z.literal("")),
 });
+
+export const adminUpdateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters long").max(100),
+  email: z.string().trim().toLowerCase().email("Please enter a valid email address"),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(\+92|0)?3[0-9]{9}$/, "Please enter a valid Pakistani mobile number (e.g., 03001234567)")
+    .optional()
+    .or(z.literal("")),
+});
+
+export type AdminUpdateProfileInput = z.infer<typeof adminUpdateProfileSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: z
+      .string()
+      .min(8, "New password must be at least 8 characters long")
+      .regex(/[A-Za-z]/, "New password must contain at least one letter")
+      .regex(/[0-9]/, "New password must contain at least one number"),
+    confirmPassword: z.string().min(1, "Confirm password is required"),
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    message: "New passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

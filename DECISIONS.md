@@ -258,6 +258,184 @@ Each decision follows this structure:
 
 ---
 
+## ADR-011: Decimal Object Serialization Across RSC Boundaries
+
+**Date:** 2026-11-05
+**Status:** Accepted
+
+**Context:** Prisma returns monetary and numeric values as `Decimal` objects. Next.js App Router enforces that props passed from Server Components to Client Components must be plain JavaScript objects or primitives. Passing raw `Decimal` instances triggers `Only plain objects can be passed to Client Components from Server Components. Decimal objects are not supported`.
+
+**Decision:** Explicitly format or convert all Prisma Decimal objects into plain numbers (`Number(val)`) or formatted strings (`formatPKR(val)` / `.toString()`) at the Server Component boundary before passing props into Client Components (`InventoryManager`, `CustomerListTable`, `CategoryManager`, `OrderInvoiceView`, etc.).
+
+**Alternatives Considered:**
+- Change Prisma schema from `Decimal` to `Float` — Rejected because financial calculations require `DECIMAL(12,2)` precision to prevent floating-point rounding errors.
+- Custom JSON serializer wrapper — Fragile and adds boilerplate.
+
+**Consequences:**
+- Guarantees zero hydration or serialization errors across all admin dashboard and storefront pages.
+- Maintains strict database level `DECIMAL(12,2)` precision for order totals, discounts, and inventory pricing.
+
+---
+
+## ADR-012: Universal Real-Time Form Validation and Password Complexity Requirements
+
+**Date:** 2026-11-05
+**Status:** Accepted
+
+**Context:** Users require instant visual feedback on inputs across all forms (Login, Registration, Checkout, Contact, Track Order) rather than discovering errors only after full form submissions or relying on browser default popups. Registration passwords also require explicit complexity rules (minimum 8 characters, letters, numbers, and confirmation matching) to meet security standards.
+
+**Decision:** Implement real-time inline validation using touched state tracking (`onBlur` and instant `onChange` re-evaluations). Render field-level error messages directly below affected inputs with red border indicators and `AlertCircle` icons. On the registration page, display an interactive live password requirements checklist with green `Check` icons that update dynamically as the user types.
+
+**Alternatives Considered:**
+- Native browser HTML5 tooltip validation only — Browser tooltips vary between browsers, lack modern SaaS UX, and cannot show dynamic multi-rule password checklists.
+- Single alert banner on top of form — Does not pinpoint which specific field is invalid.
+
+**Consequences:**
+- Greatly improved conversion rate, accessibility, and modern luxury user experience.
+- Instant error discovery for Pakistani mobile numbers, email formatting, and required shipping coordinates.
+
+---
+
+## ADR-013: Semantic Design Tokens for Storefront Light/Dark Theme Parity
+
+**Date:** 2026-11-05
+**Status:** Accepted
+
+**Context:** The storefront supports both warm ivory luxury Light Mode (`#fafaf5`) and obsidian Night Gold Dark Mode (`#0a0a0a`). Hardcoding raw Tailwind `neutral-*` or hex colors caused visual color mismatches and jarring contrasts when toggling themes.
+
+**Decision:** Standardize all product display components, galleries, variant selectors, and review sections to use semantic design tokens:
+- Surface backgrounds: `bg-surface`, `bg-surface-warm`, `bg-background`
+- Borders: `border-border`
+- Text typography: `text-foreground`, `text-muted`, `text-gold` / `text-gold-dark`
+- Primary CTA buttons: `bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal` (matching the Header luxury cart trigger button)
+
+**Consequences:**
+- Ensures 100% harmonious color transitions across light and dark modes with zero contrast clipping or jarring backgrounds.
+
+---
+
+## ADR-015: Administrative Profile Management, Email Updates & Password Security
+
+**Date:** 2026-11-06
+**Status:** Accepted
+
+**Context:** Both Super Admin and Master Admin staff required self-service capability to update their administrative identity (Full Name, Phone), their login email address (with duplicate collision checks), and securely rotate their password with current-password verification.
+
+**Decision:**
+1. **Security & Validation:**
+   - Input validated with Zod: `adminUpdateProfileSchema` and `changePasswordSchema` (minimum 8 characters, alphanumeric enforcement, matching confirmation).
+   - Email updates verify uniqueness across MariaDB to avoid account collisions.
+   - Password changes re-verify current password hash using `bcrypt` and ensure new password differs from current.
+   - All profile and password changes write immutable entries to `AuditLog`.
+2. **Access Control:**
+   - Dedicated route at `/admin/profile` accessible by all authenticated staff roles (`SUPER_ADMIN`, `ADMIN`, `ORDER_ADMIN`, `MANAGER`, `STAFF`).
+   - Integrated into both Super Admin and Master Admin sidebars, plus 1-click header user profile pill navigation.
+
+**Consequences:**
+- Secure self-service credential management for all administrative roles with full audit accountability.
+
+---
+
+## ADR-016: Clean Adaptive Product Gallery with Multi-Angle Perspective Studio
+
+**Date:** 2026-11-09
+**Status:** Accepted
+
+**Context:** On the Product Detail Page (`/products/[slug]`), fragrance flacon photos of varying aspect ratios (horizontal/landscape, vertical/portrait, square) experienced unsightly letterboxing gaps against hardcoded beige gradients. In addition, every fragrance in the catalog only had one primary image in MariaDB, preventing patrons and staff from viewing flacon details and packaging angles.
+
+**Decision:**
+1. **Clean Studio Container Architecture:**
+   - Replaced fixed, contrasting beige radial backgrounds with clean neutral studio frames (`bg-white dark:bg-[#121212] border border-border/80 dark:border-white/10`).
+   - Integrated an ambient color-matched background blur (`object-cover blur-3xl opacity-20 dark:opacity-25 scale-125`) behind the flacon, naturally filling margins for any photo dimensions (landscape, portrait, or square) without awkward voids.
+   - Added a client-side "Fit / Fill" toggle (`fitMode === "contain"` vs. `"cover"`) and a fullscreen high-resolution lightbox viewer (`isLightboxOpen`).
+2. **Mandatory 3-Perspective Display (1 Main + 2 Angles):**
+   - Renders 1 prominent hero image showcase on top.
+   - Directly underneath, displays 3 interactive angle perspective cards (Main Flacon, Angle 2 · Flacon Detail, Angle 3 · Presentation & Box) with active champagne gold highlight indicators.
+   - Seeded MariaDB with 2 high-resolution angle images for all catalog fragrances (`scripts/seed-product-angles.ts`) and implemented intelligent fallback angle synthesis in `ProductGallery` so any new product with 1 image always renders all 3 views cleanly.
+
+**Consequences:**
+- Guarantees flawless visual presentation for all fragrance photography regardless of aspect ratio.
+- Patrons can seamlessly inspect flacons from multiple authentic angles with 1 tap.
+
+---
+
+## ADR-017: Super Admin Storefront Studio Control Suite
+
+**Date:** 2026-11-09
+**Status:** Accepted
+
+**Context:** Key storefront engagement and conversion drivers—including homepage hero banner slides, floating WhatsApp customer concierge, welcome discount modals, and official social media profile links—were previously hardcoded. The business required full operational control from the Super Admin dashboard without code changes or deployments, matching the announcement bar control workflow.
+
+**Decision:**
+1. **Dedicated Super Admin "Storefront Studio" Navigation:**
+   - Added a first-class `Storefront Studio` section in `AdminSidebar` exclusively for `SUPER_ADMIN`.
+   - Built five integrated management portals:
+     - `/admin/hero-slides`: Hero Slider & Banners Studio (slide ordering, dual headlines, prices, discount %, background URLs, target links, with live interactive banner preview).
+     - `/admin/announcements`: Announcement Bar Studio (toggle, custom text, highlight badge, link, presets).
+     - `/admin/whatsapp`: Floating WhatsApp Concierge Studio (toggle, Pakistan-formatted phone number, pre-filled greeting message, title, with live simulated chat bubble preview).
+     - `/admin/promos`: Welcome Promo Popup Studio (toggle, delay timer, coupon code, 1-click copy, headline, presets, with live modal preview).
+     - `/admin/social-links`: Social Channels & Brand Contacts Studio (Instagram, Facebook, TikTok, YouTube URLs, concierge phone, email, boutique address, with live footer button preview).
+2. **Storefront Dynamic Integration:**
+   - Backed by MariaDB `store_settings` with existing audit logging and `PATCH /api/admin/settings`.
+   - Server-rendered in root storefront layout (`FloatingWhatsApp`, `PromoPopup`, `AnnouncementBar`, `Footer`, `HeroSection`) with zero hydration lag.
+   - Client-side sessionStorage guards ensure promo modals trigger once per visitor session without nuisance.
+
+**Consequences:**
+- Super Admin possesses end-to-end operational authority over marketing campaigns, brand links, live support, and homepage visual banners with immediate storefront publication.
+
+---
+
+## ADR-018: Dynamic Event Campaign & Multi-Sale Promo Studio (11.11, Eid, Flash Sales)
+
+**Date:** 2026-11-11
+**Status:** Accepted
+
+**Context:** The promotional popup was previously limited to a single static welcome coupon. The business required full operational control from the Super Admin dashboard to launch dynamic high-impact e-commerce sales events such as the 11.11 Mega Sale, Eid Mubarak Offers, and Weekend Flash Deals with modern luxury visual design, countdown urgency timers, and custom discount highlights.
+
+**Decision:**
+1. **Multi-Event Campaign Presets & Theme Engine:**
+   - Expanded `/admin/promos` with 1-click campaign templates:
+     - **11.11 Mega Sale:** Crimson & Champagne Gold aura, `⚡ 11.11 MEGA PERFUME SALE` badge, `FLAT 30% OFF ALL EXTRAITS` discount callout, and live countdown timer.
+     - **Eid Festive Offer:** Royal Midnight Emerald & Taif Gold aura, `🌙 EID MUBARAK PRIVILEGE` badge, `FLAT 20% OFF + FREE ATTAR` gift offer.
+     - **48H Flash Weekend Sale:** Radiant Flame Amber aura, `🔥 48-HOUR FLASH VAULT` badge, `UP TO 40% OFF SELECTED FLACONS`.
+     - **Welcome 10% Privilege:** Obsidian Atelier Gold styling with coupon copy.
+2. **Modern Luxury UI & Real-Time Urgency:**
+   - Built a sleek glassmorphic modal with theme auras, pulsating event badges, metallic Cinzel typography, and a live ticking countdown timer (`DAYS : HOURS : MINS : SECS`).
+   - Added an interactive live mockup preview in the Super Admin dashboard that updates in real time as the admin edits the discount tags, titles, and themes.
+   - Added a 1-click "Reset Session Preview" button so admins can test newly published campaigns on the storefront without clearing browser history.
+
+**Consequences:**
+- Super Admin can switch between nationwide marketing events (11.11, Eid, Flash, Welcome) in one click with zero code modifications.
+
+---
+
+## ADR-019: 3-Slot Perfume Photography Studio & Multi-Angle Showcase Architecture
+
+**Date:** 2026-11-16
+**Status:** Accepted
+
+**Context:** The storefront product gallery presents 3 high-resolution views for every perfume (Main Cover, Angle 1 Bottle Detail & Cap, Angle 2 Luxury Packaging & Box). Previously, the admin product form only allowed uploading 1 file at a time, lacked multi-file upload capability, and did not clearly distinguish which photo served as the Default Display Image (Main Cover) versus secondary angle views.
+
+**Decision:**
+1. **Multi-File Selection & Bulk Upload:**
+   - Enabled `<input type="file" multiple accept="image/*" />` with an intuitive bulk button: "Select 3 Photos (Multi-Upload)".
+   - Uploads all selected files sequentially to Cloudinary with real-time progress indicators ("Uploading 1 of 3...").
+2. **Dedicated 3-Slot Visual Studio:**
+   - **Slot 1 (★ Default Display Image / Main Cover):** Prominently badged with gold star and gold ring; guaranteed `isPrimary: true` and `displayOrder: 0`. Serves as the primary image for catalog cards, search, cart thumbnails, and initial product hero view.
+   - **Slot 2 (Angle View 1 / Bottle Detail & Cap):** Badged in blue; flips on hover over product cards and serves as view 2 in the product gallery.
+   - **Slot 3 (Angle View 2 / Box & Packaging):** Badged in purple; displays luxury packaging and box presentation.
+3. **One-Click Default Cover Promotion & Reordering:**
+   - Any image in Slot 2, Slot 3, or additional gallery slots (Slot 4+) features a 1-click "★ Make Default Cover" button that automatically shifts it to Slot 1, updates `isPrimary`, and normalizes `displayOrder`.
+   - Direct slot upload / replace buttons for each individual slot.
+   - URL import tool supports assigning direct URLs directly to Slot 1, Slot 2, Slot 3, or appending.
+4. **Storefront Guarantee:**
+   - `ProductGallery` sorts images so `isPrimary: true` is always at index 0 and uses all 3 admin-uploaded photos directly with no fallback injection when 3 photos are provided.
+
+**Consequences:**
+- Administrators have complete clarity over their product photography angles and can upload or organize 3+ perfume views in seconds.
+
+---
+
 ## Unresolved Questions
 
 | ID | Question | Blocking Phase | Priority |

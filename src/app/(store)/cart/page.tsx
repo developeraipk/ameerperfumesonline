@@ -3,9 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useCartStore } from "@/stores/cart-store";
-import { formatPKR } from "@/lib/format";
-import { Button } from "@/components/ui/button";
-import { ShoppingBag, Plus, Minus, ArrowRight, ShieldCheck, Truck } from "lucide-react";
+import { Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 function useIsMounted() {
@@ -16,156 +14,169 @@ function useIsMounted() {
   );
 }
 
+function formatCartPrice(amount: number): string {
+  const formatted = new Intl.NumberFormat("en-PK", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+  return `Rs.${formatted}`;
+}
+
 export default function CartPage() {
   const { items, updateQuantity, removeItem, getSubtotal } = useCartStore();
   const isMounted = useIsMounted();
 
   if (!isMounted) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-24 text-center">
-        <p className="text-xs text-muted uppercase tracking-widest">Loading Bag...</p>
+      <div className="max-w-4xl mx-auto px-4 py-24 text-center font-sans">
+        <p className="text-xs text-neutral-400 uppercase tracking-widest">Loading Bag...</p>
       </div>
     );
   }
 
   const subtotal = getSubtotal();
-  const freeShippingThreshold = 5000;
-  const isFreeShipping = subtotal >= freeShippingThreshold;
-  const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-      <div className="text-center max-w-xl mx-auto mb-12">
-        <span className="text-[10px] uppercase tracking-[0.3em] text-gold-dark font-medium block mb-1">
-          Review Selection
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-light text-foreground">
-          Your Fragrance Bag
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 font-sans text-neutral-900 dark:text-neutral-100">
+      {/* Top Header */}
+      <div className="flex items-center justify-between pb-6">
+        <h1 className="text-2xl sm:text-3xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
+          Your cart
         </h1>
+        <Link
+          href="/shop"
+          className="text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 underline underline-offset-4 transition"
+        >
+          Continue shopping
+        </Link>
       </div>
 
       {items.length === 0 ? (
-        <div className="border border-border bg-surface p-16 text-center max-w-md mx-auto">
-          <div className="h-16 w-16 rounded-full border border-border flex items-center justify-center text-muted mx-auto mb-4">
-            <ShoppingBag className="h-8 w-8 stroke-1 text-gold" />
+        <div className="border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-16 text-center max-w-md mx-auto rounded-xl">
+          <div className="h-16 w-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-400 mx-auto mb-4">
+            <ShoppingBag className="h-7 w-7 stroke-1 text-neutral-500" />
           </div>
-          <h2 className="font-serif text-xl font-light text-foreground">Your bag is empty</h2>
-          <p className="text-xs text-muted mt-2 leading-relaxed">
-            Discover our collection of artisanal Extrait de Parfum and handcrafted essences.
+          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
+            Your cart is empty
+          </h2>
+          <p className="text-xs text-neutral-500 mt-2 leading-relaxed">
+            Discover our artisanal collection of Extrait de Parfum and handcrafted essences.
           </p>
-          <Button asChild className="mt-6">
-            <Link href="/shop">Explore Fragrance Catalog</Link>
-          </Button>
+          <Link
+            href="/shop"
+            className="inline-flex mt-6 px-6 py-2.5 rounded-full bg-neutral-900 hover:bg-black text-white text-xs font-medium transition shadow-xs"
+          >
+            Explore Fragrances
+          </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
-          {/* Items Table */}
-          <div className="lg:col-span-2 space-y-6">
-            <div className="border border-border bg-surface divide-y divide-border">
-              {items.map((item) => (
-                <div key={item.variantId} className="p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-center justify-between">
-                  <div className="flex gap-4 items-center">
-                    <div className="relative h-20 w-20 bg-surface-warm border border-border overflow-hidden shrink-0">
-                      {item.image ? (
-                        <Image src={item.image} alt={item.name} fill className="object-cover" />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center text-xs text-muted">Flacon</div>
-                      )}
+        <div className="space-y-6">
+          {/* Column Header */}
+          <div className="flex items-center justify-between text-[11px] font-medium tracking-wider text-neutral-400 uppercase pb-3 border-b border-neutral-200 dark:border-neutral-800">
+            <span>PRODUCT</span>
+            <span>TOTAL</span>
+          </div>
+
+          {/* Items List */}
+          <div className="divide-y divide-neutral-200/80 dark:divide-neutral-800">
+            {items.map((item) => (
+              <div key={item.variantId} className="py-6 flex gap-5 sm:gap-6 items-start">
+                {/* Thumbnail */}
+                <div className="relative w-24 h-28 sm:w-28 sm:h-32 bg-[#f5f5f5] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 overflow-hidden shrink-0">
+                  {item.image ? (
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="h-full w-full flex items-center justify-center text-xs text-neutral-400">
+                      Flacon
                     </div>
+                  )}
+                </div>
+
+                {/* Details */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-start justify-between gap-4">
                     <div>
-                      <h3 className="font-serif text-lg font-light text-foreground">{item.name}</h3>
-                      <p className="text-xs text-muted tracking-wider mt-0.5">Size: {item.size} • SKU: {item.sku}</p>
-                      <p className="text-xs text-foreground font-medium mt-1">{formatPKR(item.price)} each</p>
+                      <h3 className="text-sm sm:text-base font-normal text-neutral-900 dark:text-neutral-100 leading-snug">
+                        {item.name}
+                      </h3>
+                      <p className="text-xs text-neutral-500 mt-1">
+                        {formatCartPrice(item.price)}
+                        {item.size ? ` · ${item.size}` : ""}
+                      </p>
                     </div>
+                    <span className="text-sm sm:text-base font-normal text-neutral-900 dark:text-neutral-100 shrink-0">
+                      {formatCartPrice(item.price * item.quantity)}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between w-full sm:w-auto gap-6">
-                    <div className="inline-flex items-center border border-border h-10 bg-background">
+                  {/* Quantity Stepper & Remove */}
+                  <div className="flex items-center gap-3 mt-4">
+                    <div className="inline-flex items-center justify-between border border-neutral-800 dark:border-neutral-600 rounded-xs w-32 h-10 px-3 bg-white dark:bg-neutral-900">
                       <button
                         onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
-                        className="px-3 h-full hover:bg-surface-warm text-muted hover:text-foreground transition-colors"
+                        className="p-1 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors cursor-pointer"
                         aria-label="Decrease quantity"
                       >
-                        <Minus className="h-3 w-3" />
+                        <Minus className="h-3 w-3 stroke-[2]" />
                       </button>
-                      <span className="w-8 text-center text-xs font-medium text-foreground">{item.quantity}</span>
+                      <span className="text-xs font-medium text-neutral-900 dark:text-neutral-100 select-none">
+                        {item.quantity}
+                      </span>
                       <button
                         onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
                         disabled={item.quantity >= item.maxStock}
-                        className="px-3 h-full hover:bg-surface-warm text-muted hover:text-foreground transition-colors disabled:opacity-30"
+                        className="p-1 text-neutral-600 dark:text-neutral-400 hover:text-black dark:hover:text-white transition-colors disabled:opacity-30 cursor-pointer"
                         aria-label="Increase quantity"
                       >
-                        <Plus className="h-3 w-3" />
+                        <Plus className="h-3 w-3 stroke-[2]" />
                       </button>
                     </div>
 
-                    <div className="text-right">
-                      <p className="font-serif text-base font-normal text-foreground">
-                        {formatPKR(item.price * item.quantity)}
-                      </p>
-                      <button
-                        onClick={() => removeItem(item.variantId)}
-                        className="text-[11px] text-muted hover:text-destructive underline transition-colors mt-0.5"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <button
+                      onClick={() => removeItem(item.variantId)}
+                      className="p-1 text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors cursor-pointer"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="h-4 w-4 stroke-[1.5]" />
+                    </button>
                   </div>
                 </div>
-              ))}
-            </div>
-
-            <div className="flex justify-between items-center text-xs">
-              <Link href="/shop" className="text-muted hover:text-gold-dark underline underline-offset-4">
-                ← Continue Browsing Fragrances
-              </Link>
-            </div>
+              </div>
+            ))}
           </div>
 
-          {/* Summary Column */}
-          <div className="border border-border bg-surface p-6 sm:p-8 space-y-6">
-            <h2 className="font-serif text-xl font-light text-foreground border-b border-border pb-4">
-              Order Summary
-            </h2>
-
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between">
-                <span className="text-muted">Subtotal</span>
-                <span className="font-medium text-foreground">{formatPKR(subtotal)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted">Nationwide Delivery</span>
-                <span className="font-medium text-foreground">
-                  {isFreeShipping ? <span className="text-success">Complimentary</span> : "Calculated at checkout"}
+          {/* Footer / Estimated Total */}
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-6 space-y-4">
+            <div className="flex flex-col sm:items-end space-y-3">
+              <div className="flex items-center justify-between sm:justify-end gap-6 w-full sm:w-auto">
+                <span className="text-base font-normal text-neutral-900 dark:text-neutral-100">
+                  Estimated total
+                </span>
+                <span className="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+                  {formatCartPrice(subtotal)} PKR
                 </span>
               </div>
-              {!isFreeShipping && (
-                <p className="text-[11px] text-gold-dark pt-1">
-                  Add {formatPKR(remainingForFree)} more to qualify for Free Nationwide Shipping.
-                </p>
-              )}
-            </div>
 
-            <div className="pt-4 border-t border-border flex justify-between items-baseline">
-              <span className="text-sm font-medium uppercase tracking-wider text-foreground">Total</span>
-              <span className="font-serif text-2xl font-light text-foreground">{formatPKR(subtotal)}</span>
-            </div>
+              <p className="text-xs text-neutral-500 text-left sm:text-right">
+                Taxes, discounts and{" "}
+                <Link href="/shipping-and-returns" className="underline hover:text-neutral-900 dark:hover:text-neutral-200 transition">
+                  shipping
+                </Link>{" "}
+                calculated at checkout.
+              </p>
 
-            <Button asChild className="w-full h-12 flex items-center justify-center gap-2">
-              <Link href="/checkout">
-                <span>Proceed to Checkout</span>
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </Button>
-
-            <div className="pt-4 border-t border-border/60 space-y-2 text-[11px] text-muted">
-              <div className="flex items-center gap-2">
-                <Truck className="h-3.5 w-3.5 text-gold" />
-                <span>Cash on Delivery (COD) available across Pakistan.</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-3.5 w-3.5 text-gold" />
-                <span>Secure payment verification and order tracking.</span>
+              <div className="w-full sm:w-80 pt-2">
+                <Link
+                  href="/checkout"
+                  className="w-full h-12 bg-[#121212] hover:bg-black text-white dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-sm font-medium rounded-full flex items-center justify-center transition shadow-xs cursor-pointer"
+                >
+                  Check out
+                </Link>
               </div>
             </div>
           </div>

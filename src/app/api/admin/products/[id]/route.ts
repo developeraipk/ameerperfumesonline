@@ -58,10 +58,20 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: RouteParams) {
+export async function DELETE(req: NextRequest, { params }: RouteParams) {
   try {
     const admin = await requireManagerOrAdmin();
     const { id } = await params;
+    const { searchParams } = new URL(req.url);
+    const permanent = searchParams.get("permanent") === "true";
+
+    if (permanent) {
+      const deleted = await ProductService.deleteProductPermanently(id, admin.id);
+      return apiSuccess({
+        product: deleted,
+        message: "Product formulation permanently deleted.",
+      });
+    }
 
     const archived = await ProductService.archiveProduct(id, admin.id);
 
@@ -73,6 +83,6 @@ export async function DELETE(_req: NextRequest, { params }: RouteParams) {
     if (error instanceof AppError) {
       return apiError(error.message, error.code, error.statusCode);
     }
-    return apiError("Failed to archive product", "INTERNAL_SERVER_ERROR", 500);
+    return apiError("Failed to delete product", "INTERNAL_SERVER_ERROR", 500);
   }
 }

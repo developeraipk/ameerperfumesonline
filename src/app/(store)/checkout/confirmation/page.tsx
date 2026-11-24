@@ -1,19 +1,20 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
+import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/format";
-import { Button } from "@/components/ui/button";
+import { OrderReviewPopup } from "@/components/storefront/order-review-popup";
 import {
-  CheckCircle,
+  CheckCircle2,
   Package,
-  Truck,
-  CreditCard,
-  Banknote,
-  Smartphone,
-  MessageCircle,
+  MapPin,
+  PhoneCall,
   Search,
   ArrowRight,
+  MessageCircle,
+  CreditCard,
+  ShieldCheck,
 } from "lucide-react";
 
 interface ConfirmationPageProps {
@@ -32,315 +33,408 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
   const order = await prisma.order.findUnique({
     where: { orderNumber },
     include: {
-      items: true,
+      items: {
+        include: {
+          variant: {
+            include: {
+              product: {
+                select: {
+                  id: true,
+                  name: true,
+                  slug: true,
+                  images: { take: 1, select: { url: true } },
+                },
+              },
+            },
+          },
+        },
+      },
       payments: true,
       coupon: true,
     },
   });
 
+  const settingsRecords = await prisma.storeSetting.findMany({
+    where: {
+      key: {
+        in: [
+          "bank_name",
+          "bank_account_title",
+          "bank_account_number",
+          "bank_iban",
+          "bank_branch",
+          "jazzcash_account_number",
+          "jazzcash_account_title",
+          "easypaisa_account_number",
+          "easypaisa_account_title",
+          "whatsapp_phone",
+        ],
+      },
+    },
+  });
+
+  const settingsMap = settingsRecords.reduce((acc, curr) => {
+    acc[curr.key] = curr.value;
+    return acc;
+  }, {} as Record<string, string>);
+
+  const whatsappPhone = settingsMap["whatsapp_phone"]?.replace(/[^0-9]/g, "") || "923100988522";
+
   if (!order) {
     return (
-      <div className="max-w-xl mx-auto px-4 py-24 text-center">
-        <h1 className="font-serif text-2xl text-foreground mb-3">Order Not Found</h1>
-        <p className="text-xs text-muted-foreground mb-6">
+      <div className="max-w-md mx-auto px-4 py-24 text-center font-modern">
+        <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-100 mb-2">
+          Order Not Found
+        </h1>
+        <p className="text-xs text-neutral-500 mb-6">
           We could not locate an order matching reference &quot;{orderNumber}&quot;.
         </p>
-        <Link href="/">
-          <Button variant="gold" size="sm">
-            Return to Boutique
-          </Button>
+        <Link
+          href="/"
+          className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 text-xs font-medium hover:bg-black dark:hover:bg-white transition"
+        >
+          Return to Store
         </Link>
       </div>
     );
   }
 
-  const shipping = order.shippingAddress as Record<string, unknown>;
+  const session = await auth();
+  const shipping = (order.shippingAddress as Record<string, string>) || {};
   const totalAmount = Number(order.totalAmount);
   const subtotal = Number(order.subtotal);
   const shippingFee = Number(order.shippingFee);
   const discountAmount = Number(order.discountAmount);
 
-  const getPaymentDetails = () => {
-    switch (order.paymentMethod) {
-      case "COD":
-        return {
-          icon: Banknote,
-          title: "Cash on Delivery",
-          instructions:
-            "Your consignment is being prepared at our atelier. Please have the exact payment in Pakistani Rupees ready for the courier rider upon delivery.",
-        };
-      case "BANK_TRANSFER":
-        return {
-          icon: CreditCard,
-          title: "Direct Bank Transfer (IBFT)",
-          instructions:
-            "Please transfer the total amount via Inter-Bank Funds Transfer (IBFT) using the details below. Once transferred, share the receipt with our Concierge.",
-          bankDetails: {
-            bankName: "Meezan Bank Limited",
-            branch: "Kohat Road Branch, Bannu",
-            accountTitle: "Ameer Perfumes (Pvt) Ltd",
-            accountNumber: "0102-0105829101",
-            iban: "PK36MEZN0001020105829101",
-          },
-        };
-      case "JAZZCASH":
-        return {
-          icon: Smartphone,
-          title: "JazzCash Mobile Transfer",
-          instructions:
-            "Please transfer the order total to our authorized JazzCash merchant till. Share the transaction ID or screenshot on WhatsApp to expedite dispatch.",
-          tillDetails: {
-            tillNumber: "0300-8291011",
-            accountTitle: "Ameer Perfumes",
-          },
-        };
-      case "EASYPAISA":
-        return {
-          icon: Smartphone,
-          title: "Easypaisa Account Transfer",
-          instructions:
-            "Please transfer the order total to our authorized Easypaisa merchant account. Share the confirmation SMS or screenshot on WhatsApp.",
-          tillDetails: {
-            tillNumber: "0345-8291011",
-            accountTitle: "Ameer Perfumes",
-          },
-        };
-    }
+  // Privacy Protection: Mask sensitive contact and address details if viewer is not the authenticated owner/admin
+  const isOwnerOrStaff =
+    session?.user?.id === order.userId ||
+    ["SUPER_ADMIN", "ADMIN", "ORDER_ADMIN", "MANAGER", "STAFF"].includes(session?.user?.role || "");
+
+  const maskPhone = (phone?: string) => {
+    if (!phone) return "your phone";
+    const clean = phone.trim();
+    if (clean.length < 8) return clean;
+    return `${clean.slice(0, 4)} •••• ${clean.slice(-3)}`;
   };
 
-  const payment = getPaymentDetails();
-  const PaymentIcon = payment.icon;
+  const maskEmail = (email?: string) => {
+    if (!email || !email.includes("@")) return email || "your email";
+    const [user, domain] = email.split("@");
+    if (user.length <= 2) return `${user[0]}*@${domain}`;
+    return `${user[0]}••••${user.slice(-1)}@${domain}`;
+  };
 
-  const whatsappMessage = encodeURIComponent(
-    `Assalam-o-Alaikum, I have placed order #${order.orderNumber} for Rs. ${totalAmount.toLocaleString()} via ${
-      payment.title
-    }. Please confirm my consignment.`
+  const displayedPhone = isOwnerOrStaff ? (shipping.phone || "your phone") : maskPhone(shipping.phone);
+  const displayedEmail = isOwnerOrStaff ? (shipping.email || "your email") : maskEmail(shipping.email);
+
+  const isPrepaid = ["BANK_TRANSFER", "JAZZCASH", "EASYPAISA"].includes(order.paymentMethod);
+
+  // Extract reviewable items with fallback slug resolution
+  const reviewableProducts = [];
+  for (const item of order.items) {
+    let slug = item.variant?.product?.slug;
+    let image = item.variant?.product?.images[0]?.url;
+    let id = item.variant?.product?.id || item.id;
+    if (!slug) {
+      const matched = await prisma.product.findFirst({
+        where: { name: item.productName },
+        select: { id: true, slug: true, images: { take: 1, select: { url: true } } },
+      });
+      if (matched) {
+        slug = matched.slug;
+        id = matched.id;
+        image = matched.images[0]?.url || "";
+      }
+    }
+    if (slug) {
+      reviewableProducts.push({
+        id,
+        name: item.productName,
+        slug,
+        size: item.variantSize,
+        image,
+      });
+    }
+  }
+
+  const whatsappVerificationMessage = encodeURIComponent(
+    `Salam Ameer Perfumes, I have placed order #${order.orderNumber} for ${formatPKR(
+      totalAmount
+    )} via ${order.paymentMethod}. Here is my payment receipt screenshot.`
   );
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
-      {/* Header Banner */}
-      <div className="text-center max-w-xl mx-auto mb-10">
-        <Link href="/" className="inline-block group mb-4">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-16 font-modern text-neutral-900 dark:text-neutral-100 space-y-8">
+      {/* 1. Header & Confirmation Banner */}
+      <div className="text-center space-y-4">
+        <Link href="/" className="inline-block group">
           <Image
             src="/images/logo.png"
-            alt="Ameer Perfumes Official Logo"
-            width={180}
-            height={105}
+            alt="Ameer Perfumes"
+            width={160}
+            height={80}
             priority
-            className="h-14 sm:h-16 w-auto mx-auto object-contain transition-transform group-hover:scale-105"
+            className="h-10 sm:h-12 w-auto mx-auto object-contain transition-transform group-hover:scale-105"
           />
         </Link>
-        <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-gold/15 border border-gold/40 flex items-center justify-center">
-          <CheckCircle className="w-8 h-8 text-gold-dark" />
-        </div>
-        <span className="text-[10px] uppercase tracking-[0.3em] text-gold-dark font-medium block mb-2">
-          Royal Commission Confirmed
-        </span>
-        <h1 className="font-serif text-3xl sm:text-4xl font-light text-foreground">
-          Thank You For Your Patronage
-        </h1>
-        <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
-          Your olfactory creations are being sealed in our atelier. An official confirmation email has been dispatched to{" "}
-          <span className="font-semibold text-foreground">{String(shipping.email || "")}</span>.
-        </p>
 
-        <div className="mt-4 inline-block bg-surface-warm border border-border px-5 py-2.5 rounded-sm">
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground block">
-            Order Reference
-          </span>
-          <span className="font-serif text-lg font-semibold tracking-wider text-gold-dark">
+        {/* Clean Success Icon */}
+        <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="w-7 h-7" />
+        </div>
+
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+            Order Placed Successfully
+          </h1>
+          <p className="mt-1.5 text-xs text-neutral-500 max-w-md mx-auto leading-relaxed">
+            Thank you for choosing Ameer Perfumes. A confirmation has been sent to{" "}
+            <span className="font-medium text-neutral-800 dark:text-neutral-200 font-mono">
+              {displayedEmail}
+            </span>.
+          </p>
+        </div>
+
+        {/* Order Reference Pill */}
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700">
+          <span className="text-xs text-neutral-500 font-medium">Order Reference:</span>
+          <span className="text-xs sm:text-sm font-bold tracking-wide text-neutral-900 dark:text-neutral-100 font-mono">
             {order.orderNumber}
           </span>
         </div>
       </div>
 
-      <div className="space-y-8">
-        {/* Payment Instructions Card */}
-        <div className="bg-background border border-gold/40 p-6 sm:p-8 rounded-sm shadow-xs space-y-4">
-          <div className="flex items-center gap-3 border-b border-border pb-3">
-            <PaymentIcon className="w-5 h-5 text-gold-dark" />
-            <h2 className="font-serif text-lg font-medium text-foreground">
-              Payment Instructions — {payment.title}
+      {/* 2. Customer Phone Confirmation Reassurance Notice */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 flex items-start gap-3.5 shadow-xs">
+        <div className="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-900/60 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0 mt-0.5">
+          <PhoneCall className="w-4 h-4 animate-pulse" />
+        </div>
+        <div className="text-xs space-y-0.5">
+          <h2 className="font-semibold text-amber-900 dark:text-amber-200 text-sm">
+            We will call you shortly on {displayedPhone}
+          </h2>
+          <p className="text-amber-800/90 dark:text-amber-300/90 leading-relaxed text-[11px] sm:text-xs">
+            Our team will phone you to confirm your order details and delivery address. Once confirmed, your luxury fragrance parcel will be packed and dispatched.
+          </p>
+        </div>
+      </div>
+
+      {/* 2.5 Patron Fragrance Review Section & Popup (Clean, Non-intrusive) */}
+      <OrderReviewPopup
+        orderNumber={order.orderNumber}
+        customerName={shipping.fullName || ""}
+        products={reviewableProducts}
+      />
+
+      {/* 3. Bank / Mobile Transfer Instructions (Only shown for Prepaid methods) */}
+      {isPrepaid && (
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <CreditCard className="w-4 h-4 text-neutral-700 dark:text-neutral-300" />
+            <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 uppercase tracking-wider">
+              Payment Instructions — {order.paymentMethod.replace("_", " ")}
             </h2>
           </div>
 
-          <p className="text-xs text-muted-foreground leading-relaxed">{payment.instructions}</p>
-
-          {payment.bankDetails && (
-            <div className="bg-surface-warm p-4 rounded-sm border border-border text-xs space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          {order.paymentMethod === "BANK_TRANSFER" && (
+            <div className="bg-neutral-50 dark:bg-neutral-800/60 p-4 rounded-xl text-xs space-y-2.5 border border-neutral-200/60 dark:border-neutral-700/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Bank Name</span>
-                  <span className="font-semibold text-foreground">{payment.bankDetails.bankName}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-muted-foreground block">Branch</span>
-                  <span className="font-semibold text-foreground">{payment.bankDetails.branch}</span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-muted-foreground block">Account Title</span>
-                  <span className="font-semibold text-foreground">
-                    {payment.bankDetails.accountTitle}
+                  <span className="text-[11px] text-neutral-500 block">Bank Name</span>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    {settingsMap["bank_name"] || "Meezan Bank Limited"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[11px] text-muted-foreground block">Account Number</span>
-                  <span className="font-mono font-semibold text-foreground">
-                    {payment.bankDetails.accountNumber}
+                  <span className="text-[11px] text-neutral-500 block">Branch</span>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    {settingsMap["bank_branch"] || "Kohat Road Branch, Bannu"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-neutral-500 block">Account Title</span>
+                  <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                    {settingsMap["bank_account_title"] || "Ameer Perfumes (Pvt) Ltd"}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-neutral-500 block">Account Number</span>
+                  <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">
+                    {settingsMap["bank_account_number"] || "0102-0105829101"}
                   </span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-[11px] text-muted-foreground block">IBAN (Inter-Bank Funds Transfer)</span>
-                  <span className="font-mono font-semibold text-foreground tracking-wider">
-                    {payment.bankDetails.iban}
+                  <span className="text-[11px] text-neutral-500 block">IBAN</span>
+                  <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">
+                    {settingsMap["bank_iban"] || "PK36MEZN0001020105829101"}
                   </span>
                 </div>
               </div>
             </div>
           )}
 
-          {payment.tillDetails && (
-            <div className="bg-surface-warm p-4 rounded-sm border border-border text-xs space-y-2">
+          {(order.paymentMethod === "JAZZCASH" || order.paymentMethod === "EASYPAISA") && (
+            <div className="bg-neutral-50 dark:bg-neutral-800/60 p-4 rounded-xl text-xs space-y-2 border border-neutral-200/60 dark:border-neutral-700/60">
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Merchant Till / Account:</span>
-                <span className="font-mono font-semibold text-foreground">
-                  {payment.tillDetails.tillNumber}
+                <span className="text-neutral-500">Account / Till Number:</span>
+                <span className="font-mono font-semibold text-neutral-900 dark:text-neutral-100">
+                  {order.paymentMethod === "JAZZCASH"
+                    ? settingsMap["jazzcash_account_number"] || "03328847147"
+                    : settingsMap["easypaisa_account_number"] || "03299969277"}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-foreground">Account Title:</span>
-                <span className="font-semibold text-foreground">
-                  {payment.tillDetails.accountTitle}
+                <span className="text-neutral-500">Account Title:</span>
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {order.paymentMethod === "JAZZCASH"
+                    ? settingsMap["jazzcash_account_title"] || "Muhammad hassan"
+                    : settingsMap["easypaisa_account_title"] || "Taimur Khan"}
                 </span>
               </div>
             </div>
           )}
 
-          {/* WhatsApp Concierge Button for Payment Proof */}
-          <div className="pt-2 flex flex-col sm:flex-row gap-3">
+          <div className="pt-1">
             <a
-              href={`https://wa.me/923001234567?text=${whatsappMessage}`}
+              href={`https://wa.me/${whatsappPhone}?text=${whatsappVerificationMessage}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#25D366] text-white text-xs uppercase tracking-wider font-semibold rounded-sm hover:opacity-90 transition-opacity"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#25D366] hover:bg-[#20ba59] text-white text-xs font-semibold rounded-xl transition shadow-xs cursor-pointer"
             >
               <MessageCircle className="w-4 h-4" />
-              WhatsApp Concierge for Payment Proof
+              <span>Send Payment Screenshot via WhatsApp</span>
             </a>
           </div>
         </div>
+      )}
 
-        {/* Order Details & Items */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {/* Items Summary */}
-          <div className="bg-background border border-border p-6 rounded-sm shadow-xs space-y-4">
-            <h3 className="font-serif text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2 border-b border-border pb-2.5">
-              <Package className="w-4 h-4 text-gold-dark" />
+      {/* 4. Order Details Grid (2 Balanced Columns) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Left Column: Items Ordered */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <Package className="w-4 h-4 text-neutral-500" />
+            <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 uppercase tracking-wider">
               Ordered Fragrances ({order.items.length})
-            </h3>
+            </h2>
+          </div>
 
-            <div className="divide-y divide-border/60 space-y-3">
-              {order.items.map((item) => (
-                <div key={item.id} className="pt-3 first:pt-0 flex justify-between text-xs">
-                  <div>
-                    <span className="font-serif font-medium text-foreground block">
-                      {item.productName}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {item.variantSize} &times; {item.quantity} (SKU: {item.variantSku})
-                    </span>
-                  </div>
-                  <span className="font-serif font-medium text-foreground">
-                    {formatPKR(Number(item.subtotal))}
+          <div className="divide-y divide-neutral-100 dark:divide-neutral-800/60 space-y-2.5">
+            {order.items.map((item) => (
+              <div key={item.id} className="pt-2.5 first:pt-0 flex justify-between items-start text-xs gap-3">
+                <div className="min-w-0">
+                  <span className="font-medium text-neutral-900 dark:text-neutral-100 block truncate">
+                    {item.productName}
+                  </span>
+                  <span className="text-[11px] text-neutral-500">
+                    {item.variantSize} &times; {item.quantity}
                   </span>
                 </div>
-              ))}
-            </div>
-
-            <div className="border-t border-border pt-3 space-y-1.5 text-xs">
-              <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span>
-                <span>{formatPKR(subtotal)}</span>
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100 shrink-0">
+                  {formatPKR(Number(item.subtotal))}
+                </span>
               </div>
-              {discountAmount > 0 && (
-                <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Promotional Savings</span>
-                  <span>- {formatPKR(discountAmount)}</span>
-                </div>
-              )}
-              <div className="flex justify-between text-muted-foreground">
-                <span>Express Courier Shipping</span>
-                <span>{shippingFee === 0 ? "Complimentary" : formatPKR(shippingFee)}</span>
-              </div>
-              <div className="border-t border-border/60 pt-2 flex justify-between font-serif font-semibold text-sm text-foreground">
-                <span>Total Amount</span>
-                <span className="text-gold-dark">{formatPKR(totalAmount)}</span>
-              </div>
-            </div>
+            ))}
           </div>
 
-          {/* Delivery & Consignment Info */}
-          <div className="bg-background border border-border p-6 rounded-sm shadow-xs space-y-4">
-            <h3 className="font-serif text-sm font-semibold uppercase tracking-wider text-foreground flex items-center gap-2 border-b border-border pb-2.5">
-              <Truck className="w-4 h-4 text-gold-dark" />
-              Delivery Destination
-            </h3>
-
-            <div className="text-xs space-y-2 text-muted-foreground">
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
-                  Recipient
-                </span>
-                <span className="font-medium text-foreground">{String(shipping.fullName || "")}</span>
+          {/* Pricing Breakdown */}
+          <div className="border-t border-neutral-100 dark:border-neutral-800 pt-3 space-y-1.5 text-xs">
+            <div className="flex justify-between text-neutral-500">
+              <span>Subtotal</span>
+              <span>{formatPKR(subtotal)}</span>
+            </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-medium">
+                <span>Discount</span>
+                <span>-{formatPKR(discountAmount)}</span>
               </div>
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
-                  Contact Mobile
-                </span>
-                <span className="font-medium text-foreground">{String(shipping.phone || "")}</span>
-              </div>
-              <div>
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
-                  Shipping Address
-                </span>
-                <span className="text-foreground leading-relaxed block">
-                  {String(shipping.addressLine1 || "")}
-                  {shipping.addressLine2 ? `, ${String(shipping.addressLine2)}` : ""}
-                  <br />
-                  {String(shipping.city || "")}, {String(shipping.province || "")}
-                  {shipping.postalCode ? ` - ${String(shipping.postalCode)}` : ""}
-                  <br />
-                  Pakistan
-                </span>
-              </div>
-              <div className="pt-2">
-                <span className="text-[11px] uppercase tracking-wider text-muted-foreground block">
-                  Estimated Arrival
-                </span>
-                <span className="font-semibold text-gold-dark">
-                  2 to 4 Business Days via Express Courier
-                </span>
-              </div>
+            )}
+            <div className="flex justify-between text-neutral-500">
+              <span>Express Delivery</span>
+              <span>{shippingFee === 0 ? "Free" : formatPKR(shippingFee)}</span>
+            </div>
+            <div className="border-t border-neutral-200 dark:border-neutral-700 pt-2 flex justify-between font-bold text-sm text-neutral-900 dark:text-neutral-100">
+              <span>Total</span>
+              <span className="text-gold-dark dark:text-gold">{formatPKR(totalAmount)}</span>
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <Link href={`/track-order`}>
-            <Button variant="outline" size="sm" className="gap-2">
-              <Search className="w-3.5 h-3.5" />
-              Track Consignment
-            </Button>
-          </Link>
-          <Link href="/shop">
-            <Button variant="gold" size="sm" className="gap-2">
-              <span>Continue Exploring</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </Link>
+        {/* Right Column: Delivery & Payment Details */}
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+            <MapPin className="w-4 h-4 text-neutral-500" />
+            <h2 className="text-xs font-semibold text-neutral-900 dark:text-neutral-100 uppercase tracking-wider">
+              Delivery Details
+            </h2>
+          </div>
+
+          <div className="text-xs space-y-3">
+            <div>
+              <span className="text-[11px] text-neutral-500 block">Recipient</span>
+              <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                {shipping.fullName || "Customer"}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] text-neutral-500 block">Mobile Contact</span>
+              <span className="font-mono font-medium text-neutral-900 dark:text-neutral-100 flex items-center gap-1.5">
+                <span>{displayedPhone}</span>
+                {!isOwnerOrStaff && (
+                  <span className="inline-flex items-center gap-0.5 text-[10px] text-neutral-400 font-sans">
+                    <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                    <span>Protected</span>
+                  </span>
+                )}
+              </span>
+            </div>
+
+            <div>
+              <span className="text-[11px] text-neutral-500 block">Address</span>
+              <span className="text-neutral-700 dark:text-neutral-300 leading-relaxed block">
+                {shipping.addressLine1}
+                {shipping.addressLine2 ? `, ${shipping.addressLine2}` : ""}
+                <br />
+                {shipping.city}, {shipping.province}
+              </span>
+            </div>
+
+            <div className="pt-2 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
+              <div>
+                <span className="text-[11px] text-neutral-500 block">Payment Method</span>
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {order.paymentMethod === "COD" ? "Cash on Delivery" : order.paymentMethod.replace("_", " ")}
+                </span>
+              </div>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700">
+                {order.paymentStatus}
+              </span>
+            </div>
+          </div>
         </div>
+      </div>
+
+      {/* 5. Modern Bottom Action Controls */}
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+        <Link
+          href={`/track-order?orderNumber=${encodeURIComponent(order.orderNumber)}&phone=${encodeURIComponent(
+            shipping.phone || ""
+          )}`}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 text-xs font-semibold hover:bg-black dark:hover:bg-white transition shadow-xs"
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>Track Your Order</span>
+        </Link>
+
+        <Link
+          href="/shop"
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200 text-xs font-medium hover:bg-neutral-50 dark:hover:bg-neutral-800 transition"
+        >
+          <span>Continue Shopping</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
     </div>
   );

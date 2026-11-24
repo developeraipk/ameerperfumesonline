@@ -299,6 +299,8 @@ Final quality assurance, security audit, and Hostinger deployment preparation.
 - [x] Security audit: auth, passwords, sessions, RBAC, APIs, validation, uploads, checkout
 - [x] End-to-end scenario testing (`scripts/test-e2e-suite.ts` — 16 scenarios passed)
 - [x] Modern luxury storefront redesign: Left logo, centered nav with sliding underline, right buttons, Dark/Light mode toggle, smooth 4-slide hero
+- [x] Storefront Announcement Bar Studio (`/admin/announcements`) with live preview, presets, and direct sidebar access
+- [x] Administrative Self-Service Profile & Password Management (`/admin/profile`) for both Super Admin and Master Admin
 - [x] Prepare Hostinger deployment configuration (`output: "standalone"`, connection pooling)
 - [x] Configure production environment variables reference
 - [x] Production migration strategy (`npx prisma migrate deploy`)

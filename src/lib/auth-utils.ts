@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { UnauthorizedError, ForbiddenError } from "@/lib/exceptions";
@@ -69,22 +70,61 @@ export async function requireRole(
 }
 
 /**
- * Convenience helper to require ADMIN role strictly.
+ * Convenience helper to require SUPER_ADMIN role strictly.
+ */
+export async function requireSuperAdmin(): Promise<AuthenticatedUser> {
+  return requireRole(["SUPER_ADMIN"], true);
+}
+
+/**
+ * Convenience helper to require Full Admin role (SUPER_ADMIN or ADMIN).
  */
 export async function requireAdmin(): Promise<AuthenticatedUser> {
-  return requireRole(["ADMIN"], true);
+  return requireRole(["SUPER_ADMIN", "ADMIN"], true);
 }
 
 /**
- * Convenience helper to require Management staff (MANAGER or ADMIN).
+ * Convenience helper to require Management staff (MANAGER, ADMIN, or SUPER_ADMIN).
  */
 export async function requireManagerOrAdmin(): Promise<AuthenticatedUser> {
-  return requireRole(["MANAGER", "ADMIN"], true);
+  return requireRole(["SUPER_ADMIN", "ADMIN", "MANAGER"], true);
 }
 
 /**
- * Convenience helper to require any Staff member (STAFF, MANAGER, ADMIN).
+ * Convenience helper to require any Staff member (ORDER_ADMIN, STAFF, MANAGER, ADMIN, SUPER_ADMIN).
  */
 export async function requireStaff(): Promise<AuthenticatedUser> {
-  return requireRole(["STAFF", "MANAGER", "ADMIN"], true);
+  return requireRole(["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"], true);
+}
+
+/**
+ * Convenience helper to require Order Administration staff (ORDER_ADMIN, MANAGER, ADMIN, SUPER_ADMIN).
+ * Excludes read-only STAFF role from mutating orders, stock, or payment statuses.
+ */
+export async function requireOrderAdminOrAbove(): Promise<AuthenticatedUser> {
+  return requireRole(["ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"], true);
+}
+
+/**
+ * Server Component page guard that redirects unauthorized users (e.g. Master Admin attempting to access products/coupons/settings).
+ */
+export async function assertAdminPageAccess(
+  allowedRoles: Role[] = ["SUPER_ADMIN"],
+  redirectTo = "/admin"
+) {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/login?callbackUrl=/admin");
+  }
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, name: true, email: true, role: true, isActive: true },
+  });
+
+  if (!dbUser || !dbUser.isActive || !allowedRoles.includes(dbUser.role)) {
+    redirect(redirectTo);
+  }
+
+  return dbUser;
 }

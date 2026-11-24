@@ -15,79 +15,77 @@ export class AdminService {
    */
   static async getDashboardMetrics() {
     const [
+      orderStatusGroups,
       totalOrders,
-      pendingOrders,
-      confirmedOrders,
-      processingOrders,
-      shippedOrders,
-      deliveredOrders,
-      cancelledOrders,
       totalCustomers,
       totalProducts,
-      lowStockVariants,
       recentOrders,
+      grossAggregate,
+      paidAggregate,
+      unpaidCodAggregate,
+      pendingIbftAggregate,
     ] = await Promise.all([
+      prisma.order.groupBy({
+        by: ["status"],
+        _count: { _all: true },
+      }),
       prisma.order.count(),
-      prisma.order.count({ where: { status: OrderStatus.PENDING } }),
-      prisma.order.count({ where: { status: OrderStatus.CONFIRMED } }),
-      prisma.order.count({ where: { status: OrderStatus.PROCESSING } }),
-      prisma.order.count({ where: { status: OrderStatus.SHIPPED } }),
-      prisma.order.count({ where: { status: OrderStatus.DELIVERED } }),
-      prisma.order.count({ where: { status: OrderStatus.CANCELLED } }),
       prisma.user.count({ where: { role: "CUSTOMER" } }),
       prisma.product.count({ where: { status: "ACTIVE" } }),
-      prisma.productVariant.findMany({
-        where: {
-          stockQuantity: { lte: 5 },
-          isAvailable: true,
-          product: { status: "ACTIVE" },
-        },
-        include: { product: { select: { name: true, slug: true } } },
-        take: 5,
-      }),
       prisma.order.findMany({
         take: 8,
         orderBy: { createdAt: "desc" },
         include: {
-          user: { select: { name: true, email: true } },
+          user: { select: { name: true, email: true, phone: true } },
           items: { select: { productName: true, variantSize: true, quantity: true } },
         },
       }),
+      // Authoritative database-engine aggregates (avoids pulling all rows into Node.js memory)
+      prisma.order.aggregate({
+        where: { status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] } },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+          paymentStatus: PaymentStatus.PAID,
+        },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+          paymentStatus: { not: PaymentStatus.PAID },
+          paymentMethod: PaymentMethod.COD,
+        },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+          paymentStatus: { not: PaymentStatus.PAID },
+          paymentMethod: { in: [PaymentMethod.BANK_TRANSFER, PaymentMethod.JAZZCASH, PaymentMethod.EASYPAISA] },
+        },
+        _sum: { totalAmount: true },
+      }),
     ]);
 
-    // Financial aggregates (Gross Sales vs Paid Revenue vs Unpaid COD)
-    const validOrders = await prisma.order.findMany({
-      where: {
-        status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
-      },
-      select: {
-        totalAmount: true,
-        paymentStatus: true,
-        paymentMethod: true,
-      },
-    });
-
-    let grossSales = 0;
-    let paidRevenue = 0;
-    let unpaidCodAmount = 0;
-    let pendingIbftAmount = 0;
-
-    for (const ord of validOrders) {
-      const amt = Number(ord.totalAmount);
-      grossSales += amt;
-
-      if (ord.paymentStatus === PaymentStatus.PAID) {
-        paidRevenue += amt;
-      } else if (ord.paymentMethod === PaymentMethod.COD) {
-        unpaidCodAmount += amt;
-      } else if (
-        ord.paymentMethod === PaymentMethod.BANK_TRANSFER ||
-        ord.paymentMethod === PaymentMethod.JAZZCASH ||
-        ord.paymentMethod === PaymentMethod.EASYPAISA
-      ) {
-        pendingIbftAmount += amt;
-      }
+    const statusCountMap: Record<string, number> = {};
+    for (const group of orderStatusGroups) {
+      statusCountMap[group.status] = group._count._all;
     }
+
+    const pendingOrders = statusCountMap[OrderStatus.PENDING] || 0;
+    const confirmedOrders = statusCountMap[OrderStatus.CONFIRMED] || 0;
+    const processingOrders = statusCountMap[OrderStatus.PROCESSING] || 0;
+    const shippedOrders = statusCountMap[OrderStatus.SHIPPED] || 0;
+    const deliveredOrders = statusCountMap[OrderStatus.DELIVERED] || 0;
+    const cancelledOrders = statusCountMap[OrderStatus.CANCELLED] || 0;
+
+    const grossSales = Number(grossAggregate._sum.totalAmount || 0);
+    const paidRevenue = Number(paidAggregate._sum.totalAmount || 0);
+    const unpaidCodAmount = Number(unpaidCodAggregate._sum.totalAmount || 0);
+    const pendingIbftAmount = Number(pendingIbftAggregate._sum.totalAmount || 0);
 
     return {
       financials: {
@@ -106,9 +104,9 @@ export class AdminService {
         cancelledOrders,
         totalCustomers,
         totalProducts,
-        lowStockCount: lowStockVariants.length,
+        lowStockCount: 0,
       },
-      lowStockVariants,
+      lowStockVariants: [],
       recentOrders,
     };
   }
@@ -116,6 +114,248 @@ export class AdminService {
   // ---------------------------------------------------------------------------
   // ORDER OPERATIONS
   // ---------------------------------------------------------------------------
+
+  /**
+   * Fetches daily orders breakdown and performance analytics for a single date or date range.
+   * Timezone: Uses Pakistan Standard Time (UTC+5) boundary matching the local store operations.
+   */
+  static async getDailyOrdersReport(params: {
+    date?: string;
+    startDate?: string;
+    endDate?: string;
+    mode?: "single" | "range" | "all";
+  } = {}) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    // 1. Fetch available active dates with orders from DB
+    const recentOrdersDates = await prisma.order.findMany({
+      select: { createdAt: true },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    });
+
+    const dateCountsMap = new Map<string, number>();
+    for (const ro of recentOrdersDates) {
+      const dStr = ro.createdAt.toISOString().slice(0, 10);
+      dateCountsMap.set(dStr, (dateCountsMap.get(dStr) || 0) + 1);
+    }
+
+    const availableActiveDates = Array.from(dateCountsMap.entries()).map(
+      ([dateStr, count]) => ({
+        date: dateStr,
+        orderCount: count,
+      })
+    );
+
+    const latestActiveDate = availableActiveDates[0]?.date || todayStr;
+    const hasTodayOrders = (dateCountsMap.get(todayStr) || 0) > 0;
+
+    const isAllMode = params.date === "all" || params.mode === "all";
+    const isRangeMode = !isAllMode && (Boolean(params.startDate) && Boolean(params.endDate));
+
+    let start: Date | null = null;
+    let end: Date | null = null;
+    let targetDateStr = params.date;
+    let isAutoSelectedLatest = false;
+
+    if (isAllMode) {
+      // No date filter
+      targetDateStr = "all";
+    } else if (isRangeMode) {
+      start = new Date(`${params.startDate}T00:00:00.000+05:00`);
+      end = new Date(`${params.endDate}T23:59:59.999+05:00`);
+      targetDateStr = `${params.startDate} to ${params.endDate}`;
+    } else {
+      // Single date
+      if (!targetDateStr) {
+        // If today has 0 orders but we have active dates in DB, default to latest active date so user sees data immediately
+        if (!hasTodayOrders && availableActiveDates.length > 0) {
+          targetDateStr = latestActiveDate;
+          isAutoSelectedLatest = true;
+        } else {
+          targetDateStr = todayStr;
+        }
+      }
+
+      start = new Date(`${targetDateStr}T00:00:00.000+05:00`);
+      end = new Date(`${targetDateStr}T23:59:59.999+05:00`);
+    }
+
+    const whereClause: Prisma.OrderWhereInput = {};
+    if (start && end) {
+      whereClause.createdAt = {
+        gte: start,
+        lte: end,
+      };
+    }
+
+    const orders = await prisma.order.findMany({
+      where: whereClause,
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
+        items: {
+          select: {
+            id: true,
+            productName: true,
+            variantSize: true,
+            variantSku: true,
+            unitPrice: true,
+            quantity: true,
+            subtotal: true,
+          },
+        },
+        payments: {
+          select: {
+            id: true,
+            paymentMethod: true,
+            status: true,
+            amount: true,
+            transactionReference: true,
+          },
+          take: 1,
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    const totalOrders = orders.length;
+    const cancelledOrders = orders.filter((o) => o.status === OrderStatus.CANCELLED);
+    const activeOrders = orders.filter((o) => o.status !== OrderStatus.CANCELLED);
+
+    const totalRevenue = activeOrders.reduce(
+      (sum, o) => sum + Number(o.totalAmount),
+      0
+    );
+
+    const totalPerfumesSold = activeOrders.reduce((sum, o) => {
+      return sum + o.items.reduce((itemSum, item) => itemSum + item.quantity, 0);
+    }, 0);
+
+    // Call Verification Statuses
+    const pendingCalls = orders.filter(
+      (o) => o.status === OrderStatus.PENDING && !o.internalNotes?.includes("CALL_UNANSWERED")
+    ).length;
+
+    const unansweredCalls = orders.filter(
+      (o) => o.status === OrderStatus.PENDING && o.internalNotes?.includes("CALL_UNANSWERED")
+    ).length;
+
+    const confirmedOrders = orders.filter((o) => o.status === OrderStatus.CONFIRMED).length;
+
+    // Dispatch & Fulfillment Statuses
+    const processingOrders = orders.filter((o) => o.status === OrderStatus.PROCESSING).length;
+    const shippedOrders = orders.filter((o) => o.status === OrderStatus.SHIPPED).length;
+    const deliveredOrders = orders.filter((o) => o.status === OrderStatus.DELIVERED).length;
+    const cancelledCount = cancelledOrders.length;
+
+    // Payment methods
+    const codOrders = activeOrders.filter((o) => o.paymentMethod === PaymentMethod.COD);
+    const prepaidOrders = activeOrders.filter((o) => o.paymentMethod !== PaymentMethod.COD);
+
+    const codRevenue = codOrders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
+    const prepaidRevenue = prepaidOrders.reduce((sum, o) => sum + Number(o.totalAmount), 0);
+
+    // Calculate top perfumes sold on that date
+    const perfumeSalesMap = new Map<
+      string,
+      {
+        productName: string;
+        variantSize: string;
+        quantitySold: number;
+        revenue: number;
+      }
+    >();
+
+    for (const o of activeOrders) {
+      for (const item of o.items) {
+        const key = `${item.productName}__${item.variantSize}`;
+        const existing = perfumeSalesMap.get(key);
+        if (existing) {
+          existing.quantitySold += item.quantity;
+          existing.revenue += Number(item.subtotal);
+        } else {
+          perfumeSalesMap.set(key, {
+            productName: item.productName,
+            variantSize: item.variantSize,
+            quantitySold: item.quantity,
+            revenue: Number(item.subtotal),
+          });
+        }
+      }
+    }
+
+    const topPerfumesSold = Array.from(perfumeSalesMap.values()).sort(
+      (a, b) => b.quantitySold - a.quantitySold
+    );
+
+    // Formatted orders for UI
+    const formattedOrders = orders.map((o) => ({
+      id: o.id,
+      orderNumber: o.orderNumber,
+      createdAt: o.createdAt.toISOString(),
+      status: o.status,
+      paymentStatus: o.paymentStatus,
+      paymentMethod: o.paymentMethod,
+      totalAmount: Number(o.totalAmount),
+      subtotal: Number(o.subtotal),
+      shippingFee: Number(o.shippingFee),
+      discountAmount: Number(o.discountAmount),
+      trackingNumber: o.trackingNumber,
+      internalNotes: o.internalNotes,
+      customerNotes: o.customerNotes,
+      shippingAddress: (o.shippingAddress as Record<string, string>) || null,
+      user: {
+        id: o.user.id,
+        name: o.user.name,
+        email: o.user.email,
+        phone: o.user.phone,
+      },
+      items: o.items.map((i) => ({
+        id: i.id,
+        productName: i.productName,
+        variantSize: i.variantSize,
+        unitPrice: Number(i.unitPrice),
+        quantity: i.quantity,
+        subtotal: Number(i.subtotal),
+      })),
+      transactionReference: o.payments[0]?.transactionReference || null,
+    }));
+
+    return {
+      dateRange: {
+        mode: isAllMode ? ("all" as const) : isRangeMode ? ("range" as const) : ("single" as const),
+        selectedDate: targetDateStr,
+        startDate: start ? start.toISOString() : null,
+        endDate: end ? end.toISOString() : null,
+        todayDate: todayStr,
+        latestActiveDate,
+        isAutoSelectedLatest,
+        availableActiveDates,
+      },
+      summary: {
+        totalOrders,
+        activeOrdersCount: activeOrders.length,
+        totalRevenue,
+        totalPerfumesSold,
+        averageOrderValue: activeOrders.length > 0 ? Math.round(totalRevenue / activeOrders.length) : 0,
+        pendingCalls,
+        unansweredCalls,
+        confirmedOrders,
+        processingOrders,
+        shippedOrders,
+        deliveredOrders,
+        cancelledCount,
+        codOrdersCount: codOrders.length,
+        codRevenue,
+        prepaidOrdersCount: prepaidOrders.length,
+        prepaidRevenue,
+      },
+      topPerfumesSold,
+      orders: formattedOrders,
+    };
+  }
 
   /**
    * Fetches paginated, filtered, and searchable orders for administration.
@@ -127,6 +367,7 @@ export class AdminService {
     search?: string;
     page?: number;
     limit?: number;
+    userRole?: string;
   } = {}) {
     const {
       status,
@@ -135,12 +376,28 @@ export class AdminService {
       search,
       page = 1,
       limit = 20,
+      userRole,
     } = params;
 
     const skip = (page - 1) * limit;
     const where: Prisma.OrderWhereInput = {};
 
-    if (status) where.status = status;
+    if (userRole && userRole !== "SUPER_ADMIN") {
+      if (status && status !== OrderStatus.PENDING) {
+        where.status = status;
+      } else {
+        where.status = {
+          in: [
+            OrderStatus.CONFIRMED,
+            OrderStatus.PROCESSING,
+            OrderStatus.SHIPPED,
+            OrderStatus.DELIVERED,
+          ],
+        };
+      }
+    } else if (status) {
+      where.status = status;
+    }
     if (paymentStatus) where.paymentStatus = paymentStatus;
     if (paymentMethod) where.paymentMethod = paymentMethod;
 
@@ -216,38 +473,51 @@ export class AdminService {
    */
   static async updateOrderStatus(params: {
     orderId: string;
-    status: OrderStatus;
+    status?: OrderStatus;
     trackingNumber?: string | null;
     internalNotes?: string | null;
+    shippingAddress?: Record<string, unknown>;
     adminId?: string;
   }) {
-    const { orderId, status, trackingNumber, internalNotes, adminId } = params;
+    const { orderId, status, trackingNumber, internalNotes, shippingAddress, adminId } = params;
 
     const order = await prisma.order.findUnique({ where: { id: orderId } });
     if (!order) throw new NotFoundError("Order not found.");
 
-    if (order.status === OrderStatus.CANCELLED) {
+    if (order.status === OrderStatus.CANCELLED && status && status !== OrderStatus.CANCELLED) {
       throw new BadRequestError("Cannot transition a cancelled order.");
+    }
+
+    const dataToUpdate: Prisma.OrderUpdateInput = {};
+    if (status !== undefined) dataToUpdate.status = status;
+    if (trackingNumber !== undefined) dataToUpdate.trackingNumber = trackingNumber;
+    if (internalNotes !== undefined) dataToUpdate.internalNotes = internalNotes;
+    if (shippingAddress !== undefined) {
+      dataToUpdate.shippingAddress = shippingAddress as Prisma.InputJsonValue;
     }
 
     const updated = await prisma.order.update({
       where: { id: orderId },
-      data: {
-        status,
-        ...(trackingNumber !== undefined ? { trackingNumber } : {}),
-        ...(internalNotes !== undefined ? { internalNotes } : {}),
-      },
+      data: dataToUpdate,
     });
 
     // Record audit log
     await prisma.auditLog.create({
       data: {
         userId: adminId || null,
-        action: "ORDER_STATUS_UPDATE",
+        action: shippingAddress ? "ORDER_ADDRESS_UPDATE" : "ORDER_STATUS_UPDATE",
         entityType: "Order",
         entityId: orderId,
-        previousState: { status: order.status, trackingNumber: order.trackingNumber },
-        newState: { status: updated.status, trackingNumber: updated.trackingNumber },
+        previousState: {
+          status: order.status,
+          trackingNumber: order.trackingNumber,
+          ...(shippingAddress ? { shippingAddress: order.shippingAddress } : {}),
+        },
+        newState: {
+          status: updated.status,
+          trackingNumber: updated.trackingNumber,
+          ...(shippingAddress ? { shippingAddress: updated.shippingAddress } : {}),
+        },
       },
     });
 
@@ -255,14 +525,15 @@ export class AdminService {
   }
 
   /**
-   * Updates payment status on an order (e.g. marking COD as PAID upon collection).
+   * Updates payment status on an order (e.g. marking COD as PAID, or rejecting invalid proof).
    */
   static async updatePaymentStatus(params: {
     orderId: string;
     paymentStatus: PaymentStatus;
+    reason?: string;
     adminId?: string;
   }) {
-    const { orderId, paymentStatus, adminId } = params;
+    const { orderId, paymentStatus, reason, adminId } = params;
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -271,9 +542,21 @@ export class AdminService {
     if (!order) throw new NotFoundError("Order not found.");
 
     return prisma.$transaction(async (tx) => {
+      let updatedInternalNotes = order.internalNotes;
+      if (reason && reason.trim()) {
+        const cleanReason = reason.trim();
+        const prefix = paymentStatus === PaymentStatus.FAILED ? "PAYMENT_REJECTED" : "PAYMENT_NOTE";
+        updatedInternalNotes = order.internalNotes
+          ? `${order.internalNotes} | [${prefix}]: ${cleanReason}`
+          : `[${prefix}]: ${cleanReason}`;
+      }
+
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
-        data: { paymentStatus },
+        data: {
+          paymentStatus,
+          ...(updatedInternalNotes !== order.internalNotes ? { internalNotes: updatedInternalNotes } : {}),
+        },
       });
 
       // Update payment record
@@ -294,7 +577,7 @@ export class AdminService {
           entityType: "Order",
           entityId: orderId,
           previousState: { paymentStatus: order.paymentStatus },
-          newState: { paymentStatus },
+          newState: { paymentStatus, reason: reason || null },
         },
       });
 
@@ -326,37 +609,7 @@ export class AdminService {
     }
 
     return prisma.$transaction(async (tx) => {
-      // 1. Restore stock for each item
-      for (const item of order.items) {
-        if (item.variantId) {
-          const variant = await tx.productVariant.findUnique({
-            where: { id: item.variantId },
-          });
-
-          if (variant) {
-            const newStock = variant.stockQuantity + item.quantity;
-
-            await tx.productVariant.update({
-              where: { id: item.variantId },
-              data: { stockQuantity: newStock },
-            });
-
-            await tx.inventoryMovement.create({
-              data: {
-                variantId: item.variantId,
-                type: "CANCELLATION",
-                quantityChange: item.quantity,
-                quantityAfter: newStock,
-                referenceId: order.orderNumber,
-                reason: `Order cancelled: ${reason}`,
-                performedById: adminId || null,
-              },
-            });
-          }
-        }
-      }
-
-      // 2. Decrement coupon usage if applied
+      // 1. Decrement coupon usage if applied
       if (order.couponId) {
         await tx.coupon.update({
           where: { id: order.couponId },
@@ -367,7 +620,7 @@ export class AdminService {
         });
       }
 
-      // 3. Mark order as CANCELLED
+      // 2. Mark order as CANCELLED
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
         data: {
@@ -742,17 +995,19 @@ export class AdminService {
   }
 
   /**
-   * Updates shipping zone rates.
+   * Updates shipping zone rates and details.
    */
   static async updateShippingZone(params: {
     zoneId: string;
-    rate: number;
+    name?: string;
+    regions?: string;
+    rate?: number;
     freeShippingThreshold?: number | null;
     estimatedDays?: string;
     isActive?: boolean;
     adminId?: string;
   }) {
-    const { zoneId, rate, freeShippingThreshold, estimatedDays, isActive, adminId } = params;
+    const { zoneId, name, regions, rate, freeShippingThreshold, estimatedDays, isActive, adminId } = params;
 
     const zone = await prisma.shippingZone.findUnique({ where: { id: zoneId } });
     if (!zone) throw new NotFoundError("Shipping zone not found.");
@@ -760,14 +1015,16 @@ export class AdminService {
     const updated = await prisma.shippingZone.update({
       where: { id: zoneId },
       data: {
-        rate: new Prisma.Decimal(rate),
+        ...(name !== undefined ? { name: name.trim() } : {}),
+        ...(regions !== undefined ? { regions: regions.trim() } : {}),
+        ...(rate !== undefined ? { rate: new Prisma.Decimal(rate) } : {}),
         freeShippingThreshold:
           freeShippingThreshold !== undefined
             ? freeShippingThreshold
               ? new Prisma.Decimal(freeShippingThreshold)
               : null
             : zone.freeShippingThreshold,
-        ...(estimatedDays !== undefined ? { estimatedDays } : {}),
+        ...(estimatedDays !== undefined ? { estimatedDays: estimatedDays.trim() } : {}),
         ...(isActive !== undefined ? { isActive } : {}),
       },
     });
@@ -778,11 +1035,71 @@ export class AdminService {
         action: "SHIPPING_ZONE_UPDATE",
         entityType: "ShippingZone",
         entityId: zoneId,
-        previousState: { rate: zone.rate, name: zone.name },
-        newState: { rate: updated.rate, name: updated.name },
+        previousState: { rate: zone.rate, name: zone.name, regions: zone.regions, isActive: zone.isActive },
+        newState: { rate: updated.rate, name: updated.name, regions: updated.regions, isActive: updated.isActive },
       },
     });
 
     return updated;
+  }
+
+  /**
+   * Creates a new shipping zone or city delivery rate.
+   */
+  static async createShippingZone(params: {
+    name: string;
+    regions: string;
+    rate: number;
+    freeShippingThreshold?: number | null;
+    estimatedDays?: string;
+    isActive?: boolean;
+    adminId?: string;
+  }) {
+    const { name, regions, rate, freeShippingThreshold, estimatedDays = "2-4 Business Days", isActive = true, adminId } = params;
+
+    const created = await prisma.shippingZone.create({
+      data: {
+        name: name.trim(),
+        regions: regions.trim(),
+        rate: new Prisma.Decimal(rate),
+        freeShippingThreshold: freeShippingThreshold ? new Prisma.Decimal(freeShippingThreshold) : null,
+        estimatedDays: estimatedDays.trim(),
+        isActive,
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: adminId || null,
+        action: "SHIPPING_ZONE_CREATE",
+        entityType: "ShippingZone",
+        entityId: created.id,
+        newState: { name: created.name, rate: created.rate, regions: created.regions },
+      },
+    });
+
+    return created;
+  }
+
+  /**
+   * Deletes a shipping zone.
+   */
+  static async deleteShippingZone(zoneId: string, adminId?: string) {
+    const zone = await prisma.shippingZone.findUnique({ where: { id: zoneId } });
+    if (!zone) throw new NotFoundError("Shipping zone not found.");
+
+    await prisma.shippingZone.delete({ where: { id: zoneId } });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: adminId || null,
+        action: "SHIPPING_ZONE_DELETE",
+        entityType: "ShippingZone",
+        entityId: zoneId,
+        previousState: { name: zone.name, rate: zone.rate, regions: zone.regions },
+      },
+    });
+
+    return { success: true };
   }
 }

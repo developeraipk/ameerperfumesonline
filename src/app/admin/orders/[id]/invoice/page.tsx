@@ -47,11 +47,11 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               Haute Parfumerie • Pakistan
             </span>
             <p className="text-xs text-zinc-600 mt-2 leading-relaxed">
-              Ameer Perfumes, Kohat Road, Near Sports Complex, Bannu, KP
+              Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan
               <br />
-              NTN: 8920147-3 • WhatsApp: +92 300 1234567
+              WhatsApp: +92 310 0988522
               <br />
-              concierge@ameerperfumes.pk • ameerperfumes.pk
+              official@ameerperfumespk.com • ameerperfumespk.com
             </p>
           </div>
 

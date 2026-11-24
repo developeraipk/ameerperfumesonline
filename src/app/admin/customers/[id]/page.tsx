@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminService } from "@/services/admin-service";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { formatPKR, formatDate } from "@/lib/format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Link from "next/link";
@@ -12,6 +13,8 @@ interface CustomerDetailPageProps {
 export const dynamic = "force-dynamic";
 
 export default async function AdminCustomerDetailPage({ params }: CustomerDetailPageProps) {
+  await assertAdminPageAccess();
+
   const { id } = await params;
 
   let customer;
@@ -50,7 +53,7 @@ export default async function AdminCustomerDetailPage({ params }: CustomerDetail
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-serif font-bold text-gold-dark">
+            <div className="text-2xl font-sans font-bold tabular-nums text-gold-dark">
               {formatPKR(customer.totalSpend)}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
@@ -66,7 +69,7 @@ export default async function AdminCustomerDetailPage({ params }: CustomerDetail
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-serif font-bold text-foreground">
+            <div className="text-2xl font-sans font-bold tabular-nums text-foreground">
               {customer.orders.length}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
@@ -166,7 +169,7 @@ export default async function AdminCustomerDetailPage({ params }: CustomerDetail
                           {o.status}
                         </span>
                       </td>
-                      <td className="py-3 px-3 font-serif font-semibold text-gold-dark">
+                      <td className="py-3 px-3 font-sans font-semibold tabular-nums text-gold-dark">
                         {formatPKR(Number(o.totalAmount))}
                       </td>
                       <td className="py-3 px-3 text-right">

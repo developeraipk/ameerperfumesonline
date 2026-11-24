@@ -31,7 +31,7 @@ export const useCartStore = create<CartStore>()(
         set((state) => {
           const existing = state.items.find((i) => i.variantId === item.variantId);
           if (existing) {
-            const newQty = Math.min(existing.quantity + quantity, item.maxStock);
+            const newQty = existing.quantity + quantity;
             return {
               items: state.items.map((i) =>
                 i.variantId === item.variantId ? { ...i, quantity: newQty } : i
@@ -39,7 +39,7 @@ export const useCartStore = create<CartStore>()(
             };
           }
           return {
-            items: [...state.items, { ...item, quantity: Math.min(quantity, item.maxStock) }],
+            items: [...state.items, { ...item, quantity: Math.max(1, quantity) }],
           };
         });
       },
@@ -56,7 +56,7 @@ export const useCartStore = create<CartStore>()(
         set((state) => ({
           items: state.items.map((i) =>
             i.variantId === variantId
-              ? { ...i, quantity: Math.min(quantity, i.maxStock) }
+              ? { ...i, quantity }
               : i
           ),
         }));

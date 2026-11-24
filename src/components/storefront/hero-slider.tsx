@@ -18,7 +18,7 @@ export interface HeroSlideData {
   link: string;
 }
 
-const SLIDES: HeroSlideData[] = [
+const DEFAULT_SLIDES: HeroSlideData[] = [
   {
     id: 1,
     titleLine1: "OUD",
@@ -79,18 +79,23 @@ const SLIDES: HeroSlideData[] = [
 
 const AUTOPLAY_INTERVAL = 6000;
 
-export function HeroSlider() {
+interface HeroSliderProps {
+  initialSlides?: HeroSlideData[];
+}
+
+export function HeroSlider({ initialSlides }: HeroSliderProps) {
+  const slides = initialSlides && initialSlides.length > 0 ? initialSlides : DEFAULT_SLIDES;
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const nextSlide = useCallback(() => {
-    setCurrent((prev) => (prev + 1) % SLIDES.length);
-  }, []);
+    setCurrent((prev) => (prev + 1) % slides.length);
+  }, [slides.length]);
 
   const prevSlide = useCallback(() => {
-    setCurrent((prev) => (prev - 1 + SLIDES.length) % SLIDES.length);
-  }, []);
+    setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
+  }, [slides.length]);
 
   const selectSlide = (index: number) => {
     setCurrent(index);
@@ -118,103 +123,115 @@ export function HeroSlider() {
     };
   }, [isPaused, nextSlide]);
 
-  const activeSlide = SLIDES[current];
+  const activeSlide = slides[current] || slides[0];
   const discountedPrice = Math.round(
     activeSlide.price * (1 - activeSlide.discountPercentage / 100)
   );
 
   return (
     <section
-      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[580px] max-h-[900px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
+      className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[520px] sm:min-h-[580px] max-h-[900px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Artisanal Fragrance Showcase"
     >
       {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Cross-Fade) */}
       <div className="absolute inset-0 z-0">
-        {SLIDES.map((slide, idx) => {
+        {slides.map((slide, idx) => {
           const isActive = idx === current;
           return (
             <div
               key={slide.id}
               className={`absolute inset-0 transition-all duration-1000 ease-[cubic-bezier(0.25,1,0.5,1)] ${
                 isActive
-                  ? "opacity-100 scale-100 z-10 pointer-events-auto"
+                  ? "opacity-100 scale-100 z-10"
                   : "opacity-0 scale-105 z-0 pointer-events-none"
               }`}
             >
               <Image
                 src={slide.image}
-                alt={`${slide.titleLine1} ${slide.titleLine2}`}
+                alt={`${slide.titleLine1} ${slide.titleLine2} - Ameer Perfumes`}
                 fill
                 priority={idx === 0}
+                className="object-cover object-center brightness-[0.80] contrast-[1.05]"
                 sizes="100vw"
-                className="object-cover object-center"
               />
+
+              {/* Seamless Luxury Radial & Linear Gradients */}
+              <div className="absolute inset-0 bg-radial-[at_top_right] from-transparent via-black/40 to-black/85" />
+              <div className="absolute inset-0 bg-linear-to-r from-black/90 via-black/55 to-black/30" />
+              <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/40" />
             </div>
           );
         })}
-
-        {/* Ambient Gradient Overlays for High Legibility (No Box Shadows) */}
-        <div className="absolute inset-0 bg-linear-to-r from-black/92 via-black/50 to-transparent z-15 pointer-events-none" />
-        <div className="absolute inset-0 bg-linear-to-t from-black/95 via-black/45 to-transparent z-15 pointer-events-none" />
       </div>
 
-      {/* 2. MAIN SHOWCASE CONTAINER (Left-Center Text & Bottom-Right Cards with Centered Controls) */}
-      <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-full flex flex-col justify-between py-6 sm:py-8 lg:py-10">
-        
-        {/* Subtle top spacer for breathing room */}
-        <div className="h-1 sm:h-2" />
+      {/* 2. FOREGROUND CONTENT & WORKBENCH */}
+      <div className="relative z-10 w-full h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-between py-6 sm:py-8 lg:py-10">
+        {/* Top Floating Badge Bar */}
+        <div className="flex items-center justify-between pt-1">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/40 border border-white/15 backdrop-blur-md text-[10px] sm:text-[11px] uppercase tracking-[0.22em] text-white/90">
+            <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
+            <span>Master Artisanal Vault &middot; Pakistan</span>
+          </div>
 
-        {/* Main Grid: Left-Center Story + Right Bottom Cards & Centered Controls */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center my-auto w-full">
-          
-          {/* LEFT: Active Narrative (Positioned Left-Center) */}
-          <div
-            key={current}
-            className="lg:col-span-6 xl:col-span-6 flex flex-col justify-center text-left max-w-xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] animate-in fade-in-50 slide-in-from-bottom-2 my-auto"
-          >
-            {/* Professional Luxury Perfume Name (Cinzel Roman Typography - Bold & Alluring) */}
-            <h1 className="font-cinzel font-semibold text-4xl sm:text-6xl md:text-7xl lg:text-8xl text-white uppercase tracking-[0.14em] sm:tracking-[0.18em] leading-[0.96] shadow-none">
-              <span className="block">{activeSlide.titleLine1}</span>
-              <span className="block text-gold font-light tracking-[0.16em] sm:tracking-[0.2em]">
-                {activeSlide.titleLine2}
-              </span>
-            </h1>
+          <div className="hidden sm:inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-gold-light/80">
+            <span>35% Pure Extrait Oil</span>
+          </div>
+        </div>
 
-            {/* Price with 10% Off Display */}
-            <div className="mt-3.5 sm:mt-4 flex items-center gap-3">
-              <span className="text-xl sm:text-2xl font-bold text-white tracking-tight">
-                Rs. {discountedPrice.toLocaleString()}
-              </span>
-              <span className="line-through text-white/45 text-sm sm:text-base font-normal">
-                Rs. {activeSlide.price.toLocaleString()}
-              </span>
-              <span className="text-[11px] font-bold text-charcoal bg-gold px-2.5 py-0.5 rounded-full tracking-wider uppercase">
-                10% OFF
-              </span>
+        {/* Middle Main Content Split Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-end my-auto pt-2">
+          {/* LEFT: Fragrance Headline, Story & Shop CTA */}
+          <div className="lg:col-span-6 xl:col-span-6 space-y-4 sm:space-y-5 text-left">
+            {/* Slide Category Pill */}
+            <div className="inline-flex items-center gap-2 text-gold text-xs sm:text-sm uppercase tracking-[0.24em] font-medium">
+              <span>Haute Parfumerie</span>
+              <span className="text-white/40">&bull;</span>
+              <span className="text-white/90">Curator&apos;s Edition</span>
             </div>
 
-            {/* Clean Editorial Description */}
-            <p className="mt-3 text-xs sm:text-sm text-white/80 font-normal leading-relaxed max-w-md line-clamp-3">
+            {/* Cinematic Two-Line Name */}
+            <div className="space-y-1">
+              <h1 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-semibold uppercase tracking-tight text-white leading-[0.95]">
+                {activeSlide.titleLine1}
+              </h1>
+              <h2 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-normal uppercase tracking-tight text-gold italic leading-[0.95]">
+                {activeSlide.titleLine2}
+              </h2>
+            </div>
+
+            {/* Fragrance Accords & Narrative Description */}
+            <p className="text-xs sm:text-sm md:text-base text-zinc-300 font-light leading-relaxed max-w-xl line-clamp-3">
               {activeSlide.description}
             </p>
 
-            {/* Action Buttons: BUY NOW (Gold CTA) + DISCOVER (Bordered) */}
-            <div className="mt-5 sm:mt-6 flex flex-wrap items-center gap-3">
-              <Link
-                href={activeSlide.link}
-                className="inline-flex items-center justify-center gap-2.5 px-7 sm:px-8 py-3 rounded-full bg-gold hover:bg-gold-light text-charcoal font-bold text-xs uppercase tracking-[0.16em] transition-all duration-300 hover:scale-105 active:scale-95 shadow-none border-0"
-              >
-                <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span>BUY NOW</span>
-              </Link>
+            {/* Price Row & Direct Acquisition Buttons */}
+            <div className="pt-2 flex flex-wrap items-center gap-3 sm:gap-4">
+              {/* Pricing Display */}
+              <div className="flex items-baseline gap-2 bg-black/50 border border-white/15 px-3.5 py-2 rounded-xl backdrop-blur-md">
+                <span className="text-base sm:text-lg font-bold text-white tracking-wide">
+                  Rs. {discountedPrice.toLocaleString()}
+                </span>
+                {activeSlide.discountPercentage > 0 && (
+                  <span className="text-xs text-zinc-400 line-through">
+                    Rs. {activeSlide.price.toLocaleString()}
+                  </span>
+                )}
+                {activeSlide.discountPercentage > 0 && (
+                  <span className="text-[10px] font-bold text-gold bg-gold/15 px-1.5 py-0.5 rounded-sm uppercase tracking-wider">
+                    Save {activeSlide.discountPercentage}%
+                  </span>
+                )}
+              </div>
 
+              {/* Direct Buy Now Button */}
               <Link
                 href={activeSlide.link}
-                className="inline-flex items-center gap-2 px-6 sm:px-7 py-3 rounded-full border border-white/50 hover:border-white text-white bg-transparent hover:bg-white/10 text-xs uppercase tracking-[0.16em] font-semibold transition-all duration-300 shadow-none"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gold hover:bg-gold-light text-charcoal font-semibold text-xs uppercase tracking-[0.16em] transition-all duration-300 shadow-md hover:shadow-gold/30 hover:scale-102 active:scale-98"
               >
-                <span>DISCOVER</span>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>Buy Now</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -225,7 +242,7 @@ export function HeroSlider() {
             
             {/* Horizontal Compact Preview Cards Track */}
             <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 no-scrollbar scroll-smooth snap-x max-w-full justify-center lg:justify-end">
-              {SLIDES.map((item, slideIdx) => {
+              {slides.map((item, slideIdx) => {
                 const isSelected = slideIdx === current;
                 return (
                   <button
@@ -281,13 +298,13 @@ export function HeroSlider() {
                 <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
-              {/* Clean Slide Counter Centered with Subtle Gold Accent (01 / 04) */}
+              {/* Clean Slide Counter Centered with Subtle Gold Accent */}
               <div className="flex items-baseline gap-1.5 font-cinzel px-2">
                 <span className="text-2xl sm:text-3xl font-bold text-white tracking-wider leading-none shadow-none">
                   0{current + 1}
                 </span>
                 <span className="text-xs sm:text-sm text-gold-light/60 font-mono tracking-widest">
-                  / 0{SLIDES.length}
+                  / 0{slides.length}
                 </span>
               </div>
 
@@ -300,12 +317,28 @@ export function HeroSlider() {
                 <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
-
           </div>
         </div>
 
-        {/* Subtle bottom spacer for balanced margins */}
-        <div className="h-1 sm:h-2" />
+        {/* Bottom Line / Pagination Dots */}
+        <div className="flex items-center justify-between pb-1 text-xs text-white/50 border-t border-white/10 pt-3">
+          <div className="flex items-center gap-1.5">
+            {slides.map((_, idx) => (
+              <button
+                key={idx}
+                onClick={() => selectSlide(idx)}
+                className={`h-1 rounded-full transition-all duration-500 cursor-pointer ${
+                  current === idx ? "w-8 bg-gold" : "w-2 bg-white/30 hover:bg-white/60"
+                }`}
+                aria-label={`Go to slide ${idx + 1}`}
+              />
+            ))}
+          </div>
+
+          <span className="text-[10px] tracking-widest uppercase text-white/60 font-mono hidden sm:inline-block">
+            Auto-Advancing Showcase
+          </span>
+        </div>
       </div>
     </section>
   );

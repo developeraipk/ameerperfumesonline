@@ -16,9 +16,10 @@ async function main() {
     { key: "store_tagline", value: "Artisanal Luxury Fragrances Pakistan", description: "Brand motto", isPublic: true },
     { key: "primary_currency", value: "PKR", description: "Default currency code", isPublic: true },
     { key: "currency_symbol", value: "Rs.", description: "Default currency symbol", isPublic: true },
-    { key: "contact_email", value: "concierge@ameerperfumes.pk", description: "Customer care email", isPublic: true },
-    { key: "contact_phone", value: "+92 300 1234567", description: "Customer care phone / WhatsApp", isPublic: true },
-    { key: "support_hours", value: "Mon - Sat: 10:00 AM - 8:00 PM PKT", description: "Concierge operating hours", isPublic: true },
+    { key: "contact_email", value: "official@ameerperfumespk.com", description: "Customer care email", isPublic: true },
+    { key: "contact_phone", value: "+92 310 0988522", description: "Customer care phone / WhatsApp", isPublic: true },
+    { key: "contact_address", value: "Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan", description: "Store location", isPublic: true },
+    { key: "support_hours", value: "Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)", description: "Store & concierge operating hours", isPublic: true },
     { key: "free_shipping_threshold", value: "5000", description: "Minimum order for free nationwide delivery (PKR)", isPublic: true },
   ];
 

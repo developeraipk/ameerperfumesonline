@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { ProductForm } from "@/components/admin/product-form";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -11,6 +12,8 @@ interface EditProductPageProps {
 export const dynamic = "force-dynamic";
 
 export default async function EditProductPage({ params }: EditProductPageProps) {
+  await assertAdminPageAccess();
+
   const { id } = await params;
 
   const [product, categories] = await Promise.all([
@@ -41,10 +44,6 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     shortDescription: product.shortDescription,
     description: product.description,
     brand: product.brand,
-    fragranceFamily: product.fragranceFamily,
-    topNotes: product.topNotes,
-    middleNotes: product.middleNotes,
-    baseNotes: product.baseNotes,
     gender: product.gender,
     status: product.status,
     isFeatured: product.isFeatured,
@@ -72,21 +71,22 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
+    <div className="space-y-6 font-sans">
+      {/* Header */}
+      <div className="flex items-center gap-3 pb-1">
         <Link
           href="/admin/products"
-          className="p-2 border border-border hover:border-gold rounded-sm transition-colors text-muted-foreground hover:text-foreground"
+          className="p-2 border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors text-neutral-600 dark:text-neutral-400"
           title="Back to Catalog"
         >
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div>
-          <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
-            Edit Fragrance: {product.name}
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+            Edit Perfume: {product.name}
           </h1>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
-            Modify olfactory profile, pricing, bottle sizes, and inventory allocations
+          <p className="text-xs text-neutral-500 mt-1">
+            Modify olfactory profile, pricing, bottle sizes, and inventory allocations.
           </p>
         </div>
       </div>

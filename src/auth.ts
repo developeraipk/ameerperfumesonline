@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { UserService } from "@/services/user-service";
 import { verifyPassword } from "@/lib/password";
 import { loginSchema } from "@/lib/validations/auth";
+import { rateLimit } from "@/lib/rate-limit";
 import { Role } from "@prisma/client";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -28,7 +29,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }
 
         const { email, password } = parsed.data;
-        const user = await UserService.getInternalUserForAuth(email);
+        const normalizedEmail = email.trim().toLowerCase();
+
+        // Brute-force protection: max 6 attempts per 5 minutes per email account
+        const rl = rateLimit(`auth:${normalizedEmail}`, 6, 5 * 60 * 1000);
+        if (!rl.success) {
+          throw new Error("Too many failed sign-in attempts. For security, please wait 5 minutes.");
+        }
+
+        const user = await UserService.getInternalUserForAuth(normalizedEmail);
 
         if (!user || !user.password || !user.isActive) {
           return null;

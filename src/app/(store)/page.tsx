@@ -2,10 +2,9 @@ import { ProductService } from "@/services/product-service";
 import { prisma } from "@/lib/prisma";
 import { ProductStatus } from "@prisma/client";
 import { HeroSection } from "@/components/storefront/hero-section";
-import { CollectionGrid } from "@/components/storefront/collection-grid";
+import { CollectionGrid, GenderCollectionsData } from "@/components/storefront/collection-grid";
 import { FeaturedProducts } from "@/components/storefront/featured-products";
 import { Testimonials } from "@/components/storefront/testimonials";
-import { Newsletter } from "@/components/storefront/newsletter";
 
 export const revalidate = 60; // Revalidate every minute
 
@@ -19,10 +18,20 @@ export default async function HomePage() {
         status: ProductStatus.ACTIVE,
         id: { notIn: existingIds },
       },
-      include: {
-        images: { orderBy: { displayOrder: "asc" } },
-        variants: { where: { isAvailable: true }, orderBy: { price: "asc" } },
-        categories: { include: { category: true } },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
+        shortDescription: true,
+        isFeatured: true,
+        isBestseller: true,
+        images: { select: { url: true, altText: true }, orderBy: { displayOrder: "asc" } },
+        variants: {
+          where: { isAvailable: true },
+          orderBy: { price: "asc" },
+          select: { id: true, sku: true, size: true, price: true, compareAtPrice: true, stockQuantity: true },
+        },
       },
       take: 5 - bestsellersRaw.length,
       orderBy: { createdAt: "desc" },
@@ -36,7 +45,6 @@ export default async function HomePage() {
     name: p.name,
     slug: p.slug,
     brand: p.brand,
-    fragranceFamily: p.fragranceFamily,
     shortDescription: p.shortDescription,
     isFeatured: p.isFeatured,
     isBestseller: true, // Display with bestseller badge in this dedicated top 5 section
@@ -50,6 +58,19 @@ export default async function HomePage() {
       stockQuantity: v.stockQuantity,
     })),
   }));
+
+  // Fetch customizable Gender Collections (Men, Women, Unisex) configuration
+  let genderCollectionsData: GenderCollectionsData | null = null;
+  try {
+    const genderSetting = await prisma.storeSetting.findUnique({
+      where: { key: "gender_collections" },
+    });
+    if (genderSetting?.value) {
+      genderCollectionsData = JSON.parse(genderSetting.value) as GenderCollectionsData;
+    }
+  } catch (err) {
+    console.error("Failed to load gender collections setting:", err);
+  }
 
   return (
     <div className="flex flex-col w-full">
@@ -67,13 +88,10 @@ export default async function HomePage() {
       />
 
       {/* 3. Flagship Collections (Men, Women, Unisex) */}
-      <CollectionGrid />
+      <CollectionGrid data={genderCollectionsData} />
 
       {/* 4. Connoisseur Impressions (Marquee Reviews) */}
       <Testimonials />
-
-      {/* 5. Private Salon Newsletter & Store Perks */}
-      <Newsletter />
     </div>
   );
 }

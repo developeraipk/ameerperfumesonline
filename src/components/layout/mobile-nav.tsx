@@ -2,20 +2,20 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { X, User, ShoppingBag, Search } from "lucide-react";
+import { X, User, ShoppingBag, Search, Heart } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
+import { useWishlistStore } from "@/stores/wishlist-store";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function MobileNav() {
-  const { isMobileMenuOpen, closeMobileMenu, openCart, setSearchOpen } = useUiStore();
+  const { isMobileMenuOpen, closeMobileMenu, openCart, openWishlist, setSearchOpen } = useUiStore();
+  const wishlistCount = useWishlistStore((state) => state.items.length);
 
   if (!isMobileMenuOpen) return null;
 
   const navLinks = [
-    { label: "All Fragrances", href: "/shop" },
-    { label: "Men's Perfumes", href: "/shop?gender=MEN" },
-    { label: "Women's Perfumes", href: "/shop?gender=WOMEN" },
-    { label: "Unisex Fragrances", href: "/shop?gender=UNISEX" },
+    { label: "Home", href: "/" },
+    { label: "Shop", href: "/shop" },
     { label: "About Us", href: "/about" },
     { label: "Contact Us", href: "/contact" },
     { label: "Track Order", href: "/track-order" },
@@ -83,7 +83,25 @@ export function MobileNav() {
         </div>
 
         {/* Footer Actions */}
-        <div className="pt-6 border-t border-border/60 space-y-3">
+        <div className="pt-6 border-t border-border/60 space-y-2">
+          <button
+            onClick={() => {
+              closeMobileMenu();
+              openWishlist();
+            }}
+            className="w-full flex items-center justify-between text-xs uppercase tracking-widest text-foreground hover:text-gold transition-colors py-2 px-1 cursor-pointer"
+          >
+            <div className="flex items-center gap-3">
+              <Heart className={`h-4 w-4 ${wishlistCount > 0 ? "fill-rose-500 text-rose-500" : "text-gold"}`} />
+              <span>Saved Fragrances</span>
+            </div>
+            {wishlistCount > 0 && (
+              <span className="bg-rose-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+                {wishlistCount}
+              </span>
+            )}
+          </button>
+
           <Link
             href="/login"
             onClick={closeMobileMenu}

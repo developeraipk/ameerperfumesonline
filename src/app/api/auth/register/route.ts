@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { registerSchema } from "@/lib/validations/auth";
 import { UserService } from "@/services/user-service";
+import { OtpService } from "@/services/otp-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 import { rateLimit } from "@/lib/rate-limit";
@@ -26,10 +27,16 @@ export async function POST(req: NextRequest) {
     // 3. User Registration via Service
     const user = await UserService.registerCustomer(parsed.data);
 
+    // 4. Generate & Send 6-digit OTP from noreply@ameerperfumespk.com
+    const otpResult = await OtpService.generateAndSendOtp(user.email, user.name);
+
     return apiSuccess(
       {
         user,
-        message: "Account created successfully. You can now sign in.",
+        requiresOtp: true,
+        email: user.email,
+        message: otpResult.message,
+        devOtp: otpResult.devOtp,
       },
       201
     );

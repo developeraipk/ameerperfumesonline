@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { Button } from "@/components/ui/button";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { ProductListTable } from "@/components/admin/product-list-table";
-import { Plus } from "lucide-react";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { Plus, Package } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminProductsPage() {
+  await assertAdminPageAccess();
+
   const products = await prisma.product.findMany({
     include: {
       images: { orderBy: { displayOrder: "asc" } },
@@ -43,26 +46,20 @@ export default async function AdminProductsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
-            Product Catalog
-          </h1>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mt-1">
-            Manage fragrance creations, sizes, pricing, and stock levels
-          </p>
-        </div>
-
-        <Link href="/admin/products/new">
-          <Button variant="gold" size="sm" className="gap-2">
-            <Plus className="w-4 h-4" />
-            New Perfume
-          </Button>
-        </Link>
-      </div>
-
-      {/* Product Table with local filter/search and instant actions */}
+      <AdminPageHeader
+        title="Perfumes Catalog"
+        description={`Manage fragrance formulations, bottle sizes, pricing, and stock. ${products.length} perfumes listed.`}
+        icon={Package}
+        actions={
+          <Link
+            href="/admin/products/new"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:bg-neutral-700 dark:hover:bg-neutral-100 shadow-sm transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Add Perfume
+          </Link>
+        }
+      />
       <ProductListTable initialProducts={formattedProducts} />
     </div>
   );

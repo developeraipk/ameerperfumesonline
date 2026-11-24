@@ -25,7 +25,7 @@ export default function ShippingAndReturnsPage() {
             <h2 className="font-serif text-xl font-light">Nationwide Express Delivery</h2>
           </div>
           <p>
-            Ameer Perfumes dispatches all orders from our flagship boutique and atelier on Kohat Road, Bannu, supported by climate-regulated fulfillment hubs across Pakistan. Every package is sealed in tamper-evident cushioning to protect precious glass flacons.
+            Ameer Perfumes dispatches all orders from our flagship boutique and atelier on Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan, supported by climate-regulated fulfillment hubs across Pakistan. Every package is sealed in tamper-evident cushioning to protect precious glass flacons.
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
@@ -62,7 +62,7 @@ export default function ShippingAndReturnsPage() {
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Transit Damage or Flacon Defects:</strong> If a bottle arrives damaged or with an atomiser fault, report it to our concierge (+92 300 1234567) within 48 hours for an immediate complimentary replacement.
+              <strong>Transit Damage or Flacon Defects:</strong> If a bottle arrives damaged or with an atomiser fault, report it to our concierge (+92 310 0988522) within 48 hours for an immediate complimentary replacement.
             </li>
             <li>
               <strong>Unopened Luxury Packaging:</strong> Fragrances retaining their original unbroken factory shrinkwrap and security seal may be returned within 7 days for store credit or exchange.

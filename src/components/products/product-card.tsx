@@ -7,6 +7,7 @@ import { formatPKR } from "@/lib/format";
 import { Star, Eye, Flame, ShoppingBag, Heart } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
+import { useWishlistStore } from "@/stores/wishlist-store";
 import { toast } from "sonner";
 
 export interface ProductCardProps {
@@ -14,7 +15,6 @@ export interface ProductCardProps {
   name: string;
   slug: string;
   brand: string;
-  fragranceFamily?: string | null;
   shortDescription?: string | null;
   isFeatured?: boolean;
   isBestseller?: boolean;
@@ -33,14 +33,15 @@ export function ProductCard({
   id,
   name,
   slug,
-  fragranceFamily,
   shortDescription,
   isFeatured,
   isBestseller,
   images,
   variants,
 }: ProductCardProps) {
-  const [isWishlisted, setIsWishlisted] = useState(false);
+  const toggleItem = useWishlistStore((state) => state.toggleItem);
+  const isInWishlist = useWishlistStore((state) => state.isInWishlist);
+  const isWishlisted = isInWishlist(id);
   const [isHovered, setIsHovered] = useState(false);
 
   const addItem = useCartStore((state) => state.addItem);
@@ -76,7 +77,7 @@ export function ProductCard({
         sku: lowestVariant.sku || `SKU-${slug}`,
         price: lowestPrice,
         image: primaryImage,
-        maxStock: lowestVariant.stockQuantity || 10,
+        maxStock: 99,
       },
       1
     );
@@ -91,17 +92,30 @@ export function ProductCard({
   const handleToggleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsWishlisted((prev) => {
-      const next = !prev;
-      if (next) {
-        toast.success("Added to Wishlist", {
-          description: `${name} saved to your private wishlist.`,
-        });
-      } else {
-        toast.info("Removed from Wishlist");
-      }
-      return next;
+
+    const wasAdded = toggleItem({
+      productId: id,
+      name,
+      slug,
+      price: lowestPrice,
+      compareAtPrice: compareAt,
+      image: primaryImage,
+      variantId: lowestVariant?.id || `${id}-${lowestVariant?.size || "standard"}`,
+      size: lowestVariant?.size || "Standard",
+      sku: lowestVariant?.sku || `SKU-${slug}`,
+      maxStock: 99,
+      addedAt: Date.now(),
     });
+
+    if (wasAdded) {
+      toast.success("Saved to Favorites", {
+        description: `${name} stored in your cache wishlist.`,
+      });
+    } else {
+      toast.info("Removed from Favorites", {
+        description: `${name} removed from your saved list.`,
+      });
+    }
   };
 
   return (
@@ -169,14 +183,15 @@ export function ProductCard({
           {/* Right Wishlist Heart Button */}
           <button
             onClick={handleToggleWishlist}
-            aria-label="Add to wishlist"
+            aria-label={isWishlisted ? "Remove from favorites" : "Save to favorites"}
+            title={isWishlisted ? "In your saved favorites" : "Save to favorites"}
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/85 dark:bg-black/65 backdrop-blur-md flex items-center justify-center text-foreground hover:text-rose-500 hover:bg-white dark:hover:bg-black transition-all cursor-pointer pointer-events-auto shadow-xs active:scale-90"
           >
             <Heart
-              className={`w-3.5 h-3.5 transition-colors ${
+              className={`w-3.5 h-3.5 transition-all duration-300 ${
                 isWishlisted
-                  ? "fill-rose-500 text-rose-500"
-                  : "text-foreground/75"
+                  ? "fill-rose-500 text-rose-500 scale-110 drop-shadow-xs"
+                  : "text-foreground/75 hover:text-rose-500"
               }`}
             />
           </button>
@@ -204,10 +219,10 @@ export function ProductCard({
       {/* 2. PRODUCT DETAILS & PRICING (Comfortable inner padding) */}
       <div className="p-3.5 sm:p-4 lg:p-3.5 xl:p-4.5 flex flex-col flex-1 justify-between">
         <div>
-          {/* Olfactory Family & Star Rating */}
+          {/* Olfactory / Perfume Type & Star Rating */}
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span className="text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] text-gold-dark dark:text-gold font-semibold truncate">
-              {fragranceFamily || "Extrait de Parfum"}
+              Extrait de Parfum
             </span>
 
             {/* 5-Star Social Proof */}

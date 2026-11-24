@@ -2,7 +2,7 @@
  * Core Domain Enums & Types for Ameer Perfumes
  */
 
-export type UserRole = "CUSTOMER" | "STAFF" | "MANAGER" | "ADMIN";
+export type UserRole = "CUSTOMER" | "STAFF" | "ORDER_ADMIN" | "MANAGER" | "ADMIN" | "SUPER_ADMIN";
 
 export type ProductStatus = "DRAFT" | "ACTIVE" | "ARCHIVED";
 

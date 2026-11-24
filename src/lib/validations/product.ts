@@ -6,7 +6,7 @@ export const variantInputSchema = z.object({
   size: z.string().trim().min(1, "Size is required (e.g. 30ml, 50ml, 100ml)"),
   price: z.number().positive("Price must be greater than 0"),
   compareAtPrice: z.number().positive().nullable().optional(),
-  stockQuantity: z.number().int().min(0, "Stock cannot be negative").default(0),
+  stockQuantity: z.number().int().min(0).default(999).optional(),
   isAvailable: z.boolean().default(true),
 });
 
@@ -33,6 +33,7 @@ export const productSchema = z.object({
   topNotes: z.string().trim().optional().nullable(),
   middleNotes: z.string().trim().optional().nullable(),
   baseNotes: z.string().trim().optional().nullable(),
+  extraNotes: z.string().trim().optional().nullable(),
   gender: z.enum(["UNISEX", "MEN", "WOMEN"]).default("UNISEX"),
   status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).default("DRAFT"),
   isFeatured: z.boolean().default(false),

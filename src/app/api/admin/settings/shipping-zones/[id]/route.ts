@@ -14,11 +14,13 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const body = await req.json();
 
-    const { rate, freeShippingThreshold, estimatedDays, isActive } = body;
+    const { name, regions, rate, freeShippingThreshold, estimatedDays, isActive } = body;
 
     const updated = await AdminService.updateShippingZone({
       zoneId: id,
-      rate: parseFloat(rate),
+      name,
+      regions,
+      rate: rate !== undefined ? parseFloat(rate) : undefined,
       freeShippingThreshold:
         freeShippingThreshold !== undefined
           ? freeShippingThreshold
@@ -39,5 +41,23 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       return apiError(error.message, error.code, error.statusCode);
     }
     return apiError("Failed to update shipping zone", "INTERNAL_SERVER_ERROR", 500);
+  }
+}
+
+export async function DELETE(req: NextRequest, { params }: RouteParams) {
+  try {
+    const admin = await requireAdmin();
+    const { id } = await params;
+
+    await AdminService.deleteShippingZone(id, admin.id);
+
+    return apiSuccess({
+      message: `Shipping zone deleted successfully.`,
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      return apiError(error.message, error.code, error.statusCode);
+    }
+    return apiError("Failed to delete shipping zone", "INTERNAL_SERVER_ERROR", 500);
   }
 }

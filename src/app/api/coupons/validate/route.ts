@@ -4,9 +4,21 @@ import { OrderService } from "@/services/order-service";
 import { couponValidateSchema } from "@/lib/validations/checkout";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
+import { rateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
+    // Rate limit coupon validation to prevent dictionary brute-force attacks
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rl = rateLimit(`coupon:${clientIp}`, 15, 60 * 1000);
+    if (!rl.success) {
+      return apiError(
+        "Too many coupon validation attempts. Please wait a minute before trying again.",
+        "RATE_LIMIT_EXCEEDED",
+        429
+      );
+    }
+
     const session = await auth();
     const body = await req.json();
 

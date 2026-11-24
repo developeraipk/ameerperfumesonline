@@ -2,9 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPKR, formatDate } from "@/lib/format";
 import { toast } from "sonner";
 import {
@@ -65,7 +62,7 @@ export function InventoryManager({
   // Adjustment modal state
   const [selectedVariant, setSelectedVariant] = useState<VariantItem | null>(null);
   const [adjustQuantity, setAdjustQuantity] = useState<number>(0);
-  const [adjustReason, setAdjustReason] = useState<string>("Stock Restock Load");
+  const [adjustReason, setAdjustReason] = useState<string>("Restock Shipment");
   const [submittingAdjustment, setSubmittingAdjustment] = useState(false);
 
   const handleAdjustSubmit = async (e: React.FormEvent) => {
@@ -112,9 +109,8 @@ export function InventoryManager({
 
       setSelectedVariant(null);
       setAdjustQuantity(0);
-      setAdjustReason("Stock Restock Load");
+      setAdjustReason("Restock Shipment");
 
-      // Refresh data
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to adjust stock";
@@ -127,7 +123,7 @@ export function InventoryManager({
   const getStockHealthBadge = (stock: number) => {
     if (stock <= 0) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase bg-red-500/10 text-red-600 border border-red-500/20">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-red-50 text-red-700 border border-red-200 dark:bg-red-950/40 dark:text-red-400 dark:border-red-900">
           <XCircle className="w-3 h-3" />
           Out of Stock
         </span>
@@ -135,16 +131,16 @@ export function InventoryManager({
     }
     if (stock <= 5) {
       return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase bg-amber-500/10 text-amber-600 border border-amber-500/20">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900">
           <AlertTriangle className="w-3 h-3" />
           Low Stock ({stock})
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900">
         <CheckCircle className="w-3 h-3" />
-        Optimal ({stock})
+        In Stock ({stock})
       </span>
     );
   };
@@ -152,201 +148,208 @@ export function InventoryManager({
   const getMovementTypeBadge = (type: string) => {
     switch (type) {
       case "SALE":
-        return "bg-amber-500/10 text-amber-600 border-amber-500/20";
+        return "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900";
       case "RESTOCK":
       case "OPENING":
-        return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900";
       case "CANCELLATION":
       case "RETURN":
-        return "bg-blue-500/10 text-blue-600 border-blue-500/20";
+        return "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900";
       default:
-        return "bg-zinc-500/10 text-zinc-600 border-zinc-500/20";
+        return "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700";
     }
   };
 
   return (
     <div className="space-y-6">
       {/* Tab Switcher */}
-      <div className="flex items-center gap-2 border-b border-border pb-2">
+      <div className="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800/80 p-1 rounded-xl border border-neutral-200 dark:border-neutral-700/60 w-fit">
         <button
+          type="button"
           onClick={() => setActiveTab("STOCK")}
-          className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-semibold rounded-sm transition-colors ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
             activeTab === "STOCK"
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs font-semibold"
+              : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
           }`}
         >
-          <Boxes className="w-4 h-4" />
-          Variant Inventory Levels ({variants.length})
+          <Boxes className="w-3.5 h-3.5" />
+          <span>Stock Levels ({variants.length})</span>
         </button>
 
         <button
+          type="button"
           onClick={() => setActiveTab("LEDGER")}
-          className={`flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-wider font-semibold rounded-sm transition-colors ${
+          className={`flex items-center gap-2 px-3.5 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer ${
             activeTab === "LEDGER"
-              ? "bg-foreground text-background"
-              : "text-muted-foreground hover:text-foreground"
+              ? "bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 shadow-xs font-semibold"
+              : "text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-100"
           }`}
         >
-          <History className="w-4 h-4" />
-          Movement Audit Ledger
+          <History className="w-3.5 h-3.5" />
+          <span>Audit Ledger</span>
         </button>
       </div>
 
-      {/* Stock Adjustment Modal / Card */}
+      {/* Stock Adjustment Card */}
       {selectedVariant && (
-        <Card className="border-gold/50 shadow-md animate-in fade-in duration-200">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wider text-foreground flex items-center justify-between">
-              <span>
-                Manual Stock Adjustment: {selectedVariant.product.name} ({selectedVariant.size})
-              </span>
-              <button
-                onClick={() => setSelectedVariant(null)}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
-                ✕ Cancel
-              </button>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleAdjustSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <span className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">
-                    Current Stock
-                  </span>
-                  <div className="text-xl font-serif font-bold text-foreground">
-                    {selectedVariant.stockQuantity} Units
-                  </div>
-                </div>
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 shadow-xs animate-in fade-in duration-200">
+          <div className="flex items-center justify-between pb-3 border-b border-neutral-200 dark:border-neutral-800 mb-4">
+            <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              Adjust Stock: {selectedVariant.product.name} ({selectedVariant.size})
+            </h2>
+            <button
+              type="button"
+              onClick={() => setSelectedVariant(null)}
+              className="text-xs text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
 
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Adjustment (+ / - Units) *
-                  </label>
-                  <Input
-                    type="number"
-                    value={adjustQuantity}
-                    onChange={(e) => setAdjustQuantity(parseInt(e.target.value, 10) || 0)}
-                    placeholder="e.g. +10 or -2"
-                    className="h-10 text-xs"
-                    required
-                  />
-                  <span className="text-[10px] text-muted-foreground mt-0.5 block">
-                    Use positive numbers to add, negative to write off.
-                  </span>
-                </div>
-
-                <div>
-                  <span className="block text-xs uppercase tracking-wider text-muted-foreground mb-1">
-                    New Balance
-                  </span>
-                  <div
-                    className={`text-xl font-serif font-bold ${
-                      selectedVariant.stockQuantity + adjustQuantity < 0
-                        ? "text-red-600"
-                        : "text-emerald-600"
-                    }`}
-                  >
-                    {selectedVariant.stockQuantity + adjustQuantity} Units
-                  </div>
+          <form onSubmit={handleAdjustSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-800/40 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                <span className="block text-[11px] font-medium text-neutral-500 uppercase tracking-wider mb-1">
+                  Current Stock
+                </span>
+                <div className="text-xl font-bold text-neutral-900 dark:text-neutral-100">
+                  {selectedVariant.stockQuantity} Units
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                  Audit Reason / Justification *
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Adjustment (+ / - Units) *
                 </label>
-                <Input
-                  value={adjustReason}
-                  onChange={(e) => setAdjustReason(e.target.value)}
-                  placeholder="e.g. Restock shipment received from atelier; Damaged flacon discard..."
-                  className="h-10 text-xs"
+                <input
+                  type="number"
+                  value={adjustQuantity}
+                  onChange={(e) => setAdjustQuantity(parseInt(e.target.value, 10) || 0)}
+                  placeholder="e.g. +10 or -2"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                   required
                 />
+                <span className="text-[10px] text-neutral-500 mt-0.5 block">
+                  Positive to add stock, negative to reduce.
+                </span>
               </div>
 
-              <div className="flex justify-end gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setSelectedVariant(null)}
+              <div className="p-3 bg-neutral-50 dark:bg-neutral-800/40 rounded-lg border border-neutral-200 dark:border-neutral-700">
+                <span className="block text-[11px] font-medium text-neutral-500 uppercase tracking-wider mb-1">
+                  New Balance
+                </span>
+                <div
+                  className={`text-xl font-bold ${
+                    selectedVariant.stockQuantity + adjustQuantity < 0
+                      ? "text-red-600 dark:text-red-400"
+                      : "text-emerald-600 dark:text-emerald-400"
+                  }`}
                 >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant="gold"
-                  size="sm"
-                  disabled={submittingAdjustment || adjustQuantity === 0}
-                  className="gap-2"
-                >
-                  {submittingAdjustment ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  ) : (
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                  )}
-                  Apply Adjustment
-                </Button>
+                  {selectedVariant.stockQuantity + adjustQuantity} Units
+                </div>
               </div>
-            </form>
-          </CardContent>
-        </Card>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Audit Reason *
+              </label>
+              <input
+                type="text"
+                value={adjustReason}
+                onChange={(e) => setAdjustReason(e.target.value)}
+                placeholder="e.g. Restock shipment received; Damaged item written off..."
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                required
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setSelectedVariant(null)}
+                className="px-4 py-2 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submittingAdjustment || adjustQuantity === 0}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 hover:bg-black dark:hover:bg-white transition cursor-pointer disabled:opacity-50"
+              >
+                {submittingAdjustment ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Applying...</span>
+                  </>
+                ) : (
+                  <>
+                    <SlidersHorizontal className="w-3.5 h-3.5" />
+                    <span>Apply Adjustment</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Tab 1: Variant Inventory Table */}
       {activeTab === "STOCK" && (
-        <div className="bg-background border border-border rounded-sm overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-warm border-b border-border uppercase tracking-widest text-[10px] text-muted-foreground font-semibold">
+              <thead className="bg-neutral-50/80 dark:bg-neutral-800/40 border-b border-neutral-200 dark:border-neutral-800 uppercase tracking-wider text-[11px] text-neutral-500 font-semibold">
                 <tr>
-                  <th className="py-3 px-4">Fragrance Creation</th>
+                  <th className="py-3 px-4">Perfume</th>
                   <th className="py-3 px-4">SKU</th>
-                  <th className="py-3 px-4">Volume</th>
+                  <th className="py-3 px-4">Size</th>
                   <th className="py-3 px-4">Price (PKR)</th>
-                  <th className="py-3 px-4">Current Stock</th>
-                  <th className="py-3 px-4">Stock Health</th>
-                  <th className="py-3 px-4 text-right">Adjustment</th>
+                  <th className="py-3 px-4">Stock</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {variants.map((v) => (
-                  <tr key={v.id} className="hover:bg-surface-warm/40 transition-colors">
+                  <tr
+                    key={v.id}
+                    className="hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 transition-colors"
+                  >
                     <td className="py-3 px-4">
-                      <span className="font-serif font-medium text-foreground text-sm block">
+                      <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
                         {v.product.name}
                       </span>
-                      <span className="text-[11px] text-muted-foreground block">
+                      <span className="text-[11px] text-neutral-500 block">
                         /{v.product.slug}
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[11px] text-muted-foreground">
+                    <td className="py-3 px-4 font-mono text-[11px] text-neutral-500">
                       {v.sku}
                     </td>
-                    <td className="py-3 px-4 font-medium">{v.size}</td>
-                    <td className="py-3 px-4 font-serif font-medium">
+                    <td className="py-3 px-4 font-medium text-neutral-800 dark:text-neutral-200">
+                      {v.size}
+                    </td>
+                    <td className="py-3 px-4 font-medium text-neutral-900 dark:text-neutral-100">
                       {formatPKR(Number(v.price))}
                     </td>
-                    <td className="py-3 px-4 font-bold text-sm text-foreground">
-                      {v.stockQuantity} Units
+                    <td className="py-3 px-4 font-bold text-neutral-900 dark:text-neutral-100">
+                      {v.stockQuantity}
                     </td>
                     <td className="py-3 px-4">{getStockHealthBadge(v.stockQuantity)}</td>
                     <td className="py-3 px-4 text-right">
-                      <Button
-                        variant="outline"
-                        size="sm"
+                      <button
+                        type="button"
                         onClick={() => {
                           setSelectedVariant(v);
                           setAdjustQuantity(0);
                         }}
-                        className="text-[10px] h-7 px-2.5 uppercase tracking-wider"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition cursor-pointer"
                       >
-                        <SlidersHorizontal className="w-3 h-3 mr-1" />
-                        Adjust
-                      </Button>
+                        <SlidersHorizontal className="w-3 h-3" />
+                        <span>Adjust</span>
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -358,37 +361,40 @@ export function InventoryManager({
 
       {/* Tab 2: Movement Audit Ledger */}
       {activeTab === "LEDGER" && (
-        <div className="bg-background border border-border rounded-sm overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-surface-warm border-b border-border uppercase tracking-widest text-[10px] text-muted-foreground font-semibold">
+              <thead className="bg-neutral-50/80 dark:bg-neutral-800/40 border-b border-neutral-200 dark:border-neutral-800 uppercase tracking-wider text-[11px] text-neutral-500 font-semibold">
                 <tr>
                   <th className="py-3 px-4">Date & Time</th>
-                  <th className="py-3 px-4">Fragrance & Size</th>
-                  <th className="py-3 px-4">Movement Type</th>
-                  <th className="py-3 px-4">Quantity Change</th>
+                  <th className="py-3 px-4">Perfume & Size</th>
+                  <th className="py-3 px-4">Type</th>
+                  <th className="py-3 px-4">Change</th>
                   <th className="py-3 px-4">Balance After</th>
-                  <th className="py-3 px-4">Audit Reason / Order Ref</th>
+                  <th className="py-3 px-4">Reason</th>
                   <th className="py-3 px-4 text-right">Logged By</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {movements.map((m) => (
-                  <tr key={m.id} className="hover:bg-surface-warm/40 transition-colors">
-                    <td className="py-3 px-4 text-muted-foreground font-mono text-[11px]">
+                  <tr
+                    key={m.id}
+                    className="hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 transition-colors"
+                  >
+                    <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
                       {formatDate(m.createdAt)}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-serif font-medium text-foreground block">
+                      <span className="font-semibold text-neutral-900 dark:text-neutral-100 block">
                         {m.variant.product.name}
                       </span>
-                      <span className="text-[11px] text-muted-foreground block">
+                      <span className="text-[11px] text-neutral-500 block">
                         {m.variant.size}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border ${getMovementTypeBadge(
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border ${getMovementTypeBadge(
                           m.type
                         )}`}
                       >
@@ -398,22 +404,22 @@ export function InventoryManager({
                     <td
                       className={`py-3 px-4 font-mono font-bold ${
                         m.quantityChange > 0
-                          ? "text-emerald-600"
+                          ? "text-emerald-600 dark:text-emerald-400"
                           : m.quantityChange < 0
-                          ? "text-red-600"
-                          : "text-muted-foreground"
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-neutral-500"
                       }`}
                     >
                       {m.quantityChange > 0 ? `+${m.quantityChange}` : m.quantityChange}
                     </td>
-                    <td className="py-3 px-4 font-mono font-semibold text-foreground">
+                    <td className="py-3 px-4 font-mono font-medium text-neutral-900 dark:text-neutral-100">
                       {m.quantityAfter} Units
                     </td>
-                    <td className="py-3 px-4 text-muted-foreground max-w-xs truncate">
-                      {m.reason || m.referenceId || "Operational adjustment"}
+                    <td className="py-3 px-4 text-neutral-600 dark:text-neutral-300 max-w-xs truncate">
+                      {m.reason || m.referenceId || "Adjustment"}
                     </td>
-                    <td className="py-3 px-4 text-right text-muted-foreground text-[11px]">
-                      {m.performedBy?.name || m.performedBy?.email || "System Transaction"}
+                    <td className="py-3 px-4 text-right text-neutral-500 text-[11px]">
+                      {m.performedBy?.name || m.performedBy?.email || "System"}
                     </td>
                   </tr>
                 ))}

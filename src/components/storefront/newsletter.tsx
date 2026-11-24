@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { Sparkles, Mail, Check, ArrowRight } from "lucide-react";
+import { Mail, Check, ArrowRight } from "lucide-react";
 
 export function Newsletter() {
   const [email, setEmail] = useState("");
@@ -41,7 +41,7 @@ export function Newsletter() {
         <div className="relative z-10 max-w-3xl mx-auto text-center">
           {/* Eyebrow */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gold/15 border border-gold/40 text-gold text-[10px] sm:text-[11px] uppercase tracking-[0.25em] font-medium mb-3">
-            <Sparkles className="h-3.5 w-3.5 text-gold" />
+            <Mail className="h-3.5 w-3.5 text-gold" />
             <span>The Private Salon</span>
           </div>
 

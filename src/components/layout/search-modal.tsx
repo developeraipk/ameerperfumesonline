@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, X, ArrowRight, Sparkles, Loader2 } from "lucide-react";
+import { Search, X, ArrowRight, Loader2 } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { formatPKR } from "@/lib/format";
 
@@ -13,7 +13,6 @@ interface SearchResult {
   name: string;
   slug: string;
   brand: string;
-  fragranceFamily: string | null;
   image: string;
   price: number;
   sizes: string[];
@@ -217,11 +216,6 @@ export function SearchModal() {
                       <h4 className="font-serif text-sm font-medium text-foreground group-hover:text-gold transition-colors truncate">
                         {product.name}
                       </h4>
-                      {product.fragranceFamily && (
-                        <span className="text-[10px] uppercase tracking-wider text-muted block truncate mt-0.5">
-                          {product.fragranceFamily}
-                        </span>
-                      )}
                       <p className="text-xs font-serif font-normal text-gold mt-1">
                         {formatPKR(product.price)}
                       </p>
@@ -246,7 +240,7 @@ export function SearchModal() {
           {/* No results message */}
           {query.trim().length > 1 && !isLoading && results.length === 0 && (
             <div className="py-10 text-center space-y-3">
-              <Sparkles className="h-6 w-6 text-gold/60 mx-auto" />
+              <Search className="h-6 w-6 text-gold/60 mx-auto" />
               <p className="text-sm font-serif text-foreground">
                 No bespoke creations found for &quot;{query}&quot;
               </p>
@@ -267,7 +261,7 @@ export function SearchModal() {
           {query.trim().length === 0 && (
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-muted font-medium">
-                <Sparkles className="h-3.5 w-3.5 text-gold" />
+                <span className="h-1.5 w-1.5 rounded-full bg-gold shrink-0" />
                 <span>Popular Fragrance Searches</span>
               </div>
 

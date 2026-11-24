@@ -10,7 +10,18 @@ export async function POST(req: NextRequest) {
     await requireManagerOrAdmin();
 
     const body = await req.json().catch(() => ({}));
-    const folder = body.folder || "ameer-perfumes/products";
+    const requestedFolder = typeof body.folder === "string" ? body.folder.trim() : "";
+
+    // Security: Restrict uploads to approved Cloudinary asset folders
+    const ALLOWED_FOLDERS = [
+      "ameer-perfumes/products",
+      "ameer-perfumes/categories",
+      "ameer-perfumes/brand",
+    ];
+
+    const folder = ALLOWED_FOLDERS.includes(requestedFolder)
+      ? requestedFolder
+      : "ameer-perfumes/products";
 
     const signatureData = generateUploadSignature(folder);
 

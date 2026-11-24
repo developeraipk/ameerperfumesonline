@@ -6,10 +6,22 @@ import { checkoutSubmitSchema } from "@/lib/validations/checkout";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 import { hashPassword } from "@/lib/password";
+import { rateLimit } from "@/lib/rate-limit";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
+    // 1. Rate Limiting to prevent denial-of-inventory & automated spam orders
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    const rl = rateLimit(`checkout:${clientIp}`, 10, 15 * 60 * 1000);
+    if (!rl.success) {
+      return apiError(
+        "Too many order attempts in a short timeframe. Please wait a few minutes before trying again.",
+        "RATE_LIMIT_EXCEEDED",
+        429
+      );
+    }
+
     const session = await auth();
     const body = await req.json();
 
@@ -24,22 +36,42 @@ export async function POST(req: NextRequest) {
 
     let customerId = session?.user?.id;
 
-    // Guest checkout fallback: resolve or create patron
+    // Guest checkout fallback: resolve or create customer account safely
     if (!customerId) {
-      const guestEmail = parsed.data.shippingAddress.email.toLowerCase().trim();
-      let existingUser = await prisma.user.findUnique({
-        where: { email: guestEmail },
+      const rawEmail = parsed.data.shippingAddress.email.toLowerCase().trim();
+      const guestEmail = rawEmail.includes("@")
+        ? rawEmail
+        : `${rawEmail.replace(/[^0-9]/g, "")}@customer.ameerperfumes.pk`;
+
+      // Security: Only match existing accounts with role="CUSTOMER". Never attach guest orders to admin/staff accounts.
+      let existingUser = await prisma.user.findFirst({
+        where: {
+          role: "CUSTOMER",
+          OR: [
+            { email: guestEmail },
+            { phone: parsed.data.shippingAddress.phone },
+          ],
+        },
       });
 
       if (!existingUser) {
-        // Create new guest customer account
+        // Ensure email uniqueness if an admin/staff account exists with this email
+        const emailCollision = await prisma.user.findUnique({
+          where: { email: guestEmail },
+          select: { id: true, role: true },
+        });
+
+        const finalEmail = emailCollision
+          ? `guest_${Date.now()}_${crypto.randomBytes(3).toString("hex")}@customer.ameerperfumes.pk`
+          : guestEmail;
+
         const randomPass = crypto.randomBytes(16).toString("hex");
         const hashedPassword = await hashPassword(randomPass);
 
         existingUser = await prisma.user.create({
           data: {
             name: parsed.data.shippingAddress.fullName,
-            email: guestEmail,
+            email: finalEmail,
             phone: parsed.data.shippingAddress.phone,
             password: hashedPassword,
             role: "CUSTOMER",

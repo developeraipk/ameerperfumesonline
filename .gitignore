@@ -23,6 +23,13 @@
 # misc
 .DS_Store
 *.pem
+*.log
+*.sql
+*.dump
+
+# uploads
+/public/uploads/*
+!/public/uploads/**/.gitkeep
 
 # debug
 npm-debug.log*

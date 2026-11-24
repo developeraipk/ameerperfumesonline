@@ -25,7 +25,28 @@ export class UserService {
     });
 
     if (existing) {
-      throw new ConflictError("An account with this email address already exists.");
+      if (existing.emailVerified) {
+        throw new ConflictError("An account with this email address already exists. Please sign in.");
+      }
+      // Unverified account: update credentials and allow re-verifying with new OTP
+      const hashedPassword = await hashPassword(input.password);
+      return prisma.user.update({
+        where: { id: existing.id },
+        data: {
+          name: input.name,
+          password: hashedPassword,
+          phone: input.phone || null,
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          phone: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
     }
 
     const hashedPassword = await hashPassword(input.password);
@@ -127,6 +148,69 @@ export class UserService {
         password: hashedPassword,
         phone: data.phone || null,
         role: "ADMIN",
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        phone: true,
+        isActive: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  /**
+   * Creates or promotes a user to SUPER_ADMIN role with full system privileges.
+   */
+  static async createOrPromoteSuperAdmin(data: {
+    name: string;
+    email: string;
+    password?: string;
+    phone?: string;
+  }): Promise<SafeUser> {
+    const existing = await prisma.user.findUnique({
+      where: { email: data.email.toLowerCase() },
+    });
+
+    if (existing) {
+      const updateData: Record<string, unknown> = {
+        role: "SUPER_ADMIN",
+        isActive: true,
+      };
+      if (data.name) updateData.name = data.name;
+      if (data.phone) updateData.phone = data.phone;
+      if (data.password) updateData.password = await hashPassword(data.password);
+
+      return prisma.user.update({
+        where: { id: existing.id },
+        data: updateData,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          phone: true,
+          isActive: true,
+          createdAt: true,
+        },
+      });
+    }
+
+    if (!data.password) {
+      throw new Error("Password is required to create a new Super Admin.");
+    }
+
+    const hashedPassword = await hashPassword(data.password);
+    return prisma.user.create({
+      data: {
+        name: data.name,
+        email: data.email.toLowerCase(),
+        password: hashedPassword,
+        phone: data.phone || null,
+        role: "SUPER_ADMIN",
         isActive: true,
       },
       select: {

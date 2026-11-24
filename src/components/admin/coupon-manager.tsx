@@ -2,12 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatPKR, formatDate } from "@/lib/format";
 import { toast } from "sonner";
-import { Tag, Plus, Loader2, Sparkles } from "lucide-react";
+import { Tag, Plus, Loader2 } from "lucide-react";
 import { CouponType } from "@prisma/client";
 
 interface CouponItem {
@@ -62,7 +59,8 @@ export function CouponManager({ initialCoupons }: CouponManagerProps) {
     try {
       setCreating(true);
       const startsAt = new Date();
-      const expiresAt = new Date(Date.now() + expiryDays * 24 * 60 * 60 * 1000);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + expiryDays);
 
       const res = await fetch("/api/admin/coupons", {
         method: "POST",
@@ -71,11 +69,11 @@ export function CouponManager({ initialCoupons }: CouponManagerProps) {
           code: code.trim().toUpperCase(),
           description: description.trim() || null,
           discountType,
-          discountValue: Number(discountValue),
-          minOrderAmount: Number(minOrderAmount) || 0,
-          maxDiscountAmount: maxDiscountAmount ? Number(maxDiscountAmount) : null,
+          discountValue,
+          minOrderAmount,
+          maxDiscountAmount: maxDiscountAmount ? parseFloat(maxDiscountAmount) : null,
           usageLimit: usageLimit ? parseInt(usageLimit, 10) : null,
-          perUserLimit: Number(perUserLimit) || 1,
+          perUserLimit,
           startsAt: startsAt.toISOString(),
           expiresAt: expiresAt.toISOString(),
           isActive: true,
@@ -87,10 +85,10 @@ export function CouponManager({ initialCoupons }: CouponManagerProps) {
         throw new Error(data.error?.message || "Failed to create coupon");
       }
 
-      toast.success(`Coupon "${data.data.coupon.code}" created successfully.`);
-      setCoupons((prev) => [data.data.coupon, ...prev]);
+      toast.success(`Coupon "${data.data.code}" created.`);
+      setCoupons((prev) => [data.data, ...prev]);
 
-      // Reset form
+      // Reset
       setCode("");
       setDescription("");
       setDiscountValue(10);
@@ -136,234 +134,257 @@ export function CouponManager({ initialCoupons }: CouponManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
         <div>
-          <h2 className="font-serif text-xl font-medium text-foreground">
-            Promotional Coupons & Privilege Codes
-          </h2>
-          <p className="text-xs uppercase tracking-wider text-muted-foreground mt-0.5">
-            Configure luxury promotions, seasonal discounts, and customer usage limits
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
+            Coupons & Discounts
+          </h1>
+          <p className="text-xs text-neutral-500 mt-1">
+            Create promotional discount codes and manage coupon usage limits ({coupons.length} coupons).
           </p>
         </div>
 
-        <Button
-          variant="gold"
-          size="sm"
+        <button
+          type="button"
           onClick={() => setShowCreate((prev) => !prev)}
-          className="gap-2"
+          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 hover:bg-black dark:hover:bg-white transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <Plus className="w-4 h-4" />
-          {showCreate ? "Close" : "New Coupon"}
-        </Button>
+          <span>{showCreate ? "Close" : "Add Coupon"}</span>
+        </button>
       </div>
 
       {/* Creation Card */}
       {showCreate && (
-        <Card className="border-gold/40 shadow-sm animate-in fade-in duration-200">
-          <CardHeader>
-            <CardTitle className="text-sm font-semibold uppercase tracking-wider text-foreground">
-              Create Bespoke Promotion Code
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateCoupon} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Coupon Code *
-                  </label>
-                  <Input
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. LUXURY2026"
-                    className="uppercase font-mono"
-                    required
-                  />
-                </div>
+        <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-6 shadow-xs animate-in fade-in duration-200">
+          <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100 mb-4">
+            Create New Coupon
+          </h2>
 
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Discount Type *
-                  </label>
-                  <select
-                    value={discountType}
-                    onChange={(e) => setDiscountType(e.target.value as CouponType)}
-                    className="w-full h-11 border border-border bg-background px-3 text-xs uppercase tracking-wider focus:outline-none focus:border-gold"
-                  >
-                    <option value="PERCENTAGE">Percentage (%)</option>
-                    <option value="FIXED">Fixed Amount (PKR)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Discount Value *
-                  </label>
-                  <Input
-                    type="number"
-                    value={discountValue}
-                    onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
-                    placeholder={discountType === "PERCENTAGE" ? "10" : "2000"}
-                    required
-                  />
-                </div>
-              </div>
-
+          <form onSubmit={handleCreateCoupon} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                  Promotion Description
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Coupon Code *
                 </label>
-                <Input
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="e.g. Royal Eid Privileges — 10% off bespoke flacons"
+                <input
+                  type="text"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. AMEER10"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 uppercase font-mono placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  required
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Min Bag Total (PKR)
-                  </label>
-                  <Input
-                    type="number"
-                    value={minOrderAmount}
-                    onChange={(e) => setMinOrderAmount(parseFloat(e.target.value) || 0)}
-                    placeholder="5000"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Max Discount (PKR)
-                  </label>
-                  <Input
-                    type="number"
-                    value={maxDiscountAmount}
-                    onChange={(e) => setMaxDiscountAmount(e.target.value)}
-                    placeholder="Optional cap"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Total Usage Limit
-                  </label>
-                  <Input
-                    type="number"
-                    value={usageLimit}
-                    onChange={(e) => setUsageLimit(e.target.value)}
-                    placeholder="e.g. 100"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs uppercase tracking-wider text-muted-foreground mb-1 font-medium">
-                    Validity Period
-                  </label>
-                  <select
-                    value={expiryDays}
-                    onChange={(e) => setExpiryDays(parseInt(e.target.value, 10))}
-                    className="w-full h-11 border border-border bg-background px-3 text-xs uppercase tracking-wider focus:outline-none focus:border-gold"
-                  >
-                    <option value={7}>7 Days</option>
-                    <option value={15}>15 Days</option>
-                    <option value={30}>30 Days</option>
-                    <option value={90}>90 Days</option>
-                    <option value={365}>1 Year</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowCreate(false)}
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Discount Type *
+                </label>
+                <select
+                  value={discountType}
+                  onChange={(e) => setDiscountType(e.target.value as CouponType)}
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                 >
-                  Cancel
-                </Button>
-                <Button type="submit" variant="gold" size="sm" disabled={creating} className="gap-2">
-                  {creating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  Create Promotion
-                </Button>
+                  <option value="PERCENTAGE">Percentage (%)</option>
+                  <option value="FIXED">Fixed Amount (PKR)</option>
+                </select>
               </div>
-            </form>
-          </CardContent>
-        </Card>
+
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Discount Value *
+                </label>
+                <input
+                  type="number"
+                  value={discountValue}
+                  onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
+                  placeholder={discountType === "PERCENTAGE" ? "10" : "1000"}
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  required
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Description
+              </label>
+              <input
+                type="text"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="e.g. 10% off launch celebration on all fragrances"
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Min Order (PKR)
+                </label>
+                <input
+                  type="number"
+                  value={minOrderAmount}
+                  onChange={(e) => setMinOrderAmount(parseFloat(e.target.value) || 0)}
+                  placeholder="5000"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Max Discount (PKR)
+                </label>
+                <input
+                  type="number"
+                  value={maxDiscountAmount}
+                  onChange={(e) => setMaxDiscountAmount(e.target.value)}
+                  placeholder="Optional cap"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Total Usage Limit
+                </label>
+                <input
+                  type="number"
+                  value={usageLimit}
+                  onChange={(e) => setUsageLimit(e.target.value)}
+                  placeholder="e.g. 100"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Validity Period
+                </label>
+                <select
+                  value={expiryDays}
+                  onChange={(e) => setExpiryDays(parseInt(e.target.value, 10))}
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                >
+                  <option value={7}>7 Days</option>
+                  <option value={15}>15 Days</option>
+                  <option value={30}>30 Days</option>
+                  <option value={90}>90 Days</option>
+                  <option value={365}>1 Year</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowCreate(false)}
+                className="px-4 py-2 rounded-lg text-xs font-medium border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creating}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 hover:bg-black dark:hover:bg-white transition cursor-pointer disabled:opacity-50"
+              >
+                {creating ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Saving...</span>
+                  </>
+                ) : (
+                  <span>Create Coupon</span>
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
 
       {/* Coupons Table */}
-      <div className="bg-background border border-border rounded-sm overflow-hidden shadow-xs">
-        <table className="w-full text-left text-xs">
-          <thead className="bg-surface-warm border-b border-border uppercase tracking-widest text-[10px] text-muted-foreground font-semibold">
-            <tr>
-              <th className="py-3 px-4">Coupon Code</th>
-              <th className="py-3 px-4">Benefit</th>
-              <th className="py-3 px-4">Min Bag Value</th>
-              <th className="py-3 px-4">Redemptions</th>
-              <th className="py-3 px-4">Expires</th>
-              <th className="py-3 px-4 text-right">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {coupons.map((c) => (
-              <tr key={c.id} className="hover:bg-surface-warm/40 transition-colors">
-                <td className="py-3 px-4">
-                  <div className="flex items-center gap-2">
-                    <Tag className="w-4 h-4 text-gold-dark" />
-                    <div>
-                      <span className="font-mono font-bold text-foreground text-sm block">
-                        {c.code}
-                      </span>
-                      {c.description && (
-                        <span className="text-[11px] text-muted-foreground block line-clamp-1">
-                          {c.description}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </td>
-
-                <td className="py-3 px-4 font-semibold text-foreground">
-                  {c.discountType === "PERCENTAGE"
-                    ? `${c.discountValue}% Off`
-                    : formatPKR(Number(c.discountValue))}
-                </td>
-
-                <td className="py-3 px-4 font-serif">
-                  {Number(c.minOrderAmount) > 0 ? formatPKR(Number(c.minOrderAmount)) : "None"}
-                </td>
-
-                <td className="py-3 px-4">
-                  <span className="font-semibold text-foreground">{c.usageCount}</span>
-                  {c.usageLimit && (
-                    <span className="text-muted-foreground"> / {c.usageLimit}</span>
-                  )}
-                </td>
-
-                <td className="py-3 px-4 text-muted-foreground font-mono text-[11px]">
-                  {formatDate(c.expiresAt)}
-                </td>
-
-                <td className="py-3 px-4 text-right">
-                  <button
-                    disabled={togglingId === c.id}
-                    onClick={() => handleToggleActive(c.id, c.isActive)}
-                    className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border transition-colors ${
-                      c.isActive
-                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 hover:bg-red-500/10 hover:text-red-600"
-                        : "bg-zinc-500/10 text-zinc-600 border-zinc-500/20 hover:bg-emerald-500/10 hover:text-emerald-600"
-                    }`}
-                  >
-                    {c.isActive ? "Active" : "Inactive"}
-                  </button>
-                </td>
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl overflow-hidden shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-neutral-50/80 dark:bg-neutral-800/40 border-b border-neutral-200 dark:border-neutral-800 uppercase tracking-wider text-[11px] text-neutral-500 font-semibold">
+              <tr>
+                <th className="py-3 px-4">Coupon Code</th>
+                <th className="py-3 px-4">Discount</th>
+                <th className="py-3 px-4">Min Order</th>
+                <th className="py-3 px-4">Usage</th>
+                <th className="py-3 px-4">Expires</th>
+                <th className="py-3 px-4 text-right">Status</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+              {coupons.map((c) => (
+                <tr
+                  key={c.id}
+                  className="hover:bg-neutral-50/60 dark:hover:bg-neutral-800/30 transition-colors"
+                >
+                  <td className="py-3 px-4">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-lg bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 text-neutral-500">
+                        <Tag className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <span className="font-mono font-bold text-neutral-900 dark:text-neutral-100 block">
+                          {c.code}
+                        </span>
+                        {c.description && (
+                          <span className="text-[11px] text-neutral-500 block line-clamp-1">
+                            {c.description}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+
+                  <td className="py-3 px-4 font-semibold text-neutral-900 dark:text-neutral-100">
+                    {c.discountType === "PERCENTAGE"
+                      ? `${c.discountValue}% Off`
+                      : formatPKR(Number(c.discountValue))}
+                  </td>
+
+                  <td className="py-3 px-4 text-neutral-700 dark:text-neutral-300">
+                    {Number(c.minOrderAmount) > 0 ? formatPKR(Number(c.minOrderAmount)) : "None"}
+                  </td>
+
+                  <td className="py-3 px-4">
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                      {c.usageCount}
+                    </span>
+                    {c.usageLimit && (
+                      <span className="text-neutral-400"> / {c.usageLimit}</span>
+                    )}
+                  </td>
+
+                  <td className="py-3 px-4 text-neutral-500 font-mono text-[11px]">
+                    {formatDate(c.expiresAt)}
+                  </td>
+
+                  <td className="py-3 px-4 text-right">
+                    <button
+                      type="button"
+                      disabled={togglingId === c.id}
+                      onClick={() => handleToggleActive(c.id, c.isActive)}
+                      className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide border transition-colors cursor-pointer ${
+                        c.isActive
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-red-50 hover:text-red-700 hover:border-red-200 dark:bg-emerald-950/40 dark:text-emerald-400"
+                          : "bg-neutral-100 text-neutral-600 border-neutral-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 dark:bg-neutral-800 dark:text-neutral-400"
+                      }`}
+                    >
+                      {c.isActive ? "Active" : "Inactive"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

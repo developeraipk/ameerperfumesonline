@@ -5,7 +5,8 @@ import { ProductStatus } from "@prisma/client";
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const query = searchParams.get("q")?.trim() || "";
+    const rawQuery = searchParams.get("q") || "";
+    const query = rawQuery.replace(/[\x00-\x1F\x7F]/g, "").trim().slice(0, 60);
 
     if (!query || query.length < 1) {
       return NextResponse.json({ success: true, data: [] });
@@ -17,19 +18,21 @@ export async function GET(req: NextRequest) {
         OR: [
           { name: { contains: query } },
           { brand: { contains: query } },
-          { fragranceFamily: { contains: query } },
           { shortDescription: { contains: query } },
-          { topNotes: { contains: query } },
-          { middleNotes: { contains: query } },
-          { baseNotes: { contains: query } },
         ],
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        brand: true,
         images: {
+          select: { url: true },
           orderBy: { displayOrder: "asc" },
           take: 1,
         },
         variants: {
+          select: { price: true, size: true },
           where: { isAvailable: true },
           orderBy: { price: "asc" },
           take: 3,
@@ -45,7 +48,6 @@ export async function GET(req: NextRequest) {
         name: p.name,
         slug: p.slug,
         brand: p.brand,
-        fragranceFamily: p.fragranceFamily,
         image: p.images[0]?.url || "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=600&q=80",
         price: lowestVariant ? Number(lowestVariant.price) : 0,
         sizes: p.variants.map((v) => v.size),

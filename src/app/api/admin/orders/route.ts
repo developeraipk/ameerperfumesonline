@@ -7,7 +7,7 @@ import { OrderStatus, PaymentStatus, PaymentMethod } from "@prisma/client";
 
 export async function GET(req: NextRequest) {
   try {
-    await requireStaff();
+    const staff = await requireStaff();
 
     const { searchParams } = new URL(req.url);
     const status = (searchParams.get("status") as OrderStatus) || undefined;
@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
       search,
       page,
       limit,
+      userRole: staff.role,
     });
 
     return apiSuccess(result);

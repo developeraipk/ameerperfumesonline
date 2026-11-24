@@ -1,23 +1,29 @@
 import { AdminService } from "@/services/admin-service";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { CustomerListTable } from "@/components/admin/customer-list-table";
+import { AdminPageHeader } from "@/components/admin/admin-page-header";
+import { Users } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminCustomersPage() {
+  await assertAdminPageAccess();
+
   const result = await AdminService.getAdminCustomers({ limit: 100 });
+
+  const formattedCustomers = result.customers.map((c) => ({
+    ...c,
+    createdAt: c.createdAt instanceof Date ? c.createdAt.toISOString() : String(c.createdAt),
+  }));
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-serif text-2xl font-medium tracking-tight text-foreground">
-          Customer Registry & Lifetime Value
-        </h1>
-        <p className="text-xs text-muted-foreground uppercase tracking-wider mt-0.5">
-          Patron profiles, commission frequency, lifetime expenditures, and saved destinations
-        </p>
-      </div>
-
-      <CustomerListTable initialCustomers={result.customers} />
+      <AdminPageHeader
+        title="Customers"
+        description="View registered customer accounts, order history, and lifetime spend."
+        icon={Users}
+      />
+      <CustomerListTable initialCustomers={formattedCustomers} />
     </div>
   );
 }

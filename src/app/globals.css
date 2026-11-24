@@ -1,6 +1,14 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
+  /* Fonts */
+  --font-cinzel: "Cinzel", Georgia, serif;
+  --font-modern: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-cormorant: "Cormorant Garamond", Georgia, serif;
+  --font-montserrat: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
   /* Luxury Palette - Light (Primary Ivory) */
   --background: #fafaf5;
   --foreground: #141414;
@@ -18,6 +26,7 @@
   --charcoal-light: #2d2d2d;
   --muted: #737373;
   --muted-light: #a3a3a3;
+  --muted-foreground: #737373;
   --border: #e6e0d4;
 
   /* Feedback */
@@ -47,6 +56,7 @@
   --color-charcoal-light: var(--charcoal-light);
   --color-muted: var(--muted);
   --color-muted-light: var(--muted-light);
+  --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
 
   --color-success: var(--success);
@@ -64,12 +74,13 @@
 
   --gold: #d4b378;
   --gold-light: #f0dfb8;
-  --gold-dark: #aa894e;
+  --gold-dark: #d4b378;
 
   --charcoal: #050505;
   --charcoal-light: #1f1f1f;
-  --muted: #9c9a92;
-  --muted-light: #6e6d66;
+  --muted: #a3a199;
+  --muted-light: #d1cfc7;
+  --muted-foreground: #a3a199;
   --border: #282724;
 
   --success: #3e8a41;
@@ -87,12 +98,13 @@
 
     --gold: #d4b378;
     --gold-light: #f0dfb8;
-    --gold-dark: #aa894e;
+    --gold-dark: #d4b378;
 
     --charcoal: #050505;
     --charcoal-light: #1f1f1f;
-    --muted: #9c9a92;
-    --muted-light: #6e6d66;
+    --muted: #a3a199;
+    --muted-light: #d1cfc7;
+    --muted-foreground: #a3a199;
     --border: #282724;
   }
 }

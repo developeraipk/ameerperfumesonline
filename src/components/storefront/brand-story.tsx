@@ -122,7 +122,7 @@ export function BrandStory() {
         {/* Action Buttons */}
         <div className="flex items-center gap-3 shrink-0 flex-wrap justify-center">
           <a
-            href="https://wa.me/923001234567"
+            href="https://wa.me/923100988522"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full border border-border/80 hover:border-gold bg-surface text-xs uppercase tracking-[0.16em] font-semibold text-foreground hover:text-gold transition-all duration-300 shadow-none"
