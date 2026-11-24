@@ -288,10 +288,19 @@ export function VariantSelector({
             type="button"
             onClick={handleAddToCart}
             disabled={!inStock}
-            className="flex-1 h-12 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal font-bold text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1 h-12 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal font-bold text-xs uppercase tracking-[0.12em] sm:tracking-[0.14em] flex items-center justify-center gap-2 px-3 shadow-md active:scale-[0.98] transition-all duration-300 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <ShoppingBag className="h-4 w-4 stroke-[2]" />
-            <span>{inStock ? `Add to Bag · ${formatPKR(currentPrice * quantity)}` : "Sold Out"}</span>
+            <ShoppingBag className="h-4 w-4 stroke-[2] shrink-0" />
+            <span className="truncate">
+              {inStock ? (
+                <>
+                  <span>Add to Bag</span>
+                  <span className="hidden min-[390px]:inline"> &middot; {formatPKR(currentPrice * quantity)}</span>
+                </>
+              ) : (
+                "Sold Out"
+              )}
+            </span>
           </button>
 
           {/* Wishlist Heart Button */}

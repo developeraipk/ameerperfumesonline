@@ -104,7 +104,7 @@ export async function Footer() {
             </p>
 
             {/* Social Media Links with Original Brand Colors & Luminous Zoom Hover */}
-            <div className="flex items-center gap-3 sm:gap-3.5 pt-1">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-3.5 pt-1">
               {/* WhatsApp — Original Green + Glow */}
               {cleanPhone && (
                 <BrandSocialButton
@@ -188,14 +188,14 @@ export async function Footer() {
             <div className="space-y-2.5 text-xs text-zinc-400">
               <div className="flex items-start gap-2.5">
                 <MapPin className="h-4 w-4 text-gold shrink-0 mt-0.5" />
-                <span className="leading-relaxed text-zinc-300">
+                <span className="leading-relaxed text-zinc-300 break-words">
                   {address}
                 </span>
               </div>
 
               <div className="flex items-center gap-2.5">
                 <Clock className="h-4 w-4 text-gold shrink-0" />
-                <span>{hours}</span>
+                <span className="break-words">{hours}</span>
               </div>
 
               <div className="flex items-center gap-2.5">
@@ -208,7 +208,7 @@ export async function Footer() {
               {email && (
                 <div className="flex items-center gap-2.5">
                   <Mail className="h-4 w-4 text-gold shrink-0" />
-                  <a href={`mailto:${email}`} className="text-zinc-300 hover:text-gold transition-colors">
+                  <a href={`mailto:${email}`} className="text-zinc-300 hover:text-gold transition-colors break-all">
                     {email}
                   </a>
                 </div>
@@ -237,7 +237,7 @@ export async function Footer() {
           </p>
 
           {/* Clean Global Tech Software House Credit with Official Phone */}
-          <div className="flex items-center gap-2 text-zinc-400">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-1.5 sm:gap-2 text-zinc-400 text-center">
             <span>Developed by</span>
             <a
               href="https://globaltechpk.org/"
@@ -257,7 +257,7 @@ export async function Footer() {
             </a>
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-2 text-[11px] text-zinc-500 text-center">
             <span>Cash on Delivery</span>
             <span>&bull;</span>
             <span>Bank Transfer</span>

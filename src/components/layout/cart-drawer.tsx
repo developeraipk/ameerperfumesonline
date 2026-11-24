@@ -67,10 +67,10 @@ export function CartDrawer() {
         onClick={closeCart}
       />
 
-      <div className="fixed inset-y-0 right-0 flex max-w-full pl-6 sm:pl-10">
+      <div className="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
         <div className="w-screen max-w-[420px] bg-white dark:bg-neutral-900 border-l border-neutral-200 dark:border-neutral-800 flex flex-col shadow-2xl text-neutral-900 dark:text-neutral-100 animate-in slide-in-from-right duration-300">
           {/* Header */}
-          <div className="px-6 pt-6 pb-2">
+          <div className="px-4 sm:px-6 pt-5 sm:pt-6 pb-2">
             <div className="flex items-center justify-between">
               <h2 className="text-xl sm:text-2xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
                 Your cart
@@ -109,7 +109,7 @@ export function CartDrawer() {
           </div>
 
           {/* Cart Items List */}
-          <div className="flex-1 overflow-y-auto px-6 divide-y divide-neutral-200/70 dark:divide-neutral-800">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 divide-y divide-neutral-200/70 dark:divide-neutral-800">
             {items.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center py-16">
                 <div className="h-16 w-16 rounded-full bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-400 mb-4">
@@ -203,7 +203,7 @@ export function CartDrawer() {
 
           {/* Footer Subtotal & Checkout */}
           {items.length > 0 && (
-            <div className="border-t border-neutral-200 dark:border-neutral-800 p-6 bg-white dark:bg-neutral-900 space-y-3.5">
+            <div className="border-t border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-white dark:bg-neutral-900 space-y-3.5">
               <div className="flex items-center justify-between">
                 <span className="text-base font-normal text-neutral-900 dark:text-neutral-100">
                   Estimated total

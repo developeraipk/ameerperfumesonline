@@ -49,16 +49,16 @@ export function Header() {
   const isShopActive = pathname.startsWith("/shop");
 
   return (
-    <header className="sticky top-2 sm:top-3.5 z-40 w-full px-3 sm:px-6 lg:px-8 transition-all duration-300">
+    <header className="sticky top-2 sm:top-3.5 z-40 w-full px-2.5 sm:px-6 lg:px-8 transition-all duration-300">
       <div
-        className={`max-w-7xl mx-auto rounded-2xl sm:rounded-full px-4 sm:px-8 h-18 sm:h-20 flex items-center justify-between transition-all duration-300 border ${
+        className={`max-w-7xl mx-auto rounded-2xl sm:rounded-full px-3 sm:px-8 h-16 sm:h-20 flex items-center justify-between transition-all duration-300 border ${
           isScrolled
             ? "bg-background/95 backdrop-blur-2xl border-border/90"
             : "bg-background/80 backdrop-blur-xl border-border/70"
         }`}
       >
         {/* 1. LEFT: Brand Icon & Logo Name */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             onClick={toggleMobileMenu}
             className="lg:hidden p-2 -ml-1 text-foreground hover:text-gold transition-colors rounded-full cursor-pointer"
@@ -74,7 +74,7 @@ export function Header() {
               width={180}
               height={105}
               priority
-              className="h-10 sm:h-12 md:h-13 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              className="h-9 sm:h-12 md:h-13 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
             />
           </Link>
         </div>
@@ -165,10 +165,10 @@ export function Header() {
             )}
           </button>
 
-          {/* Customer Account */}
+          {/* Customer Account (Shown on sm+, available on mobile via hamburger menu) */}
           <Link
             href="/account"
-            className="p-2 sm:p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden"
+            className="hidden sm:flex p-2 sm:p-2.5 text-foreground/80 hover:text-gold hover:bg-surface-warm/60 rounded-full transition-all focus:outline-hidden"
             aria-label="Account"
             title="My Profile & Orders"
           >
@@ -181,7 +181,7 @@ export function Header() {
           {/* Luxury Cart Trigger Pill */}
           <button
             onClick={openCart}
-            className="group flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:pl-3.5 sm:pr-4 py-1.5 sm:py-2 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal transition-all duration-300 shadow-xs focus:outline-hidden cursor-pointer active:scale-95"
+            className="group flex items-center gap-1.5 sm:gap-2.5 px-2.5 sm:pl-3.5 sm:pr-4 py-1.5 sm:py-2 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal transition-all duration-300 shadow-xs focus:outline-hidden cursor-pointer active:scale-95 shrink-0"
             aria-label={`Shopping bag with ${totalItems} items`}
           >
             <div className="relative">

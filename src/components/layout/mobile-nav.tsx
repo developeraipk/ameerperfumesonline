@@ -32,7 +32,7 @@ export function MobileNav() {
         onClick={closeMobileMenu}
       />
 
-      <div className="fixed inset-y-0 left-0 w-3/4 max-w-xs bg-surface border-r border-border p-6 flex flex-col justify-between shadow-2xl overflow-y-auto animate-in slide-in-from-left duration-300">
+      <div className="fixed inset-y-0 left-0 w-[82vw] max-w-xs bg-surface border-r border-border p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] flex flex-col justify-between shadow-2xl overflow-y-auto animate-in slide-in-from-left duration-300">
         <div>
           {/* Top Brand & Theme Toggle Bar */}
           <div className="flex items-center justify-between pb-5 border-b border-border/60">
@@ -106,7 +106,7 @@ export function MobileNav() {
           </button>
 
           <Link
-            href="/login"
+            href="/account"
             onClick={closeMobileMenu}
             className="flex items-center gap-3 text-xs uppercase tracking-widest text-foreground hover:text-gold transition-colors py-2 px-1"
           >

@@ -13,6 +13,7 @@ export async function PromoPopup() {
   let link = "/shop";
   let footnote = "Complimentary nationwide express delivery on orders over Rs. 2,500";
   let delay = 2;
+  let image: string | null = null;
 
   try {
     const settings = await prisma.storeSetting.findMany({
@@ -29,6 +30,7 @@ export async function PromoPopup() {
             "promo_popup_link",
             "promo_popup_footnote",
             "promo_popup_delay",
+            "promo_popup_image",
           ],
         },
       },
@@ -47,6 +49,8 @@ export async function PromoPopup() {
     link = getVal("promo_popup_link", link);
     footnote = getVal("promo_popup_footnote", footnote);
     delay = Math.max(1, Number(getVal("promo_popup_delay", "2")) || 2);
+    const rawImage = getVal("promo_popup_image", "");
+    image = rawImage.trim() ? rawImage.trim() : null;
   } catch (error) {
     console.error("Failed to load promo popup settings:", error);
   }
@@ -66,6 +70,7 @@ export async function PromoPopup() {
       link={link}
       footnote={footnote}
       delay={delay}
+      image={image}
     />
   );
 }

@@ -187,10 +187,10 @@ export function ProductCard({
             onClick={handleToggleWishlist}
             aria-label={isWishlisted ? "Remove from favorites" : "Save to favorites"}
             title={isWishlisted ? "In your saved favorites" : "Save to favorites"}
-            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/85 dark:bg-black/65 backdrop-blur-md flex items-center justify-center text-foreground hover:text-rose-500 hover:bg-white dark:hover:bg-black transition-all cursor-pointer pointer-events-auto shadow-xs active:scale-90"
+            className="w-8 h-8 sm:w-8.5 sm:h-8.5 rounded-full bg-white/90 dark:bg-black/75 backdrop-blur-md flex items-center justify-center text-foreground hover:text-rose-500 hover:bg-white dark:hover:bg-black transition-all cursor-pointer pointer-events-auto shadow-xs active:scale-90"
           >
             <Heart
-              className={`w-3.5 h-3.5 transition-all duration-300 ${
+              className={`w-4 h-4 transition-all duration-300 ${
                 isWishlisted
                   ? "fill-rose-500 text-rose-500 scale-110 drop-shadow-xs"
                   : "text-foreground/75 hover:text-rose-500"
@@ -272,7 +272,7 @@ export function ProductCard({
         {/* MOBILE INSTANT ADD TO BAG BUTTON (Visible on touchscreens < sm) */}
         <button
           onClick={handleQuickAdd}
-          className="mt-3 sm:hidden w-full py-2.5 px-3 rounded-xl bg-charcoal dark:bg-gold text-white dark:text-charcoal font-bold text-[11px] uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
+          className="mt-3 sm:hidden w-full min-h-[42px] py-2.5 px-3 rounded-xl bg-charcoal dark:bg-gold text-white dark:text-charcoal font-bold text-[11px] uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-xs cursor-pointer"
         >
           <ShoppingBag className="w-3.5 h-3.5" />
           <span>Add to Bag</span>

@@ -23,6 +23,7 @@ export default async function AdminPromosPage() {
           "promo_popup_link",
           "promo_popup_footnote",
           "promo_popup_delay",
+          "promo_popup_image",
         ],
       },
     },
@@ -47,6 +48,7 @@ export default async function AdminPromosPage() {
     "Complimentary nationwide express delivery on orders over Rs. 2,500"
   );
   const initialDelay = Math.max(1, Number(getVal("promo_popup_delay", "2")) || 2);
+  const initialImage = getVal("promo_popup_image", "");
 
   return (
     <div className="space-y-6">
@@ -68,6 +70,7 @@ export default async function AdminPromosPage() {
         initialLink={initialLink}
         initialFootnote={initialFootnote}
         initialDelay={initialDelay}
+        initialImage={initialImage}
       />
     </div>
   );

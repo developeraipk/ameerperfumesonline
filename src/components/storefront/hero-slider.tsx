@@ -88,6 +88,7 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % slides.length);
@@ -96,6 +97,21 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
   const prevSlide = useCallback(() => {
     setCurrent((prev) => (prev - 1 + slides.length) % slides.length);
   }, [slides.length]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartX.current === null) return;
+    const deltaX = e.changedTouches[0].clientX - touchStartX.current;
+    if (deltaX > 45) {
+      prevSlide();
+    } else if (deltaX < -45) {
+      nextSlide();
+    }
+    touchStartX.current = null;
+  };
 
   const selectSlide = (index: number) => {
     setCurrent(index);
@@ -133,6 +149,8 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
       className="relative w-full h-[calc(100dvh-5.5rem)] sm:h-[calc(100dvh-6.5rem)] min-h-[520px] sm:min-h-[580px] max-h-[900px] overflow-hidden bg-black text-white select-none shadow-none font-sans"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
       aria-label="Artisanal Fragrance Showcase"
     >
       {/* 1. CINEMATIC FULLSCREEN BACKGROUND IMAGES (Ultra-Smooth Cross-Fade) */}
@@ -193,10 +211,10 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
 
             {/* Cinematic Two-Line Name */}
             <div className="space-y-1">
-              <h1 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-semibold uppercase tracking-tight text-white leading-[0.95]">
+              <h1 className="font-cinzel text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold uppercase tracking-tight text-white leading-[0.95]">
                 {activeSlide.titleLine1}
               </h1>
-              <h2 className="font-cinzel text-4xl sm:text-6xl md:text-7xl font-normal uppercase tracking-tight text-gold italic leading-[0.95]">
+              <h2 className="font-cinzel text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-normal uppercase tracking-tight text-gold italic leading-[0.95]">
                 {activeSlide.titleLine2}
               </h2>
             </div>
@@ -241,7 +259,7 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
           <div className="lg:col-span-6 xl:col-span-6 flex flex-col items-center lg:items-end justify-center lg:justify-end w-full">
             
             {/* Horizontal Compact Preview Cards Track */}
-            <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 no-scrollbar scroll-smooth snap-x max-w-full justify-center lg:justify-end">
+            <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 px-1 no-scrollbar scroll-smooth snap-x max-w-full justify-start sm:justify-center lg:justify-end">
               {slides.map((item, slideIdx) => {
                 const isSelected = slideIdx === current;
                 return (

@@ -47,48 +47,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
   const relatedProducts = await ProductService.getRelatedProducts(product.id, 4);
   const primaryImage = product.images[0]?.url;
-  const primaryCategory = product.categories[0]?.category;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 font-sans text-foreground">
-      {/* 1. ELEGANT LUXURY BREADCRUMBS */}
-      <nav aria-label="Breadcrumb" className="mb-6 sm:mb-8">
-        <ol className="flex items-center gap-2 text-[10.5px] uppercase tracking-[0.16em] text-muted-foreground overflow-x-auto whitespace-nowrap">
-          <li>
-            <Link href="/" className="hover:text-gold transition-colors font-medium">
-              Home
-            </Link>
-          </li>
-          <ChevronRight className="w-3 h-3 text-border shrink-0" />
-          <li>
-            <Link href="/shop" className="hover:text-gold transition-colors font-medium">
-              Fragrances
-            </Link>
-          </li>
-          {primaryCategory && (
-            <>
-              <ChevronRight className="w-3 h-3 text-border shrink-0" />
-              <li>
-                <Link
-                  href={`/shop?category=${primaryCategory.slug}`}
-                  className="hover:text-gold transition-colors font-medium"
-                >
-                  {primaryCategory.name}
-                </Link>
-              </li>
-            </>
-          )}
-          <ChevronRight className="w-3 h-3 text-border shrink-0" />
-          <li className="font-bold text-foreground truncate max-w-xs">
-            {product.name}
-          </li>
-        </ol>
-      </nav>
-
-      {/* 2. TOP PRODUCT SHOWCASE GRID - BALANCED LUXURY SPLIT */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-8 sm:pb-12 font-sans text-foreground">
+      {/* TOP PRODUCT SHOWCASE GRID - BALANCED LUXURY SPLIT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        {/* Left Column: Product Gallery (6 cols on lg) */}
-        <div className="lg:col-span-6 flex justify-center w-full">
+        {/* Left Column: Product Gallery (5 cols on lg, perfectly sized & sticky) */}
+        <div className="lg:col-span-5 flex justify-center w-full">
           <ProductGallery
             images={product.images.map((img) => ({
               id: img.id,
@@ -101,8 +66,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           />
         </div>
 
-        {/* Right Column: Information, Pricing & Flacon Selector (6 cols on lg) */}
-        <div className="lg:col-span-6 space-y-5">
+        {/* Right Column: Information, Pricing & Flacon Selector (7 cols on lg) */}
+        <div className="lg:col-span-7 space-y-5">
           {/* Brand & Formulation Header */}
           <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -168,7 +133,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           />
 
           {/* Luxury Reassurance Badges */}
-          <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/60">
+          <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3 pt-3 border-t border-border/60">
             <div className="flex items-center gap-2.5 text-xs text-muted-foreground">
               <ShieldCheck className="w-4 h-4 text-gold shrink-0" />
               <span>100% Genuine Artisanal Guarantee</span>
