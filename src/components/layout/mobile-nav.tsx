@@ -5,11 +5,14 @@ import Image from "next/image";
 import { X, User, ShoppingBag, Search, Heart } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
+import { useIsMounted } from "@/hooks/use-is-mounted";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export function MobileNav() {
+  const isMounted = useIsMounted();
   const { isMobileMenuOpen, closeMobileMenu, openCart, openWishlist, setSearchOpen } = useUiStore();
-  const wishlistCount = useWishlistStore((state) => state.items.length);
+  const rawWishlistCount = useWishlistStore((state) => state.items.length);
+  const wishlistCount = isMounted ? rawWishlistCount : 0;
 
   if (!isMobileMenuOpen) return null;
 

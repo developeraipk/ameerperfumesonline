@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
+import { useIsMounted } from "@/hooks/use-is-mounted";
 import { formatPKR } from "@/lib/format";
 import { toast } from "sonner";
 import {
@@ -47,9 +48,10 @@ export function VariantSelector({
   );
   const [quantity, setQuantity] = useState(1);
 
+  const isMounted = useIsMounted();
   const toggleItem = useWishlistStore((state) => state.toggleItem);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
-  const isWishlisted = isInWishlist(productId);
+  const isWishlisted = isMounted ? isInWishlist(productId) : false;
 
   const addItem = useCartStore((state) => state.addItem);
   const openCart = useUiStore((state) => state.openCart);

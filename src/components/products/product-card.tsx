@@ -8,6 +8,7 @@ import { Star, Eye, Flame, ShoppingBag, Heart } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
+import { useIsMounted } from "@/hooks/use-is-mounted";
 import { toast } from "sonner";
 
 export interface ProductCardProps {
@@ -39,9 +40,10 @@ export function ProductCard({
   images,
   variants,
 }: ProductCardProps) {
+  const isMounted = useIsMounted();
   const toggleItem = useWishlistStore((state) => state.toggleItem);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist);
-  const isWishlisted = isInWishlist(id);
+  const isWishlisted = isMounted ? isInWishlist(id) : false;
   const [isHovered, setIsHovered] = useState(false);
 
   const addItem = useCartStore((state) => state.addItem);
