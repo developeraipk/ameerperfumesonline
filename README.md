@@ -93,9 +93,9 @@ src/
 - `npm run lint`: Run ESLint checks
 - `npm run typecheck`: Run TypeScript compilation check (`tsc --noEmit`)
 
-## Documentation
+---
 
-- `PROJECT_BLUEPRINT.md`: Comprehensive system architecture and data model design
-- `AGENTS.md`: Permanent development guidelines, coding standards, and security constraints
-- `DEVELOPMENT_ROADMAP.md`: Multi-phase execution roadmap and deliverables
+## License & Intellectual Property
+
+Proprietary software for **Ameer Perfumes**. All rights reserved.
 - `DECISIONS.md`: Architectural Decision Records (ADRs)
