@@ -245,6 +245,7 @@ export default function CheckoutPage() {
     subtotal: number;
     discountAmount: number;
     shippingFee: number;
+    originalShippingFee?: number;
     totalAmount: number;
     shippingZoneName: string;
     estimatedDelivery: string;
@@ -253,10 +254,11 @@ export default function CheckoutPage() {
     subtotal: 0,
     discountAmount: 0,
     shippingFee: 250,
+    originalShippingFee: 250,
     totalAmount: 0,
     shippingZoneName: "Express Delivery",
     estimatedDelivery: "2-4 Business Days",
-    freeShippingQualified: true,
+    freeShippingQualified: false,
   });
 
   // Idempotency Key (client-side submission ref)
@@ -645,7 +647,8 @@ export default function CheckoutPage() {
 
   const cartSubtotal = cartItems.reduce((acc, i) => acc + i.price * i.quantity, 0);
   const totalSavings =
-    (quote.discountAmount || 0) + (quote.shippingFee === 0 ? 250 : 0);
+    (quote.discountAmount || 0) +
+    (quote.shippingFee === 0 && quote.freeShippingQualified ? (quote.originalShippingFee || 250) : 0);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -1040,7 +1043,11 @@ export default function CheckoutPage() {
                   <div className="text-right">
                     {quote.shippingFee === 0 ? (
                       <div className="flex flex-col items-end">
-                        <span className="text-xs line-through text-neutral-400">Rs 250.00</span>
+                        {quote.freeShippingQualified && (
+                          <span className="text-xs line-through text-neutral-400">
+                            {formatPKR(quote.originalShippingFee || 250)}
+                          </span>
+                        )}
                         <span className="text-xs font-bold text-neutral-900 dark:text-neutral-100">
                           FREE
                         </span>
@@ -2139,7 +2146,11 @@ export default function CheckoutPage() {
                   <div className="text-right">
                     {quote.shippingFee === 0 ? (
                       <div className="flex items-center gap-1.5">
-                        <span className="text-xs line-through text-neutral-400">Rs 250.00</span>
+                        {quote.freeShippingQualified && (
+                          <span className="text-xs line-through text-neutral-400">
+                            {formatPKR(quote.originalShippingFee || 250)}
+                          </span>
+                        )}
                         <span className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                           FREE
                         </span>

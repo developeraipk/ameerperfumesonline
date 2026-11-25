@@ -22,6 +22,7 @@ export interface OrderQuote {
   subtotal: number;
   discountAmount: number;
   shippingFee: number;
+  originalShippingFee: number;
   totalAmount: number;
   couponCode?: string | null;
   couponDescription?: string | null;
@@ -116,9 +117,59 @@ export class OrderService {
 
     // 3. Shipping Fee Calculation
     let shippingFee = 250; // Default standard Pakistani courier rate
+    let originalShippingFee = 250;
     let shippingZoneName = "Standard Nationwide Courier";
     let estimatedDelivery = "2-4 Business Days";
     let freeShippingQualified = false;
+
+    // Resolve matching shipping zone in DB first (so we know the base courier rate for this city)
+    if (province || city) {
+      const searchCity = (city || "").toLowerCase().trim();
+      const searchProvince = (province || "").toLowerCase().trim();
+      const zones = await prisma.shippingZone.findMany({
+        where: { isActive: true },
+      });
+
+      let matchedZone = null;
+
+      // Specific City Match (Highest priority)
+      if (searchCity) {
+        for (const zone of zones) {
+          const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
+          if (regions.some((r) => r === searchCity || searchCity.includes(r) || r.includes(searchCity))) {
+            matchedZone = zone;
+            break;
+          }
+        }
+      }
+
+      // Broader Province or Rest of Pakistan match
+      if (!matchedZone && (searchProvince || searchCity)) {
+        for (const zone of zones) {
+          const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
+          if (regions.some((r) => searchProvince.includes(r) || r.includes(searchProvince) || r === "rest of pakistan")) {
+            matchedZone = zone;
+            break;
+          }
+        }
+      }
+
+      if (matchedZone) {
+        const zoneRate = Number(matchedZone.rate);
+        originalShippingFee = zoneRate;
+        shippingFee = zoneRate;
+        shippingZoneName = matchedZone.name;
+        estimatedDelivery = matchedZone.estimatedDays;
+
+        if (
+          matchedZone.freeShippingThreshold &&
+          Number(matchedZone.freeShippingThreshold) > 0 &&
+          subtotal >= Number(matchedZone.freeShippingThreshold)
+        ) {
+          freeShippingQualified = true;
+        }
+      }
+    }
 
     // Check Nationwide Free Delivery Campaign (Super Admin Toggle & Date Range)
     const [freeDeliveryEnabled, freeDeliveryFrom, freeDeliveryTo, freeDeliveryLabel] = await Promise.all([
@@ -151,58 +202,21 @@ export class OrderService {
       shippingZoneName = freeDeliveryLabel?.value || "Free Nationwide Delivery (Special Promotion)";
       estimatedDelivery = "2-4 Business Days";
     } else {
-      // Check store-wide free shipping threshold (default Rs. 10,000)
+      // Check store-wide free shipping threshold (only if configured and > 0)
       const freeShippingSetting = await prisma.storeSetting.findUnique({
         where: { key: "free_shipping_threshold" },
       });
-      const freeShippingMin = freeShippingSetting ? parseFloat(freeShippingSetting.value) : 10000;
+      const rawThreshold = freeShippingSetting?.value?.trim();
+      const freeShippingMin = rawThreshold ? parseFloat(rawThreshold) : null;
 
-      if (subtotal >= freeShippingMin) {
+      if (freeShippingMin !== null && !isNaN(freeShippingMin) && freeShippingMin > 0 && subtotal >= freeShippingMin) {
         shippingFee = 0;
         freeShippingQualified = true;
         shippingZoneName = "Complimentary Royal Delivery";
         estimatedDelivery = "2-3 Business Days";
-      } else if (province || city) {
-        // Find matching shipping zone in DB
-        const searchCity = (city || "").toLowerCase().trim();
-        const searchProvince = (province || "").toLowerCase().trim();
-        const zones = await prisma.shippingZone.findMany({
-          where: { isActive: true },
-        });
-
-        let matchedZone = null;
-
-        // Specific City Match (Highest priority)
-        if (searchCity) {
-          for (const zone of zones) {
-            const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
-            if (regions.some((r) => r === searchCity || searchCity.includes(r) || r.includes(searchCity))) {
-              matchedZone = zone;
-              break;
-            }
-          }
-        }
-
-        // Broader Province or Rest of Pakistan match
-        if (!matchedZone && (searchProvince || searchCity)) {
-          for (const zone of zones) {
-            const regions = zone.regions.toLowerCase().split(",").map((r) => r.trim());
-            if (regions.some((r) => searchProvince.includes(r) || r.includes(searchProvince) || r === "rest of pakistan")) {
-              matchedZone = zone;
-              break;
-            }
-          }
-        }
-
-        if (matchedZone) {
-          shippingFee = Number(matchedZone.rate);
-          shippingZoneName = matchedZone.name;
-          estimatedDelivery = matchedZone.estimatedDays;
-          if (matchedZone.freeShippingThreshold && subtotal >= Number(matchedZone.freeShippingThreshold)) {
-            shippingFee = 0;
-            freeShippingQualified = true;
-          }
-        }
+      } else if (freeShippingQualified) {
+        // Qualified via zone's own threshold
+        shippingFee = 0;
       }
     }
 
@@ -271,6 +285,7 @@ export class OrderService {
       subtotal,
       discountAmount,
       shippingFee,
+      originalShippingFee,
       totalAmount,
       couponCode: validatedCouponCode,
       couponDescription: validatedCouponDescription,

@@ -73,6 +73,7 @@ export function DeliveryManager({
   const [newZoneName, setNewZoneName] = useState("");
   const [newZoneRegions, setNewZoneRegions] = useState("");
   const [newZoneRate, setNewZoneRate] = useState("");
+  const [newZoneThreshold, setNewZoneThreshold] = useState("");
   const [newZoneDays, setNewZoneDays] = useState("2-4 Business Days");
   const [submittingNewZone, setSubmittingNewZone] = useState(false);
 
@@ -84,6 +85,7 @@ export function DeliveryManager({
         name: string;
         regions: string;
         rate: number;
+        freeShippingThreshold: number | null;
         estimatedDays: string;
         isActive: boolean;
       }
@@ -215,6 +217,7 @@ export function DeliveryManager({
           name: edit.name,
           regions: edit.regions,
           rate: edit.rate,
+          freeShippingThreshold: edit.freeShippingThreshold,
           estimatedDays: edit.estimatedDays,
           isActive: edit.isActive,
         }),
@@ -234,6 +237,7 @@ export function DeliveryManager({
                 name: edit.name,
                 regions: edit.regions,
                 rate: edit.rate,
+                freeShippingThreshold: edit.freeShippingThreshold,
                 estimatedDays: edit.estimatedDays,
                 isActive: edit.isActive,
               }
@@ -289,6 +293,7 @@ export function DeliveryManager({
           name: newZoneName,
           regions: newZoneRegions,
           rate: parseFloat(newZoneRate),
+          freeShippingThreshold: newZoneThreshold ? parseFloat(newZoneThreshold) : null,
           estimatedDays: newZoneDays,
           isActive: true,
         }),
@@ -304,6 +309,7 @@ export function DeliveryManager({
       setNewZoneName("");
       setNewZoneRegions("");
       setNewZoneRate("");
+      setNewZoneThreshold("");
       setNewZoneDays("2-4 Business Days");
       setIsAddingZone(false);
       router.refresh();
@@ -526,7 +532,7 @@ export function DeliveryManager({
               <span>Create New Delivery Rate for Specific Cities</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label className="block text-[11px] font-bold text-neutral-700 dark:text-neutral-300 mb-1">
                   Zone / Rate Name *
@@ -553,6 +559,21 @@ export function DeliveryManager({
                   placeholder="e.g. 150"
                   value={newZoneRate}
                   onChange={(e) => setNewZoneRate(e.target.value)}
+                  className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 rounded-xl text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-gold font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-neutral-700 dark:text-neutral-300 mb-1">
+                  Free Shipping Threshold (PKR)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="500"
+                  placeholder="None (Always charge)"
+                  value={newZoneThreshold}
+                  onChange={(e) => setNewZoneThreshold(e.target.value)}
                   className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-white/10 rounded-xl text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-gold font-mono"
                 />
               </div>
@@ -614,6 +635,7 @@ export function DeliveryManager({
               name: zone.name,
               regions: zone.regions,
               rate: Number(zone.rate),
+              freeShippingThreshold: zone.freeShippingThreshold ? Number(zone.freeShippingThreshold) : null,
               estimatedDays: zone.estimatedDays,
               isActive: zone.isActive,
             };
@@ -675,7 +697,7 @@ export function DeliveryManager({
                   />
                 </div>
 
-                {/* Rate & Estimated Days */}
+                {/* Rate, Estimated Days & Optional Free Delivery Threshold */}
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block mb-1">
@@ -714,6 +736,29 @@ export function DeliveryManager({
                       className="w-full h-8 px-2.5 text-xs bg-neutral-50/70 dark:bg-white/[0.03] border border-neutral-200/80 dark:border-white/10 rounded-xl text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-gold"
                     />
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-[10px] uppercase font-bold tracking-wider text-neutral-400 block mb-1">
+                    Free Delivery Threshold (PKR) <span className="font-normal lowercase text-neutral-500">(optional, blank = no free delivery)</span>
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="500"
+                    placeholder="None (Always charge rate)"
+                    value={edit.freeShippingThreshold ?? ""}
+                    onChange={(e) =>
+                      setZoneEdits((prev) => ({
+                        ...prev,
+                        [zone.id]: {
+                          ...edit,
+                          freeShippingThreshold: e.target.value ? parseFloat(e.target.value) : null,
+                        },
+                      }))
+                    }
+                    className="w-full h-8 px-2.5 text-xs bg-neutral-50/70 dark:bg-white/[0.03] border border-neutral-200/80 dark:border-white/10 rounded-xl text-neutral-900 dark:text-neutral-100 font-mono focus:outline-none focus:ring-1 focus:ring-gold"
+                  />
                 </div>
 
                 {/* Active Toggle & Save Button */}

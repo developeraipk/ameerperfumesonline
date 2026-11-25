@@ -169,7 +169,7 @@ export function VariantSelector({
               Tax included &middot; {freeDeliveryInfo.label} (Rs. 0 Delivery on all orders)
             </span>
           ) : (
-            "Tax included · Free express delivery nationwide across Pakistan on orders above Rs. 2,500"
+            "Tax included &middot; Reliable express courier delivery nationwide across Pakistan"
           )}
         </p>
       </div>

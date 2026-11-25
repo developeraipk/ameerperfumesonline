@@ -29,13 +29,16 @@ export default function ShippingAndReturnsPage() {
           </p>
           <ul className="list-disc pl-5 space-y-2">
             <li>
-              <strong>Karachi Metropolitan:</strong> Express delivery within 24 to 48 hours (Flat Rs. 150; Free over Rs. 5,000).
+              <strong>Karachi Metropolitan:</strong> Express courier delivery within 24 to 48 hours (Flat Rs. 150).
             </li>
             <li>
-              <strong>Punjab & Major Metropolitan Centers:</strong> (Lahore, Islamabad, Rawalpindi, Faisalabad, Multan): 2 to 3 business days (Flat Rs. 250; Free over Rs. 5,000).
+              <strong>Punjab & Major Metropolitan Centers:</strong> (Lahore, Islamabad, Rawalpindi, Faisalabad, Multan): 2 to 3 business days (Flat Rs. 250).
             </li>
             <li>
-              <strong>Rest of Pakistan:</strong> (Peshawar, Quetta, Abbottabad, Sukkur, Gilgit, etc.): 3 to 5 business days (Flat Rs. 350; Free over Rs. 6,000).
+              <strong>Rest of Pakistan:</strong> (Peshawar, Quetta, Abbottabad, Sukkur, Gilgit, Bannu, etc.): 3 to 5 business days (Flat Rs. 350).
+            </li>
+            <li className="text-gold font-medium">
+              Complimentary nationwide delivery is automatically applied during active promotional campaigns or qualifying order thresholds.
             </li>
           </ul>
         </section>
