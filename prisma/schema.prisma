@@ -602,3 +602,19 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String   @db.Text
+  status    String   @default("UNREAD") // UNREAD, REPLIED, ARCHIVED
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("contact_inquiries")
+}

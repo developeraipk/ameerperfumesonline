@@ -164,7 +164,7 @@ export async function POST(
         title: cleanTitle,
         comment: cleanComment,
         isVerifiedPurchase,
-        isApproved: true,
+        isApproved: isVerifiedPurchase,
       },
       include: {
         user: { select: { name: true } },
@@ -179,7 +179,9 @@ export async function POST(
           user: { name: cleanAuthorName },
         },
       },
-      message: "Thank you! Your fragrance impression has been published.",
+      message: isVerifiedPurchase
+        ? "Thank you! Your verified fragrance impression has been published."
+        : "Thank you! Your fragrance impression has been submitted for moderation.",
     });
   } catch (error: unknown) {
     console.error("Error creating review:", error);

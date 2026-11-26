@@ -248,14 +248,26 @@ function LoginForm() {
         </form>
 
         {/* Footer Navigation */}
-        <div className="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-5 text-center text-xs text-neutral-500">
-          <span>Don&apos;t have an account? </span>
-          <Link
-            href={`/register${callbackUrl !== "/account" ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
-            className="font-medium text-neutral-900 dark:text-neutral-100 hover:underline transition"
-          >
-            Create one
-          </Link>
+        <div className="mt-6 border-t border-neutral-200 dark:border-neutral-800 pt-5 text-center text-xs text-neutral-500 space-y-2">
+          <div>
+            <span>Don&apos;t have an account? </span>
+            <Link
+              href={`/register${callbackUrl !== "/account" ? `?callbackUrl=${encodeURIComponent(callbackUrl)}` : ""}`}
+              className="font-medium text-neutral-900 dark:text-neutral-100 hover:underline transition"
+            >
+              Create one
+            </Link>
+          </div>
+          <div>
+            <a
+              href="https://wa.me/923100988522?text=Hello%20Ameer%20Perfumes%20Concierge,%20I%20need%20assistance%20accessing%20my%20account."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-neutral-500 hover:text-gold transition-colors inline-block"
+            >
+              Forgot password or need help? Chat with Concierge
+            </a>
+          </div>
         </div>
       </div>
     </div>

@@ -6,14 +6,7 @@ import Image from "next/image";
 import { X, Plus, Minus, Trash2, ShoppingBag, Truck } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
-
-function formatCartPrice(amount: number): string {
-  const formatted = new Intl.NumberFormat("en-PK", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
-  return `Rs.${formatted}`;
-}
+import { formatPKR } from "@/lib/format";
 
 export function CartDrawer() {
   const { isCartOpen, closeCart } = useUiStore();
@@ -155,12 +148,12 @@ export function CartDrawer() {
                         {item.name}
                       </h4>
                       <span className="text-sm font-normal text-neutral-900 dark:text-neutral-100 shrink-0">
-                        {formatCartPrice(item.price * item.quantity)}
+                        {formatPKR(item.price * item.quantity)}
                       </span>
                     </div>
 
                     <p className="text-xs text-neutral-500 mt-1">
-                      {formatCartPrice(item.price)}
+                      {formatPKR(item.price)}
                       {item.size ? ` · ${item.size}` : ""}
                     </p>
 
@@ -209,7 +202,7 @@ export function CartDrawer() {
                   Estimated total
                 </span>
                 <span className="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
-                  {formatCartPrice(subtotal)} PKR
+                  {formatPKR(subtotal)}
                 </span>
               </div>
 

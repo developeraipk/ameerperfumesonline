@@ -4,6 +4,7 @@ import { ProductService } from "@/services/product-service";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { VariantSelector } from "@/components/products/variant-selector";
 import { ProductCard } from "@/components/products/product-card";
+import { ProductReviews } from "@/components/products/product-reviews";
 import {
   ChevronRight,
   Clock,
@@ -158,7 +159,27 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         </div>
       </div>
 
-      {/* 3. COMPLEMENTARY / RELATED CREATIONS */}
+      {/* 3. CUSTOMER REVIEWS & OLFACTORY TESTIMONIALS */}
+      <section className="mt-14 sm:mt-18 pt-10 sm:pt-14 border-t border-border/80">
+        <ProductReviews
+          productId={product.id}
+          productSlug={product.slug}
+          productName={product.name}
+          initialReviews={product.reviews.map((r) => ({
+            id: r.id,
+            rating: r.rating,
+            title: r.title,
+            comment: r.comment,
+            isVerifiedPurchase: r.isVerifiedPurchase,
+            createdAt: r.createdAt.toISOString(),
+            user: {
+              name: r.user?.name || "Patron of Ameer Perfumes",
+            },
+          }))}
+        />
+      </section>
+
+      {/* 4. COMPLEMENTARY / RELATED CREATIONS */}
       {relatedProducts.length > 0 && (
         <section className="mt-14 sm:mt-18 pt-10 sm:pt-14 border-t border-border/80">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">

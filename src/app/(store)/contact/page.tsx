@@ -60,7 +60,7 @@ export default function ContactPage() {
       ? "Please write at least 10 characters describing your inquiry."
       : null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setTouched({ name: true, email: true, phone: true, message: true });
 
@@ -77,17 +77,37 @@ export default function ContactPage() {
       return;
     }
 
-    setLoading(true);
+    try {
+      setLoading(true);
 
-    setTimeout(() => {
-      toast.success("Thank you for contacting Ameer Perfumes. Our team will get back to you shortly.");
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim() || undefined,
+          message: message.trim(),
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error?.message || "Failed to submit inquiry");
+      }
+
+      toast.success(json.data?.message || "Thank you for contacting Ameer Perfumes. Our team will get back to you shortly.");
       setName("");
       setEmail("");
       setPhone("");
       setMessage("");
       setTouched({});
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Unable to send message";
+      toast.error(msg);
+    } finally {
       setLoading(false);
-    }, 600);
+    }
   };
 
   return (

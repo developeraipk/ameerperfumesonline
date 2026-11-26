@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { Prisma, PaymentMethod, PaymentStatus, OrderStatus } from "@prisma/client";
 import { BadRequestError, NotFoundError } from "@/lib/exceptions";
 import { CheckoutSubmitInput } from "@/lib/validations/checkout";
+import crypto from "crypto";
 
 export interface ResolvedQuoteItem {
   variantId: string;
@@ -33,12 +34,13 @@ export interface OrderQuote {
 
 export class OrderService {
   /**
-   * Generates a unique, elegant order reference: AMEER-YYYYMMDD-XXXX
+   * Generates a unique, high-entropy royal order reference: AMEER-YYYYMMDD-XXXXXX
+   * Uses cryptographically secure random bytes to prevent sequential enumeration.
    */
   static generateOrderNumber(): string {
     const now = new Date();
     const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
-    const randomHex = Math.floor(1000 + Math.random() * 9000).toString();
+    const randomHex = crypto.randomBytes(3).toString("hex").toUpperCase();
     return `AMEER-${dateStr}-${randomHex}`;
   }
 
@@ -537,7 +539,18 @@ export class OrderService {
       }
     }
 
-    return order;
+    // Security: Sanitize sensitive administrative notes & payment gateway responses before returning to customer
+    return {
+      ...order,
+      internalNotes: null,
+      payments: order.payments.map((p) => ({
+        id: p.id,
+        paymentMethod: p.paymentMethod,
+        status: p.status,
+        amount: p.amount,
+        createdAt: p.createdAt,
+      })),
+    };
   }
 
   /**

@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { auth } from "@/auth";
+import { OrderStatus } from "@prisma/client";
 import { AdminService } from "@/services/admin-service";
 import { formatPKR, formatDate } from "@/lib/format";
 import { PrintButton } from "@/components/admin/print-button";
@@ -18,6 +20,15 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
     order = await AdminService.getAdminOrderById(id);
   } catch {
     notFound();
+  }
+
+  // Master Admin can only view invoices for orders in the dispatch pipeline
+  const session = await auth();
+  if (session?.user?.role && session.user.role !== "SUPER_ADMIN" && session.user.role !== "ADMIN") {
+    const allowed: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED];
+    if (!allowed.includes(order.status)) {
+      notFound();
+    }
   }
 
   const shipping = order.shippingAddress as Record<string, unknown>;

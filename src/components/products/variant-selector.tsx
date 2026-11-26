@@ -378,7 +378,7 @@ export function VariantSelector({
       </div>
 
       {/* 6. MOBILE STICKY FLOATING BUY BAR (< sm screens) */}
-      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 dark:bg-neutral-900/95 backdrop-blur-md border-t border-border p-3 flex items-center justify-between gap-3 shadow-2xl animate-in slide-in-from-bottom-2">
+      <div className="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-surface/95 dark:bg-neutral-900/95 backdrop-blur-md border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shadow-2xl animate-in slide-in-from-bottom-2">
         <div className="flex flex-col">
           <span className="font-cinzel text-base font-bold text-foreground">
             {formatPKR(currentPrice)}
