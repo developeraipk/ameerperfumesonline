@@ -8,8 +8,6 @@ import { SearchModal } from "@/components/layout/search-modal";
 import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
 import { PromoPopup } from "@/components/layout/promo-popup";
 
-export const dynamic = "force-dynamic";
-
 export default function StoreLayout({
   children,
 }: {

@@ -1,16 +1,10 @@
 import Link from "next/link";
-import { unstable_noStore as noStore } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 
-export async function AnnouncementBar() {
-  noStore();
-  let isEnabled = true;
-  let text = "Cash on Delivery available nationwide";
-  let link = "";
-  let highlight = "";
-
-  try {
-    const settings = await prisma.storeSetting.findMany({
+const getAnnouncementSettings = unstable_cache(
+  async () => {
+    return prisma.storeSetting.findMany({
       where: {
         key: {
           in: [
@@ -26,6 +20,19 @@ export async function AnnouncementBar() {
         },
       },
     });
+  },
+  ["announcement-bar-settings-cache"],
+  { revalidate: 300, tags: ["announcement-bar", "store-settings"] }
+);
+
+export async function AnnouncementBar() {
+  let isEnabled = true;
+  let text = "Cash on Delivery available nationwide";
+  let link = "";
+  let highlight = "";
+
+  try {
+    const settings = await getAnnouncementSettings();
 
     const getVal = (key: string, fallback = "") =>
       settings.find((s) => s.key === key)?.value ?? fallback;

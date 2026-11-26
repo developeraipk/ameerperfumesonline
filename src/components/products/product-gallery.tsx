@@ -73,6 +73,14 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
   }
 
   const [activeIndex, setActiveIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  const getImageSrc = (url: string) => {
+    if (failedUrls[url]) {
+      return "/images/Ameer.webp";
+    }
+    return url;
+  };
 
   const activeImage = displayImages[activeIndex] || displayImages[0];
 
@@ -93,9 +101,10 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
         {/* Ambient Color-Matched Glow (seamlessly blends any photo orientation) */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <Image
-            src={activeImage.url}
+            src={getImageSrc(activeImage.url)}
             alt=""
             fill
+            sizes="120px"
             aria-hidden="true"
             className="object-cover blur-2xl scale-125 opacity-35 dark:opacity-40 transition-all duration-700"
           />
@@ -131,10 +140,13 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
         {/* HERO IMAGE CANVAS (Edge-to-Edge full clarity, zero empty side-bars) */}
         <div className="relative w-full h-full flex items-center justify-center z-10 overflow-hidden">
           <Image
-            src={activeImage.url}
+            src={getImageSrc(activeImage.url)}
             alt={activeImage.altText || productName}
             fill
             priority
+            onError={() =>
+              setFailedUrls((prev) => ({ ...prev, [activeImage.url]: true }))
+            }
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 650px"
             className="object-cover transition-all duration-500 ease-out select-none group-hover:scale-103"
           />
@@ -206,9 +218,13 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
               aria-label={`View image ${idx + 1}`}
             >
               <Image
-                src={img.url}
+                src={getImageSrc(img.url)}
                 alt={img.altText || `${productName} view ${idx + 1}`}
                 fill
+                loading="lazy"
+                onError={() =>
+                  setFailedUrls((prev) => ({ ...prev, [img.url]: true }))
+                }
                 sizes="(max-width: 768px) 33vw, 200px"
                 className="object-cover transition-transform duration-500 group-hover:scale-106 relative z-10"
               />

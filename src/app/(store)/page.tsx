@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { ProductService } from "@/services/product-service";
 import { prisma } from "@/lib/prisma";
 import { ProductStatus } from "@prisma/client";
@@ -6,7 +7,17 @@ import { CollectionGrid, GenderCollectionsData } from "@/components/storefront/c
 import { FeaturedProducts } from "@/components/storefront/featured-products";
 import { Testimonials } from "@/components/storefront/testimonials";
 
-export const revalidate = 60; // Revalidate every minute
+export const revalidate = 180; // ISR cache for 3 minutes
+
+const getGenderCollectionsSetting = unstable_cache(
+  async () => {
+    return prisma.storeSetting.findUnique({
+      where: { key: "gender_collections" },
+    });
+  },
+  ["gender-collections-setting-cache"],
+  { revalidate: 300, tags: ["store-settings", "gender-collections"] }
+);
 
 export default async function HomePage() {
   // Fetch Top 5 Bestsellers (guaranteeing at least 5 items)
@@ -62,9 +73,7 @@ export default async function HomePage() {
   // Fetch customizable Gender Collections (Men, Women, Unisex) configuration
   let genderCollectionsData: GenderCollectionsData | null = null;
   try {
-    const genderSetting = await prisma.storeSetting.findUnique({
-      where: { key: "gender_collections" },
-    });
+    const genderSetting = await getGenderCollectionsSetting();
     if (genderSetting?.value) {
       genderCollectionsData = JSON.parse(genderSetting.value) as GenderCollectionsData;
     }

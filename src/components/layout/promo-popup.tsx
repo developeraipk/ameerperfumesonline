@@ -1,22 +1,10 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { PromoPopupClient } from "./promo-popup-client";
 
-export async function PromoPopup() {
-  let enabled = false;
-  let badge = "11.11 EXCLUSIVE EVENT";
-  let title = "11.11 Fragrance Event";
-  let discountTag = "Flat 20% Off Storewide";
-  let message =
-    "Celebrate 11.11 with exclusive privileges across our signature Extrait de Parfum creations. Hand-blended with pure oils and complimentary nationwide delivery.";
-  let coupon = "1111SALE";
-  let btnText = "Shop 11.11 Deals";
-  let link = "/shop";
-  let footnote = "Complimentary nationwide express delivery on orders over Rs. 2,500";
-  let delay = 2;
-  let image: string | null = null;
-
-  try {
-    const settings = await prisma.storeSetting.findMany({
+const getPromoPopupSettings = unstable_cache(
+  async () => {
+    return prisma.storeSetting.findMany({
       where: {
         key: {
           in: [
@@ -35,6 +23,27 @@ export async function PromoPopup() {
         },
       },
     });
+  },
+  ["promo-popup-settings-cache"],
+  { revalidate: 300, tags: ["store-settings", "promo-popup"] }
+);
+
+export async function PromoPopup() {
+  let enabled = false;
+  let badge = "11.11 EXCLUSIVE EVENT";
+  let title = "11.11 Fragrance Event";
+  let discountTag = "Flat 20% Off Storewide";
+  let message =
+    "Celebrate 11.11 with exclusive privileges across our signature Extrait de Parfum creations. Hand-blended with pure oils and complimentary nationwide delivery.";
+  let coupon = "1111SALE";
+  let btnText = "Shop 11.11 Deals";
+  let link = "/shop";
+  let footnote = "Complimentary nationwide express delivery on orders over Rs. 2,500";
+  let delay = 2;
+  let image: string | null = null;
+
+  try {
+    const settings = await getPromoPopupSettings();
 
     const getVal = (key: string, fallback: string) =>
       settings.find((s) => s.key === key)?.value ?? fallback;

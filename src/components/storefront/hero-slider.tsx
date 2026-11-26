@@ -87,8 +87,16 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
   const slides = initialSlides && initialSlides.length > 0 ? initialSlides : DEFAULT_SLIDES;
   const [current, setCurrent] = useState(0);
   const [isPaused, setIsPaused] = useState(false);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartX = useRef<number | null>(null);
+
+  const getSlideSrc = (url: string) => {
+    if (failedUrls[url]) {
+      return "/images/Ameer.webp";
+    }
+    return url;
+  };
 
   const nextSlide = useCallback(() => {
     setCurrent((prev) => (prev + 1) % slides.length);
@@ -167,10 +175,14 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
               }`}
             >
               <Image
-                src={slide.image}
+                src={getSlideSrc(slide.image)}
                 alt={`${slide.titleLine1} ${slide.titleLine2} - Ameer Perfumes`}
                 fill
                 priority={idx === 0}
+                loading={idx === 0 ? "eager" : "lazy"}
+                onError={() =>
+                  setFailedUrls((prev) => ({ ...prev, [slide.image]: true }))
+                }
                 className="object-cover object-center brightness-[0.80] contrast-[1.05]"
                 sizes="100vw"
               />
@@ -274,10 +286,14 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
                   >
                     {/* Card Thumbnail Image */}
                     <Image
-                      src={item.image}
+                      src={getSlideSrc(item.image)}
                       alt={`${item.titleLine1} ${item.titleLine2}`}
                       fill
                       sizes="(max-width: 640px) 110px, 150px"
+                      loading="lazy"
+                      onError={() =>
+                        setFailedUrls((prev) => ({ ...prev, [item.image]: true }))
+                      }
                       className={`object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                         isSelected ? "scale-108" : "group-hover:scale-108"
                       }`}

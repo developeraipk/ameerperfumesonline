@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { prisma } from "@/lib/prisma";
 import { ProductService } from "@/services/product-service";
 import { ProductGallery } from "@/components/products/product-gallery";
 import { VariantSelector } from "@/components/products/variant-selector";
@@ -14,6 +15,21 @@ import {
   Truck,
 } from "lucide-react";
 import type { Metadata } from "next";
+
+export const revalidate = 300; // ISR: Cache product page for 5 minutes
+
+export async function generateStaticParams() {
+  try {
+    const products = await prisma.product.findMany({
+      where: { status: "ACTIVE" },
+      select: { slug: true },
+    });
+    return products.map((p) => ({ slug: p.slug }));
+  } catch (error) {
+    console.error("Failed to generate static params for products:", error);
+    return [];
+  }
+}
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;

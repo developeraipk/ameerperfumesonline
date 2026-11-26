@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatPKR } from "@/lib/format";
@@ -53,6 +53,12 @@ export function ProductCard({
     images[0]?.url ||
     "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80";
   const secondaryImage = images[1]?.url || null;
+
+  const [currentImg, setCurrentImg] = useState(primaryImage);
+
+  useEffect(() => {
+    setCurrentImg(primaryImage);
+  }, [primaryImage]);
 
   const lowestVariant = variants[0];
   const lowestPrice = lowestVariant ? Number(lowestVariant.price.toString()) : 0;
@@ -133,10 +139,12 @@ export function ProductCard({
       >
         {/* Primary Flacon Image */}
         <Image
-          src={primaryImage}
+          src={currentImg}
           alt={name}
           fill
           sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          loading="lazy"
+          onError={() => setCurrentImg("/images/Ameer.webp")}
           className={`object-cover object-center transition-all duration-700 ease-out ${
             secondaryImage && isHovered
               ? "opacity-0 scale-105"
