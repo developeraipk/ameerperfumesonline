@@ -259,12 +259,12 @@ export function ProductCard({
 
         {/* Pricing & Size Pill */}
         <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center justify-between gap-1.5">
-          <div className="flex items-baseline gap-1.5 flex-wrap">
-            <span className="font-cinzel text-sm sm:text-base lg:text-[15px] xl:text-base font-bold text-foreground">
+          <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <span className="font-cinzel text-xs sm:text-sm lg:text-[13.5px] xl:text-[15px] font-bold text-foreground">
               {formatPKR(lowestPrice)}
             </span>
             {compareAt && compareAt > lowestPrice && (
-              <span className="text-[11px] sm:text-xs text-muted line-through font-normal">
+              <span className="text-[10px] sm:text-[11px] text-muted line-through font-normal">
                 {formatPKR(compareAt)}
               </span>
             )}

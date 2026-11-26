@@ -166,10 +166,10 @@ export function VariantSelector({
         <p className="text-xs text-muted-foreground font-normal">
           {freeDeliveryInfo.isActive ? (
             <span className="text-emerald-700 dark:text-emerald-400 font-semibold">
-              Tax included &middot; {freeDeliveryInfo.label} (Rs. 0 Delivery on all orders)
+              Tax included · {freeDeliveryInfo.label} (Rs. 0 Delivery on all orders)
             </span>
           ) : (
-            "Tax included &middot; Reliable express courier delivery nationwide across Pakistan"
+            "Tax included · Reliable express courier delivery nationwide across Pakistan"
           )}
         </p>
       </div>
