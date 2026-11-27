@@ -16,6 +16,8 @@ import {
   Mail,
   ShieldCheck,
   CheckCircle2,
+  Clock,
+  RefreshCw,
 } from "lucide-react";
 
 export default function RegisterPage() {
@@ -38,7 +40,6 @@ export default function RegisterPage() {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
-  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
 
   const otpInputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -55,11 +56,24 @@ export default function RegisterPage() {
     confirmPassword: false,
   });
 
-  // Password rules validation
+  // Password rules validation & criteria matching image spec
   const hasMinLength = password.length >= 8;
-  const hasLetter = /[a-zA-Z]/.test(password);
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
   const hasNumber = /[0-9]/.test(password);
-  const isPasswordValid = hasMinLength && hasLetter && hasNumber;
+  const hasSpecial = /[^A-Za-z0-9]/.test(password);
+
+  const criteriaCount = [hasMinLength, hasUpper, hasLower, hasNumber, hasSpecial].filter(Boolean).length;
+
+  let strengthLabel = "";
+  if (password.length > 0) {
+    if (criteriaCount <= 2 || !hasMinLength) strengthLabel = "Weak";
+    else if (criteriaCount === 3) strengthLabel = "Fair";
+    else if (criteriaCount === 4) strengthLabel = "Good";
+    else strengthLabel = "Strong";
+  }
+
+  const isPasswordValid = hasMinLength && (hasUpper || hasLower) && hasNumber;
   const passwordsMatch = confirmPassword.length > 0 && password === confirmPassword;
 
   // Real-time field errors
@@ -160,7 +174,6 @@ export default function RegisterPage() {
       // Switch to Step 2: 6-Digit OTP Verification Screen
       setStep("otp");
       setResendCooldown(60);
-      setDevOtpHint(data.data?.devOtp || null);
       toast.success("Verification code sent!", {
         description: `Please enter the 6-digit code sent from noreply@ameerperfumespk.com to ${email.trim()}.`,
       });
@@ -321,7 +334,6 @@ export default function RegisterPage() {
 
       setResendCooldown(60);
       setOtpDigits(["", "", "", "", "", ""]);
-      setDevOtpHint(data.data?.devOtp || null);
       toast.success("New 6-digit verification code sent!", {
         description: `Check your inbox at ${email.trim()}.`,
       });
@@ -334,9 +346,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-12 font-sans text-neutral-900 dark:text-neutral-100">
-      {/* Back to Home / Back to Form */}
-      <div className="w-full max-w-sm mb-4">
+    <div className="relative min-h-screen flex flex-col items-center justify-center bg-radial from-amber-50/50 via-background to-background dark:from-gold/5 dark:via-background dark:to-background px-4 py-4 sm:py-6 font-sans text-foreground overflow-x-hidden selection:bg-gold/20 selection:text-gold-dark">
+      {/* Decorative Luxury Ambient Lights */}
+      <div className="pointer-events-none absolute -top-40 -left-40 w-96 h-96 rounded-full bg-gold/15 dark:bg-gold/10 blur-3xl opacity-60" />
+      <div className="pointer-events-none absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-amber-500/10 dark:bg-gold/5 blur-3xl opacity-60" />
+
+      {/* Top Back Navigation Pill */}
+      <div className="w-full max-w-md sm:max-w-[460px] mb-2.5 flex items-center justify-between">
         {step === "otp" ? (
           <button
             type="button"
@@ -344,64 +360,90 @@ export default function RegisterPage() {
               setStep("form");
               setServerError(null);
             }}
-            className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 dark:bg-white/5 border border-border/80 dark:border-white/10 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-gold/50 backdrop-blur-md transition-all shadow-2xs group cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 text-gold" />
             <span>Edit registration details</span>
           </button>
         ) : (
           <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 transition"
+            href="/shop"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/80 dark:bg-white/5 border border-border/80 dark:border-white/10 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-gold/50 backdrop-blur-md transition-all shadow-2xs group"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Return to shop</span>
+            <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 text-gold" />
+            <span>Return to Shop</span>
           </Link>
         )}
+
+        <span className="text-[11px] font-mono tracking-wider text-muted-foreground uppercase">
+          {step === "otp" ? "Step 2 of 2" : "Step 1 of 2"}
+        </span>
       </div>
 
-      {/* Main Card */}
-      <div className="w-full max-w-sm rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-8 shadow-xs">
+      {/* Main Elevated Luxury Card */}
+      <div className="w-full max-w-md sm:max-w-[460px] rounded-3xl border border-black/5 dark:border-white/10 bg-white/95 dark:bg-neutral-950/80 backdrop-blur-xl p-5 sm:p-7 shadow-2xl relative overflow-hidden text-foreground">
+        {/* Subtle Top Gold Filament */}
+        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-gold to-transparent opacity-90" />
+
         {/* Header */}
         <div className="text-center">
-          <Link href="/" className="inline-block group mb-3">
-            <Image
-              src="/images/logo.png"
-              alt="Ameer Perfumes Official Logo"
-              width={160}
-              height={90}
-              priority
-              className="h-12 w-auto mx-auto object-contain transition-transform group-hover:scale-105"
-            />
-          </Link>
+          <div className="flex justify-center mb-1.5">
+            <Link href="/" className="group inline-flex items-center justify-center">
+              <Image
+                src="/images/logo.png"
+                alt="Ameer Perfumes Official Logo"
+                width={140}
+                height={75}
+                priority
+                className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-105"
+              />
+            </Link>
+          </div>
 
           {step === "otp" ? (
             <>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/15 text-gold-dark dark:text-gold text-[10px] uppercase font-bold tracking-widest border border-gold/30 mb-2">
-                <ShieldCheck className="w-3.5 h-3.5" />
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/15 border border-gold/30 text-gold-dark dark:text-gold text-[10px] uppercase font-bold tracking-[0.2em] mb-2 shadow-2xs">
+                <ShieldCheck className="w-3.5 h-3.5 text-gold" />
                 <span>Security Verification</span>
               </div>
-              <h1 className="text-xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100 font-serif">
+              <h1 className="font-cinzel text-2xl sm:text-[26px] font-medium tracking-tight text-foreground">
                 Verify Your Email
               </h1>
-              <p className="mt-1 text-xs text-neutral-500 leading-relaxed">
-                We sent a 6-digit code from{" "}
-                <strong className="text-neutral-800 dark:text-neutral-200">
-                  noreply@ameerperfumespk.com
-                </strong>{" "}
-                to:
-              </p>
-              <p className="text-xs font-semibold text-gold-dark dark:text-gold mt-0.5 truncate">
-                {email}
-              </p>
+
+              {/* Destination Email Info Card */}
+              <div className="mt-3 p-3 rounded-2xl bg-neutral-50 dark:bg-white/5 border border-border/70 dark:border-white/10 flex items-center justify-between gap-3 text-left shadow-2xs">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center shrink-0 text-gold">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                      6-digit code dispatched to
+                    </p>
+                    <p className="text-xs sm:text-sm font-semibold text-foreground truncate">
+                      {email}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("form");
+                    setServerError(null);
+                  }}
+                  className="px-2.5 py-1 rounded-full text-xs font-semibold text-gold-dark dark:text-gold hover:bg-gold/10 transition-colors shrink-0 cursor-pointer"
+                >
+                  Change
+                </button>
+              </div>
             </>
           ) : (
             <>
-              <h1 className="text-xl font-normal tracking-tight text-neutral-900 dark:text-neutral-100">
-                Create account
+              <h1 className="font-cinzel text-xl sm:text-2xl font-medium tracking-tight text-foreground">
+                Create Account
               </h1>
-              <p className="mt-1 text-xs text-neutral-500">
-                Sign up for order tracking and exclusive updates.
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                Join Ameer Perfumes for seamless access &amp; private orders
               </p>
             </>
           )}
@@ -409,8 +451,8 @@ export default function RegisterPage() {
 
         {/* Server Error Alert */}
         {serverError && (
-          <div className="mt-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-700 dark:text-red-400 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
+          <div className="mt-3.5 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/50 text-xs text-rose-700 dark:text-rose-400 flex items-start gap-2.5 shadow-2xs">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
             <span className="leading-snug">{serverError}</span>
           </div>
         )}
@@ -419,23 +461,13 @@ export default function RegisterPage() {
         {/* STEP 2: 6-DIGIT OTP VERIFICATION SCREEN                 */}
         {/* ======================================================== */}
         {step === "otp" ? (
-          <div className="mt-6 space-y-5">
-            {/* Simulation Dev Helper (if running locally without live SMTP credentials) */}
-            {devOtpHint && (
-              <div className="p-2.5 rounded-xl bg-gold/10 border border-gold/30 text-[11px] text-neutral-700 dark:text-neutral-300 text-center">
-                <span>Dev Hint (Simulated OTP): </span>
-                <strong className="font-mono text-gold-dark dark:text-gold text-xs">
-                  {devOtpHint}
-                </strong>
-              </div>
-            )}
-
+          <div className="mt-5 space-y-4">
             {/* 6 Split Digit Inputs */}
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-neutral-500 text-center mb-3">
-                Enter 6-Digit Code
+              <label className="block text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground text-center mb-3">
+                Enter 6-Digit Verification Code
               </label>
-              <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+              <div className="flex items-center justify-between gap-1.5 sm:gap-2.5">
                 {otpDigits.map((digit, idx) => (
                   <input
                     key={idx}
@@ -451,25 +483,26 @@ export default function RegisterPage() {
                     onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                     onPaste={idx === 0 ? handleOtpPaste : undefined}
                     disabled={isVerifyingOtp}
-                    className={`w-11 h-13 sm:w-12 sm:h-14 text-center font-mono text-xl sm:text-2xl font-bold rounded-xl border bg-neutral-50/50 dark:bg-neutral-800/40 text-neutral-900 dark:text-white transition-all duration-200 focus:outline-none ${
+                    className={`w-11 h-14 sm:w-13 sm:h-16 text-center font-cinzel text-xl sm:text-2xl font-bold rounded-2xl border transition-all duration-300 focus:outline-none ${
                       digit
-                        ? "border-gold ring-1 ring-gold/40 bg-gold/5 text-gold-dark dark:text-gold"
-                        : "border-neutral-300 dark:border-neutral-700 focus:border-neutral-900 dark:focus:border-white"
+                        ? "border-gold ring-2 ring-gold/40 bg-gold/10 text-gold-dark dark:text-gold scale-[1.03] shadow-sm"
+                        : "border-border/80 dark:border-white/15 bg-neutral-50/50 dark:bg-white/5 text-foreground hover:border-gold/40 focus:border-gold focus:ring-2 focus:ring-gold/30"
                     }`}
                   />
                 ))}
               </div>
-              <p className="text-[11px] text-neutral-400 text-center mt-2">
-                Code expires in 10 minutes. Check your inbox &amp; spam folder.
+              <p className="text-[11px] text-muted-foreground text-center mt-2.5 flex items-center justify-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-gold shrink-0" />
+                <span>Code expires in 10 minutes. Check your inbox &amp; spam folder.</span>
               </p>
             </div>
 
-            {/* Verify Button */}
+            {/* Verify & Activate Button */}
             <button
               type="button"
               onClick={() => handleVerifyOtp()}
               disabled={isVerifyingOtp || otpDigits.some((d) => d === "")}
-              className="w-full h-12 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-sm font-semibold rounded-full flex items-center justify-center gap-2 transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed active:scale-98"
+              className="w-full h-11 sm:h-12 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal font-semibold text-xs uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-all duration-300 shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:scale-100 disabled:hover:bg-charcoal dark:disabled:hover:bg-gold cursor-pointer"
             >
               {isVerifyingOtp ? (
                 <>
@@ -484,22 +517,22 @@ export default function RegisterPage() {
               )}
             </button>
 
-            {/* Resend Cooldown Button */}
-            <div className="text-center pt-2 border-t border-neutral-100 dark:border-neutral-800">
-              <p className="text-xs text-neutral-500">
+            {/* Resend Cooldown Section */}
+            <div className="pt-2.5 border-t border-border/60 text-center">
+              <p className="text-xs text-muted-foreground">
                 Didn&apos;t receive the email?{" "}
                 {resendCooldown > 0 ? (
-                  <span className="font-semibold text-neutral-400">
-                    Resend in {resendCooldown}s
+                  <span className="font-semibold text-foreground/80">
+                    Resend in <span className="font-mono text-gold-dark dark:text-gold font-bold">{resendCooldown}s</span>
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={handleResendOtp}
                     disabled={isResendingOtp}
-                    className="font-semibold text-gold hover:text-gold-dark dark:hover:text-gold-light inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    className="font-semibold text-gold-dark dark:text-gold hover:underline inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
-                    {isResendingOtp && <Loader2 className="w-3 h-3 animate-spin" />}
+                    {isResendingOtp ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                     <span>Resend Code</span>
                   </button>
                 )}
@@ -510,97 +543,145 @@ export default function RegisterPage() {
           /* ======================================================== */
           /* STEP 1: INITIAL REGISTRATION FORM                       */
           /* ======================================================== */
-          <form onSubmit={handleSubmitForm} noValidate className="mt-6 space-y-4">
-            {/* Full Name */}
+          <form onSubmit={handleSubmitForm} noValidate className="mt-5 space-y-3.5">
+            {/* Full Name with Floating Notch Outline */}
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Full name *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => {
-                  setName(e.target.value);
-                  if (serverError) setServerError(null);
-                }}
-                onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
-                placeholder="Muhammad Hassan"
-                className={`w-full h-11 px-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none transition ${
+              <div
+                className={`relative rounded-2xl border transition-all duration-200 ${
                   nameError
-                    ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                    : "border-neutral-300 dark:border-neutral-700 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white focus:border-neutral-900"
+                    ? "border-rose-400 bg-rose-500/5 ring-1 ring-rose-400"
+                    : "border-border/80 dark:border-white/15 bg-white dark:bg-neutral-900/60 focus-within:border-gold focus-within:ring-1 focus-within:ring-gold/30"
                 }`}
-              />
+              >
+                <span
+                  className={`absolute -top-2.5 left-3.5 px-1.5 text-[11px] font-semibold rounded-sm bg-white dark:bg-neutral-950 transition-colors pointer-events-none ${
+                    nameError ? "text-rose-500" : "text-muted-foreground"
+                  }`}
+                >
+                  Full Name *
+                </span>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+                  placeholder="e.g. Muhammad Hassan"
+                  className="w-full h-11 px-3.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                />
+              </div>
               {nameError && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <p className="mt-1 px-1 text-[11px] text-rose-500 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>{nameError}</span>
                 </p>
               )}
             </div>
 
-            {/* Email */}
+            {/* Email Address with Floating Notch Outline */}
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Email address *
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (serverError) setServerError(null);
-                }}
-                onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
-                placeholder="mhassan@email.com"
-                className={`w-full h-11 px-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none transition ${
+              <div
+                className={`relative rounded-2xl border transition-all duration-200 ${
                   emailError
-                    ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                    : "border-neutral-300 dark:border-neutral-700 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white focus:border-neutral-900"
+                    ? "border-rose-400 bg-rose-500/5 ring-1 ring-rose-400"
+                    : "border-border/80 dark:border-white/15 bg-white dark:bg-neutral-900/60 focus-within:border-gold focus-within:ring-1 focus-within:ring-gold/30"
                 }`}
-              />
+              >
+                <span
+                  className={`absolute -top-2.5 left-3.5 px-1.5 text-[11px] font-semibold rounded-sm bg-white dark:bg-neutral-950 transition-colors pointer-events-none ${
+                    emailError ? "text-rose-500" : "text-muted-foreground"
+                  }`}
+                >
+                  Email Address *
+                </span>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
+                  placeholder="name@example.com"
+                  className="w-full h-11 px-3.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                />
+              </div>
               {emailError && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <p className="mt-1 px-1 text-[11px] text-rose-500 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>{emailError}</span>
                 </p>
               )}
             </div>
 
-            {/* Pakistani Mobile */}
+            {/* Mobile Number with Floating Notch Outline */}
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Pakistani mobile number <span className="text-neutral-400">(optional)</span>
-              </label>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => {
-                  setPhone(e.target.value);
-                  if (serverError) setServerError(null);
-                }}
-                onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
-                placeholder="03001234567"
-                className={`w-full h-11 px-3.5 text-sm bg-white dark:bg-neutral-900 border rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none transition ${
+              <div
+                className={`relative rounded-2xl border transition-all duration-200 ${
                   phoneError
-                    ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                    : "border-neutral-300 dark:border-neutral-700 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white focus:border-neutral-900"
+                    ? "border-rose-400 bg-rose-500/5 ring-1 ring-rose-400"
+                    : "border-border/80 dark:border-white/15 bg-white dark:bg-neutral-900/60 focus-within:border-gold focus-within:ring-1 focus-within:ring-gold/30"
                 }`}
-              />
+              >
+                <span
+                  className={`absolute -top-2.5 left-3.5 px-1.5 text-[11px] font-semibold rounded-sm bg-white dark:bg-neutral-950 transition-colors pointer-events-none ${
+                    phoneError ? "text-rose-500" : "text-muted-foreground"
+                  }`}
+                >
+                  Mobile Number <span className="text-[10px] font-normal opacity-80">(Optional)</span>
+                </span>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (serverError) setServerError(null);
+                  }}
+                  onBlur={() => setTouched((prev) => ({ ...prev, phone: true }))}
+                  placeholder="03001234567"
+                  className="w-full h-11 px-3.5 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
+                />
+              </div>
               {phoneError && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                <p className="mt-1 px-1 text-[11px] text-rose-500 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
                   <span>{phoneError}</span>
                 </p>
               )}
             </div>
 
-            {/* Password */}
+            {/* Password Field with Notched Outline & Real-Time Indicator */}
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Password *
-              </label>
-              <div className="relative">
+              <div
+                className={`relative rounded-2xl border transition-all duration-200 ${
+                  password.length > 0
+                    ? strengthLabel === "Strong"
+                      ? "border-emerald-500 bg-emerald-500/5 dark:bg-emerald-950/10"
+                      : strengthLabel === "Good"
+                      ? "border-emerald-500/80 bg-emerald-500/5"
+                      : strengthLabel === "Fair"
+                      ? "border-amber-400 bg-amber-500/5"
+                      : "border-rose-400 bg-rose-500/5"
+                    : "border-border/80 dark:border-white/15 bg-white dark:bg-neutral-900/60 focus-within:border-gold focus-within:ring-1 focus-within:ring-gold/30"
+                }`}
+              >
+                {/* Floating Notch Label positioned on top-left border */}
+                <span
+                  className={`absolute -top-2.5 left-3.5 px-1.5 text-[11px] font-semibold rounded-sm bg-white dark:bg-neutral-950 transition-colors pointer-events-none ${
+                    password.length > 0
+                      ? strengthLabel === "Strong" || strengthLabel === "Good"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : strengthLabel === "Fair"
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-rose-500"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  Password *
+                </span>
+
                 <input
                   type={showPassword ? "text" : "password"}
                   value={password}
@@ -609,77 +690,189 @@ export default function RegisterPage() {
                     if (serverError) setServerError(null);
                   }}
                   onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
-                  placeholder="Min. 8 characters"
-                  className="w-full h-11 px-3.5 pr-10 text-sm bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white focus:border-neutral-900 transition"
+                  placeholder="At least 8 characters"
+                  className="w-full h-11 px-3.5 pr-10 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition p-1 cursor-pointer"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
 
-              {/* Password Requirements Checklist */}
-              {password.length > 0 && (
-                <div className="mt-2.5 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200/80 dark:border-neutral-700/80 space-y-1 text-xs">
-                  <p className="font-medium text-neutral-500 dark:text-neutral-400 mb-1 text-[11px] uppercase tracking-wider">
-                    Password requirements:
-                  </p>
+              {/* Password Strength Header & Progress Bar */}
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center justify-between text-[11px] px-1">
+                  <span className="text-muted-foreground">
+                    Password Strength
+                  </span>
+                  <span
+                    className={`font-semibold ${
+                      strengthLabel === "Strong"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : strengthLabel === "Good"
+                        ? "text-emerald-500"
+                        : strengthLabel === "Fair"
+                        ? "text-amber-500"
+                        : strengthLabel === "Weak"
+                        ? "text-rose-500"
+                        : "text-muted-foreground"
+                    }`}
+                  >
+                    {strengthLabel || "Too Short"}
+                  </span>
+                </div>
+
+                {/* Progress Bar Line */}
+                <div className="h-1.5 w-full bg-neutral-200/80 dark:bg-white/10 rounded-full overflow-hidden">
                   <div
-                    className={`flex items-center gap-1.5 transition-colors ${
+                    className={`h-full transition-all duration-300 rounded-full ${
+                      strengthLabel === "Strong"
+                        ? "w-full bg-emerald-500"
+                        : strengthLabel === "Good"
+                        ? "w-3/4 bg-emerald-500"
+                        : strengthLabel === "Fair"
+                        ? "w-2/4 bg-amber-500"
+                        : strengthLabel === "Weak"
+                        ? "w-1/4 bg-rose-500"
+                        : "w-0 bg-neutral-300"
+                    }`}
+                  />
+                </div>
+
+                {/* 5 Badges with Checkmarks: 8 Chars, A-Z, a-z, 123, @#$ */}
+                <div className="flex items-center justify-between gap-1 pt-0.5 px-0.5 text-[10px]">
+                  {/* 8 Chars */}
+                  <div
+                    className={`inline-flex items-center gap-1 transition-colors ${
                       hasMinLength
                         ? "text-emerald-600 dark:text-emerald-400 font-medium"
-                        : "text-neutral-400"
+                        : "text-muted-foreground/70"
                     }`}
                   >
-                    <Check
-                      className={`h-3.5 w-3.5 ${
-                        hasMinLength ? "text-emerald-600 dark:text-emerald-400" : "text-neutral-300"
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 transition-colors ${
+                        hasMinLength
+                          ? "bg-emerald-500 text-white"
+                          : "bg-neutral-200 dark:bg-white/10 text-muted-foreground"
                       }`}
-                    />
-                    <span>At least 8 characters</span>
+                    >
+                      ✓
+                    </span>
+                    <span>8 Chars</span>
                   </div>
+
+                  {/* A-Z */}
                   <div
-                    className={`flex items-center gap-1.5 transition-colors ${
-                      hasLetter
+                    className={`inline-flex items-center gap-1 transition-colors ${
+                      hasUpper
                         ? "text-emerald-600 dark:text-emerald-400 font-medium"
-                        : "text-neutral-400"
+                        : "text-muted-foreground/70"
                     }`}
                   >
-                    <Check
-                      className={`h-3.5 w-3.5 ${
-                        hasLetter ? "text-emerald-600 dark:text-emerald-400" : "text-neutral-300"
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 transition-colors ${
+                        hasUpper
+                          ? "bg-emerald-500 text-white"
+                          : "bg-neutral-200 dark:bg-white/10 text-muted-foreground"
                       }`}
-                    />
-                    <span>At least one letter (a-z, A-Z)</span>
+                    >
+                      ✓
+                    </span>
+                    <span>A-Z</span>
                   </div>
+
+                  {/* a-z */}
                   <div
-                    className={`flex items-center gap-1.5 transition-colors ${
+                    className={`inline-flex items-center gap-1 transition-colors ${
+                      hasLower
+                        ? "text-emerald-600 dark:text-emerald-400 font-medium"
+                        : "text-muted-foreground/70"
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 transition-colors ${
+                        hasLower
+                          ? "bg-emerald-500 text-white"
+                          : "bg-neutral-200 dark:bg-white/10 text-muted-foreground"
+                      }`}
+                    >
+                      ✓
+                    </span>
+                    <span>a-z</span>
+                  </div>
+
+                  {/* 123 */}
+                  <div
+                    className={`inline-flex items-center gap-1 transition-colors ${
                       hasNumber
                         ? "text-emerald-600 dark:text-emerald-400 font-medium"
-                        : "text-neutral-400"
+                        : "text-muted-foreground/70"
                     }`}
                   >
-                    <Check
-                      className={`h-3.5 w-3.5 ${
-                        hasNumber ? "text-emerald-600 dark:text-emerald-400" : "text-neutral-300"
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 transition-colors ${
+                        hasNumber
+                          ? "bg-emerald-500 text-white"
+                          : "bg-neutral-200 dark:bg-white/10 text-muted-foreground"
                       }`}
-                    />
-                    <span>At least one number (0-9)</span>
+                    >
+                      ✓
+                    </span>
+                    <span>123</span>
+                  </div>
+
+                  {/* @#$ */}
+                  <div
+                    className={`inline-flex items-center gap-1 transition-colors ${
+                      hasSpecial
+                        ? "text-emerald-600 dark:text-emerald-400 font-medium"
+                        : "text-muted-foreground/70"
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 transition-colors ${
+                        hasSpecial
+                          ? "bg-emerald-500 text-white"
+                          : "bg-neutral-200 dark:bg-white/10 text-muted-foreground"
+                      }`}
+                    >
+                      ✓
+                    </span>
+                    <span>@#$</span>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
 
-            {/* Confirm Password */}
+            {/* Confirm Password with Matching Notched Outline */}
             <div>
-              <label className="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Confirm password *
-              </label>
-              <div className="relative">
+              <div
+                className={`relative rounded-2xl border transition-all duration-200 ${
+                  confirmPassword.length > 0
+                    ? passwordsMatch
+                      ? "border-emerald-500 bg-emerald-500/5 dark:bg-emerald-950/10"
+                      : "border-rose-400 bg-rose-500/5"
+                    : "border-border/80 dark:border-white/15 bg-white dark:bg-neutral-900/60 focus-within:border-gold focus-within:ring-1 focus-within:ring-gold/30"
+                }`}
+              >
+                {/* Floating Notch Label */}
+                <span
+                  className={`absolute -top-2.5 left-3.5 px-1.5 text-[11px] font-semibold rounded-sm bg-white dark:bg-neutral-950 transition-colors pointer-events-none ${
+                    confirmPassword.length > 0
+                      ? passwordsMatch
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-rose-500"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  Confirm Password *
+                </span>
+
                 <input
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
@@ -688,52 +881,51 @@ export default function RegisterPage() {
                     if (serverError) setServerError(null);
                   }}
                   onBlur={() => setTouched((prev) => ({ ...prev, confirmPassword: true }))}
-                  placeholder="Re-enter your password"
-                  className={`w-full h-11 px-3.5 pr-10 text-sm bg-white dark:bg-neutral-900 border rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none transition ${
-                    confirmPasswordError
-                      ? "border-red-500 focus:ring-1 focus:ring-red-500"
-                      : "border-neutral-300 dark:border-neutral-700 focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white focus:border-neutral-900"
-                  }`}
+                  placeholder="Re-enter password"
+                  className="w-full h-11 px-3.5 pr-10 text-sm bg-transparent text-foreground placeholder:text-muted-foreground/50 focus:outline-none"
                 />
+
                 <button
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition p-1 cursor-pointer"
                   aria-label={showConfirmPassword ? "Hide password" : "Show password"}
                 >
                   {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
-              {confirmPasswordError && (
-                <p className="mt-1 text-xs text-red-600 dark:text-red-400 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                  <span>{confirmPasswordError}</span>
-                </p>
+
+              {confirmPassword.length > 0 && (
+                <div className="flex items-center justify-between text-[11px] mt-1 px-1">
+                  {passwordsMatch ? (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
+                      <Check className="w-3.5 h-3.5" /> Passwords match
+                    </span>
+                  ) : (
+                    <span className="text-rose-500 font-medium flex items-center gap-1">
+                      <AlertCircle className="w-3.5 h-3.5" /> Passwords do not match
+                    </span>
+                  )}
+                </div>
               )}
             </div>
 
-            {/* Verification Notice */}
-            <div className="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-700/60 flex items-start gap-2.5">
-              <Mail className="w-4 h-4 text-gold shrink-0 mt-0.5" />
-              <p className="text-[11px] text-neutral-500 leading-snug">
-                A secure 6-digit verification code will be sent to your email from{" "}
-                <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                  noreply@ameerperfumespk.com
-                </span>{" "}
-                to activate your account.
-              </p>
-            </div>
+            {/* Micro Verification Note */}
+            <p className="text-[11px] text-muted-foreground text-center flex items-center justify-center gap-1.5 pt-0.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-gold shrink-0" />
+              <span>A 6-digit verification code will be sent to your email</span>
+            </p>
 
             {/* Submit Button */}
             <button
               type="submit"
               disabled={loading || !isPasswordValid || !passwordsMatch || !name.trim() || !isEmailValid}
-              className="w-full h-12 bg-neutral-900 hover:bg-black text-white dark:bg-white dark:text-black dark:hover:bg-neutral-100 text-sm font-semibold rounded-full flex items-center justify-center gap-2 transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed active:scale-98"
+              className="w-full h-11 sm:h-12 rounded-full bg-charcoal dark:bg-gold text-white dark:text-charcoal hover:bg-gold dark:hover:bg-gold-light hover:text-charcoal font-semibold text-xs uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-all duration-300 shadow-md hover:shadow-xl hover:scale-[1.01] active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>Creating Account &amp; Sending Code...</span>
+                  <span>Creating Account...</span>
                 </>
               ) : (
                 <span>Create Account</span>
@@ -743,11 +935,11 @@ export default function RegisterPage() {
         )}
 
         {/* Footer Link */}
-        <div className="mt-6 text-center text-xs text-neutral-500">
+        <div className="mt-4 pt-3 border-t border-border/50 text-center text-xs text-muted-foreground">
           Already have an account?{" "}
           <Link
             href="/login"
-            className="font-medium text-neutral-900 dark:text-neutral-100 underline underline-offset-4 hover:text-gold transition"
+            className="font-semibold text-foreground underline underline-offset-4 hover:text-gold transition"
           >
             Sign in
           </Link>
