@@ -169,8 +169,6 @@ export function CollectionGrid({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 lg:gap-8">
         {cards.map((card) => {
           const IconComponent = ICON_MAP[card.id] || UnisexIcon;
-          const isRemoteOptimized =
-            card.imageUrl.includes("cloudinary.com") || card.imageUrl.includes("unsplash.com");
 
           return (
             <Link

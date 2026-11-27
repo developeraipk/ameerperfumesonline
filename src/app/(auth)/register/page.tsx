@@ -98,13 +98,6 @@ export default function RegisterPage() {
       ? "Enter a valid 11-digit Pakistani mobile number (e.g. 03001234567)."
       : null;
 
-  const confirmPasswordError =
-    touched.confirmPassword && !confirmPassword
-      ? "Please confirm your password."
-      : touched.confirmPassword && confirmPassword && !passwordsMatch
-      ? "Passwords do not match."
-      : null;
-
   // Cooldown countdown timer for Resend Code
   useEffect(() => {
     if (resendCooldown <= 0) return;
