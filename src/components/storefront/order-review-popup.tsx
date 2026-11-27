@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Star, ShieldCheck, X, CheckCircle2, Sparkles, Send } from "lucide-react";
+import { Star, ShieldCheck, X, CheckCircle2, Send } from "lucide-react";
 import { toast } from "sonner";
 
 export interface ReviewableProduct {
@@ -147,8 +147,7 @@ export function OrderReviewPopup({
       <div className="bg-gradient-to-br from-neutral-900 to-[#161616] text-white rounded-2xl p-5 sm:p-6 shadow-md border border-gold/25 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-gold text-xs font-semibold uppercase tracking-widest">
-              <Sparkles className="w-3.5 h-3.5 text-gold" />
+            <div className="text-gold text-xs font-semibold uppercase tracking-widest">
               <span>Patron First Impression</span>
             </div>
             <h3 className="font-cinzel text-lg sm:text-xl font-medium tracking-wide text-white">
@@ -318,8 +317,7 @@ export function OrderReviewPopup({
               /* Review Form */
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <div className="flex items-center gap-1.5 text-gold-dark dark:text-gold text-[11px] font-bold uppercase tracking-widest">
-                    <Sparkles className="w-3.5 h-3.5" />
+                  <div className="text-gold-dark dark:text-gold text-[11px] font-bold uppercase tracking-widest">
                     <span>Verified Customer Review</span>
                   </div>
                   <h2 id="review-modal-title" className="font-cinzel text-xl font-semibold text-foreground mt-0.5">

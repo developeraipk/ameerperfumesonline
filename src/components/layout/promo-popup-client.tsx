@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { X, Copy, Check, ArrowRight, Sparkles } from "lucide-react";
+import { X, Copy, Check, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 interface PromoPopupClientProps {
@@ -111,8 +111,7 @@ export function PromoPopupClient({
 
             {/* Clean pill badge on image */}
             <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] tracking-[0.2em] uppercase font-semibold text-[#D4AF37] bg-black/70 backdrop-blur-md border border-[#D4AF37]/25 shadow-sm">
-                <Sparkles className="w-2.5 h-2.5 text-[#D4AF37]" />
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] tracking-[0.2em] uppercase font-semibold text-[#D4AF37] bg-black/70 backdrop-blur-md border border-[#D4AF37]/25 shadow-sm">
                 <span>35% Pure Extrait</span>
               </span>
             </div>
@@ -130,8 +129,7 @@ export function PromoPopupClient({
           {/* Top Event Badge */}
           {badge && (
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-semibold tracking-[0.22em] uppercase text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/25">
-                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+              <span className="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-semibold tracking-[0.22em] uppercase text-[#D4AF37] bg-[#D4AF37]/10 border border-[#D4AF37]/25">
                 <span>{badge}</span>
               </span>
             </div>
