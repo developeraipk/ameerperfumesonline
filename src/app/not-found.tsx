@@ -38,11 +38,11 @@ export default function NotFound() {
             <span>Explore Fragrances</span>
           </Link>
           <Link
-            href="/"
+            href="/shop"
             className="w-full sm:w-auto px-6 py-3 rounded-full border border-border text-foreground hover:bg-surface text-xs font-semibold tracking-wider transition inline-flex items-center justify-center gap-2"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Boutique</span>
+            <span>Return to Shop</span>
           </Link>
         </div>
       </div>

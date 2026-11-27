@@ -124,14 +124,14 @@ function LoginForm() {
       <div className="pointer-events-none absolute -top-40 -left-40 w-96 h-96 rounded-full bg-gold/15 dark:bg-gold/10 blur-3xl opacity-60" />
       <div className="pointer-events-none absolute -bottom-40 -right-40 w-96 h-96 rounded-full bg-amber-500/10 dark:bg-gold/5 blur-3xl opacity-60" />
 
-      {/* Back to Home Pill */}
+      {/* Back to Shop Pill */}
       <div className="w-full max-w-md sm:max-w-[460px] mb-4">
         <Link
-          href="/"
+          href="/shop"
           className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-surface/80 dark:bg-white/5 border border-border/80 dark:border-white/10 text-xs font-medium text-muted-foreground hover:text-foreground hover:border-gold/50 backdrop-blur-md transition-all shadow-2xs group"
         >
           <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5 text-gold" />
-          <span>Return to Boutique</span>
+          <span>Return to Shop</span>
         </Link>
       </div>
 
