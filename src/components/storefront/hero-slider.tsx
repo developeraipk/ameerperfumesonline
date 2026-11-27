@@ -355,7 +355,7 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
         </div>
 
         {/* Bottom Line / Pagination Dots */}
-        <div className="flex items-center justify-between pb-1 text-xs text-white/50 border-t border-white/10 pt-3">
+        <div className="flex items-center justify-start pb-1 text-xs text-white/50 border-t border-white/10 pt-3">
           <div className="flex items-center gap-1.5">
             {slides.map((_, idx) => (
               <button
@@ -368,10 +368,6 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
               />
             ))}
           </div>
-
-          <span className="text-[10px] tracking-widest uppercase text-white/60 font-mono hidden sm:inline-block">
-            Auto-Advancing Showcase
-          </span>
         </div>
       </div>
     </section>
