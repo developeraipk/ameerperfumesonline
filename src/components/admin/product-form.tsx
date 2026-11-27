@@ -11,7 +11,6 @@ import {
   Star,
   AlertCircle,
   Loader2,
-  Zap,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -892,50 +891,52 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800">
               <div>
                 <h2 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-                  Perfume Photography & Showcase Angles (3 Views)
+                  Perfume Showcase Photography (3 Views)
                 </h2>
                 <p className="text-xs text-neutral-500 mt-1">
-                  Customers view 3 high-resolution angles of each perfume. <strong>Slot 1 is the Default Display Image</strong> used across catalog cards, search, and the hero flacon.
+                  Three high-resolution perspectives: default cover flacon, bottle details, and luxury packaging.
                 </p>
               </div>
 
               {/* Status Badge */}
               <div className="shrink-0">
                 {images.length >= 3 ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>All 3 Views Ready ({images.length} photos)</span>
+                    <span>3 of 3 Views Configured</span>
                   </span>
                 ) : images.length > 0 ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-semibold">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-300 text-xs font-medium">
                     <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{images.length}/3 Uploaded (Add {3 - images.length} more)</span>
+                    <span>{images.length}/3 Configured (Add {3 - images.length})</span>
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 text-xs font-medium">
                     <Info className="w-3.5 h-3.5" />
-                    <span>0/3 Photos Uploaded</span>
+                    <span>0/3 Views Configured</span>
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Top Quick Actions Bar (Bulk Files or Bulk URLs) */}
-            <div className="p-4 rounded-xl bg-gradient-to-r from-neutral-900 via-neutral-800 to-neutral-900 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-300">
-                  <Zap className="w-4 h-4 text-amber-400" />
-                  <span>Fast Upload Studio (Files or Web URLs)</span>
+            {/* Clean Studio Actions Toolbar */}
+            <div className="p-4 sm:p-4.5 rounded-2xl bg-neutral-50/80 dark:bg-neutral-800/40 border border-neutral-200/80 dark:border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-amber-500" />
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
+                    Fast Upload Studio
+                  </h3>
                 </div>
-                <p className="text-xs text-neutral-300">
-                  Upload files from your device, or paste direct URLs for all 3 views simultaneously.
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Select 3 photos from your device, or paste web URLs for instant import.
                 </p>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Multi-File Upload Button */}
                 <label className="cursor-pointer">
-                  <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition shadow-sm">
+                  <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white dark:bg-white dark:hover:bg-neutral-100 dark:text-neutral-900 text-xs font-medium transition shadow-xs">
                     {uploadingImage ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -965,20 +966,20 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                 <button
                   type="button"
                   onClick={() => setShowBulkUrlModal(!showBulkUrlModal)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium transition border border-white/15 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-medium transition border border-neutral-200 dark:border-neutral-700 cursor-pointer shadow-2xs"
                 >
-                  <LinkIcon className="w-3.5 h-3.5 text-amber-400" />
-                  <span>{showBulkUrlModal ? "Close URLs Panel" : "Paste 3 URLs"}</span>
+                  <LinkIcon className="w-3.5 h-3.5 text-neutral-500" />
+                  <span>{showBulkUrlModal ? "Close URLs" : "Paste 3 URLs"}</span>
                 </button>
 
                 {/* Quick Demo Views */}
                 <button
                   type="button"
                   onClick={loadLuxuryDemoImages}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 text-neutral-300 hover:text-white text-xs transition border border-white/10 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 hover:bg-white/80 dark:hover:bg-neutral-800/80 text-xs font-medium transition border border-transparent hover:border-neutral-200 dark:hover:border-neutral-700 cursor-pointer"
                   title="Populate with 3 high-res luxury demo views for testing"
                 >
-                  <Wand2 className="w-3.5 h-3.5 text-neutral-400" />
+                  <Wand2 className="w-3.5 h-3.5 text-amber-500" />
                   <span>Demo Photos</span>
                 </button>
               </div>
@@ -986,12 +987,12 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
             {/* Bulk 3-URL Studio Drawer (Collapsible) */}
             {showBulkUrlModal && (
-              <div className="p-5 rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50/80 dark:bg-neutral-800/40 space-y-4 shadow-sm animate-in fade-in-50 duration-200">
+              <div className="p-5 rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50/60 dark:bg-neutral-800/30 space-y-4 shadow-sm animate-in fade-in-50 duration-200">
                 <div className="flex items-center justify-between pb-2 border-b border-neutral-200 dark:border-neutral-700">
                   <div className="flex items-center gap-2">
-                    <LinkIcon className="w-4 h-4 text-amber-500" />
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
-                      Paste 3 Perfume Image URLs at Once
+                    <LinkIcon className="w-4 h-4 text-neutral-500" />
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
+                      Paste 3 Image URLs
                     </h3>
                   </div>
                   <button
@@ -1007,15 +1008,15 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                   {/* Cover URL */}
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                      ★ Slot 1: Default Display Cover URL *
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      Slot 1: Default Cover URL *
                     </label>
                     <input
                       type="url"
                       value={bulkUrlCover}
                       onChange={(e) => setBulkUrlCover(e.target.value)}
-                      placeholder="https://images.unsplash.com/... (Cover)"
-                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      placeholder="https://... (Cover)"
+                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -1033,15 +1034,15 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
                   {/* Angle 1 URL */}
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-blue-700 dark:text-blue-400">
-                      Slot 2: Angle 1 (Bottle Detail & Cap)
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      Slot 2: Angle 1 (Bottle Detail)
                     </label>
                     <input
                       type="url"
                       value={bulkUrlAngle1}
                       onChange={(e) => setBulkUrlAngle1(e.target.value)}
-                      placeholder="https://images.unsplash.com/... (Angle 1)"
-                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      placeholder="https://... (Angle 1)"
+                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -1059,15 +1060,15 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
                   {/* Angle 2 URL */}
                   <div className="space-y-1.5">
-                    <label className="block text-[11px] font-bold text-purple-700 dark:text-purple-400">
+                    <label className="block text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
                       Slot 3: Angle 2 (Box & Packaging)
                     </label>
                     <input
                       type="url"
                       value={bulkUrlAngle2}
                       onChange={(e) => setBulkUrlAngle2(e.target.value)}
-                      placeholder="https://images.unsplash.com/... (Angle 2)"
-                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                      placeholder="https://... (Angle 2)"
+                      className="w-full h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                       onKeyDown={(e) => {
                         if (e.key === "Enter") {
                           e.preventDefault();
@@ -1086,7 +1087,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
                 <div className="flex items-center justify-between pt-2">
                   <p className="text-[11px] text-neutral-500">
-                    Enter image links and click Apply. Live preview displays above instantly.
+                    Links are validated and applied instantly to the 3 perspective slots.
                   </p>
                   <div className="flex items-center gap-2">
                     <button
@@ -1099,7 +1100,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                     <button
                       type="button"
                       onClick={handleApplyBulkUrls}
-                      className="px-4 py-1.5 rounded-lg bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-black text-xs font-bold transition shadow-xs cursor-pointer"
+                      className="px-4 py-1.5 rounded-lg bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-black text-xs font-medium transition shadow-xs cursor-pointer"
                     >
                       Apply All 3 Views
                     </button>
@@ -1109,64 +1110,78 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
             )}
 
             {/* The 3 Dedicated Angle Slots */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 pt-1">
               {/* SLOT 1: DEFAULT DISPLAY IMAGE (MAIN COVER) */}
               <div
-                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all ${
+                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 ${
                   images[0]
-                    ? "bg-amber-50/40 dark:bg-amber-950/20 border-amber-400/60 ring-2 ring-amber-500/20"
-                    : "bg-white dark:bg-neutral-900 border-2 border-dashed border-amber-400/50"
+                    ? "bg-amber-500/[0.015] border-amber-400/60 dark:border-amber-500/40 ring-1 ring-amber-400/20"
+                    : "bg-white dark:bg-neutral-900 border-neutral-200/90 dark:border-neutral-800 hover:border-amber-400/50"
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500 text-black text-[10.5px] font-bold uppercase tracking-wider shadow-xs">
-                      <Star className="w-3 h-3 fill-black text-black" />
-                      <span>Default Display Image</span>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-400 text-[11px] font-semibold tracking-wide">
+                      <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                      <span>Default Cover</span>
                     </span>
-                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                      Slot 1 (Cover)
+                    <span className="text-[11px] font-medium text-neutral-400">
+                      Slot 1
                     </span>
                   </div>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mb-3 leading-relaxed">
-                    <strong>Primary Storefront Cover:</strong> Displayed on catalog cards, homepage, search, and as the initial view on product page.
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mb-3.5 line-clamp-1">
+                    Primary storefront catalog & hero flacon view
                   </p>
 
                   {images[0] ? (
-                    <div className="relative aspect-4/3 sm:aspect-square w-full rounded-xl overflow-hidden border border-amber-500/40 bg-neutral-100 dark:bg-neutral-800 shadow-inner group">
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
                         src={images[0].url}
                         alt={images[0].altText || "Default Display Cover"}
                         fill
-                        className="object-contain p-2 transition-transform duration-300 group-hover:scale-102"
+                        className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
                       />
-                      <div className="absolute top-2 left-2 bg-black/85 backdrop-blur-md text-amber-400 px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-xs border border-amber-400/30">
-                        <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" />
-                        Default Cover
+                      <div className="absolute top-2.5 left-2.5 bg-black/75 backdrop-blur-md text-amber-300 px-2.5 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 border border-white/10 shadow-xs">
+                        <Star className="w-2.5 h-2.5 fill-amber-300 text-amber-300" />
+                        <span>Main Cover</span>
                       </div>
                     </div>
                   ) : (
-                    <div className="aspect-4/3 sm:aspect-square w-full rounded-xl border-2 border-dashed border-amber-400/60 flex flex-col items-center justify-center p-4 text-center bg-amber-50/30 dark:bg-amber-950/10">
-                      <Upload className="w-7 h-7 text-amber-500 mb-2" />
-                      <p className="text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                        Default Cover Missing
-                      </p>
-                      <p className="text-[11px] text-neutral-500 mt-1 max-w-[200px]">
-                        Upload file or paste direct image URL
-                      </p>
-                    </div>
+                    <label className="cursor-pointer block group">
+                      <div className="aspect-square w-full rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/20 group-hover:bg-amber-500/[0.04] group-hover:border-amber-500/40 transition-all flex flex-col items-center justify-center p-5 text-center">
+                        <div className="w-10 h-10 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center mb-2.5 shadow-2xs group-hover:scale-105 group-hover:border-amber-500/30 transition-all">
+                          <Upload className="w-4 h-4 text-neutral-500 group-hover:text-amber-600 transition-colors" />
+                        </div>
+                        <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors">
+                          Upload Cover Image
+                        </p>
+                        <p className="text-[11px] text-neutral-400 mt-0.5">
+                          Click to browse or drop file
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          if (e.target.files) handleUploadFiles(e.target.files, 0);
+                          e.target.value = "";
+                        }}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                    </label>
                   )}
                 </div>
 
                 {/* Inline URL Input for Slot 1 */}
                 {activeUrlSlot === 0 ? (
-                  <div className="p-3 bg-white dark:bg-neutral-900 border border-amber-400 dark:border-amber-600 rounded-xl space-y-2 mt-3">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                      <span>Paste Image URL for Default Cover</span>
+                  <div className="p-3 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-300 dark:border-neutral-700 rounded-xl space-y-2 mt-3 animate-in fade-in-50 duration-150">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      <span>Cover Image URL</span>
                       <button
                         type="button"
                         onClick={() => setActiveUrlSlot(null)}
-                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer p-0.5"
                       >
                         ✕
                       </button>
@@ -1185,11 +1200,11 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                         }
                       }}
                       placeholder="https://..."
-                      className="w-full h-8 px-2.5 text-xs bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
+                      className="w-full h-8 px-2.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-amber-500"
                       autoFocus
                     />
                     {slotUrlInput.trim() && (
-                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800">
+                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={slotUrlInput.trim()}
@@ -1208,7 +1223,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       <button
                         type="button"
                         onClick={() => handleApplySlotUrl(0)}
-                        className="flex-1 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition cursor-pointer"
+                        className="flex-1 h-7 rounded-lg bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium transition cursor-pointer"
                       >
                         Set as Cover
                       </button>
@@ -1225,9 +1240,9 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 pt-3 border-t border-neutral-200/80 dark:border-neutral-800 flex items-center gap-2">
+                  <div className="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center gap-2">
                     <label className="flex-1 cursor-pointer">
-                      <span className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-neutral-900 hover:bg-black dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 text-white text-[11px] font-semibold transition shadow-xs">
+                      <span className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-900 hover:bg-black dark:bg-neutral-100 dark:hover:bg-white dark:text-neutral-900 text-white text-xs font-medium transition shadow-2xs">
                         <Upload className="w-3.5 h-3.5" />
                         <span>{images[0] ? "Replace File" : "Upload File"}</span>
                       </span>
@@ -1245,10 +1260,10 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                     <button
                       type="button"
                       onClick={() => openSlotUrlInput(0)}
-                      className="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
+                      className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-medium transition cursor-pointer flex items-center gap-1 shadow-2xs"
                       title="Paste image URL for Slot 1"
                     >
-                      <LinkIcon className="w-3 h-3 text-amber-500" />
+                      <LinkIcon className="w-3 h-3 text-neutral-500" />
                       <span>URL</span>
                     </button>
                     {images[0] && (
@@ -1267,54 +1282,71 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
               {/* SLOT 2: ANGLE VIEW 1 (BOTTLE DETAIL & CAP) */}
               <div
-                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all ${
+                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 ${
                   images[1]
-                    ? "bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800"
-                    : "bg-white dark:bg-neutral-900 border-2 border-dashed border-neutral-300 dark:border-neutral-700"
+                    ? "bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 ring-1 ring-neutral-200 dark:ring-neutral-800"
+                    : "bg-white dark:bg-neutral-900 border-neutral-200/90 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700"
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-[10.5px] font-bold uppercase tracking-wider">
-                      <span>Angle View 1</span>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium tracking-wide">
+                      <span>Angle 1 · Bottle Detail</span>
                     </span>
-                    <span className="text-[11px] font-bold text-neutral-500">Slot 2</span>
+                    <span className="text-[11px] font-medium text-neutral-400">Slot 2</span>
                   </div>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mb-3 leading-relaxed">
-                    <strong>Detail & Hover Flip:</strong> Flips on hover in catalog cards, 2nd view in product page gallery.
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mb-3.5 line-clamp-1">
+                    Detail & hover flip view in catalog cards
                   </p>
 
                   {images[1] ? (
-                    <div className="relative aspect-4/3 sm:aspect-square w-full rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 shadow-inner group">
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
                         src={images[1].url}
                         alt={images[1].altText || "Angle 1"}
                         fill
-                        className="object-contain p-2 transition-transform duration-300 group-hover:scale-102"
+                        className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
                       />
+                      <div className="absolute top-2.5 left-2.5 bg-black/75 backdrop-blur-md text-neutral-200 px-2.5 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 border border-white/10 shadow-xs">
+                        <span>Angle 1</span>
+                      </div>
                     </div>
                   ) : (
-                    <div className="aspect-4/3 sm:aspect-square w-full rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 flex flex-col items-center justify-center p-4 text-center bg-neutral-50 dark:bg-neutral-800/40">
-                      <Upload className="w-6 h-6 text-neutral-400 mb-2" />
-                      <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                        Angle 1 (Bottle Detail)
-                      </p>
-                      <p className="text-[11px] text-neutral-400 mt-1 max-w-[200px]">
-                        Cap, atomizer, or bottle side view
-                      </p>
-                    </div>
+                    <label className="cursor-pointer block group">
+                      <div className="aspect-square w-full rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/20 group-hover:bg-neutral-100/60 dark:group-hover:bg-neutral-800/40 transition-all flex flex-col items-center justify-center p-5 text-center">
+                        <div className="w-10 h-10 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center mb-2.5 shadow-2xs group-hover:scale-105 transition-all">
+                          <Upload className="w-4 h-4 text-neutral-500" />
+                        </div>
+                        <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                          Upload Detail Angle
+                        </p>
+                        <p className="text-[11px] text-neutral-400 mt-0.5">
+                          Cap, atomizer, or flacon side
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          if (e.target.files) handleUploadFiles(e.target.files, 1);
+                          e.target.value = "";
+                        }}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                    </label>
                   )}
                 </div>
 
                 {/* Inline URL Input for Slot 2 */}
                 {activeUrlSlot === 1 ? (
-                  <div className="p-3 bg-white dark:bg-neutral-900 border border-blue-400 dark:border-blue-600 rounded-xl space-y-2 mt-3">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-blue-700 dark:text-blue-400">
-                      <span>Paste Image URL for Angle 1</span>
+                  <div className="p-3 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-300 dark:border-neutral-700 rounded-xl space-y-2 mt-3 animate-in fade-in-50 duration-150">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      <span>Angle 1 Image URL</span>
                       <button
                         type="button"
                         onClick={() => setActiveUrlSlot(null)}
-                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer p-0.5"
                       >
                         ✕
                       </button>
@@ -1333,11 +1365,11 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                         }
                       }}
                       placeholder="https://..."
-                      className="w-full h-8 px-2.5 text-xs bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="w-full h-8 px-2.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                       autoFocus
                     />
                     {slotUrlInput.trim() && (
-                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800">
+                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={slotUrlInput.trim()}
@@ -1356,7 +1388,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       <button
                         type="button"
                         onClick={() => handleApplySlotUrl(1)}
-                        className="flex-1 h-7 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer"
+                        className="flex-1 h-7 rounded-lg bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium transition cursor-pointer"
                       >
                         Set as Angle 1
                       </button>
@@ -1373,20 +1405,20 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 pt-3 border-t border-neutral-200/80 dark:border-neutral-800 flex flex-col gap-2">
+                  <div className="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex flex-col gap-2">
                     {images[1] && (
                       <button
                         type="button"
                         onClick={() => setPrimaryImage(1)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition border border-amber-300 dark:border-amber-800 cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-neutral-50 hover:bg-amber-50 dark:bg-neutral-800 dark:hover:bg-amber-950/40 text-neutral-700 hover:text-amber-700 dark:text-neutral-300 dark:hover:text-amber-300 text-[11px] font-medium transition border border-neutral-200 dark:border-neutral-700 hover:border-amber-300 cursor-pointer"
                       >
-                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                        <span>Make Default Cover</span>
+                        <Star className="w-3 h-3 text-amber-500" />
+                        <span>Promote to Main Cover</span>
                       </button>
                     )}
                     <div className="flex items-center gap-2">
                       <label className="flex-1 cursor-pointer">
-                        <span className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-[11px] font-medium transition">
+                        <span className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-medium transition shadow-2xs">
                           <Upload className="w-3.5 h-3.5" />
                           <span>{images[1] ? "Replace File" : "Upload File"}</span>
                         </span>
@@ -1404,10 +1436,10 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       <button
                         type="button"
                         onClick={() => openSlotUrlInput(1)}
-                        className="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-medium transition cursor-pointer flex items-center gap-1 shadow-2xs"
                         title="Paste URL for Angle 1"
                       >
-                        <LinkIcon className="w-3 h-3 text-blue-500" />
+                        <LinkIcon className="w-3 h-3 text-neutral-500" />
                         <span>URL</span>
                       </button>
                       {images[1] && (
@@ -1427,54 +1459,71 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
 
               {/* SLOT 3: ANGLE VIEW 2 (PACKAGING & PRESENTATION) */}
               <div
-                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all ${
+                className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 ${
                   images[2]
-                    ? "bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800"
-                    : "bg-white dark:bg-neutral-900 border-2 border-dashed border-neutral-300 dark:border-neutral-700"
+                    ? "bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-800 ring-1 ring-neutral-200 dark:ring-neutral-800"
+                    : "bg-white dark:bg-neutral-900 border-neutral-200/90 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700"
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-100 dark:bg-purple-950 text-purple-800 dark:text-purple-300 text-[10.5px] font-bold uppercase tracking-wider">
-                      <span>Angle View 2</span>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium tracking-wide">
+                      <span>Angle 2 · Box & Packaging</span>
                     </span>
-                    <span className="text-[11px] font-bold text-neutral-500">Slot 3</span>
+                    <span className="text-[11px] font-medium text-neutral-400">Slot 3</span>
                   </div>
-                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mb-3 leading-relaxed">
-                    <strong>Box & Packaging:</strong> Luxury box presentation, collector unboxing view, or 3rd angle in gallery.
+                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mb-3.5 line-clamp-1">
+                    Presentation box & collector unboxing view
                   </p>
 
                   {images[2] ? (
-                    <div className="relative aspect-4/3 sm:aspect-square w-full rounded-xl overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 shadow-inner group">
+                    <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
                         src={images[2].url}
                         alt={images[2].altText || "Angle 2"}
                         fill
-                        className="object-contain p-2 transition-transform duration-300 group-hover:scale-102"
+                        className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
                       />
+                      <div className="absolute top-2.5 left-2.5 bg-black/75 backdrop-blur-md text-neutral-200 px-2.5 py-0.5 rounded-full text-[10px] font-semibold flex items-center gap-1 border border-white/10 shadow-xs">
+                        <span>Angle 2</span>
+                      </div>
                     </div>
                   ) : (
-                    <div className="aspect-4/3 sm:aspect-square w-full rounded-xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 flex flex-col items-center justify-center p-4 text-center bg-neutral-50 dark:bg-neutral-800/40">
-                      <Upload className="w-6 h-6 text-neutral-400 mb-2" />
-                      <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                        Angle 2 (Box / Packaging)
-                      </p>
-                      <p className="text-[11px] text-neutral-400 mt-1 max-w-[200px]">
-                        Presentation box or aesthetic angle
-                      </p>
-                    </div>
+                    <label className="cursor-pointer block group">
+                      <div className="aspect-square w-full rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/20 group-hover:bg-neutral-100/60 dark:group-hover:bg-neutral-800/40 transition-all flex flex-col items-center justify-center p-5 text-center">
+                        <div className="w-10 h-10 rounded-full bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 flex items-center justify-center mb-2.5 shadow-2xs group-hover:scale-105 transition-all">
+                          <Upload className="w-4 h-4 text-neutral-500" />
+                        </div>
+                        <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                          Upload Packaging Angle
+                        </p>
+                        <p className="text-[11px] text-neutral-400 mt-0.5">
+                          Presentation box or unboxing view
+                        </p>
+                      </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={(e) => {
+                          if (e.target.files) handleUploadFiles(e.target.files, 2);
+                          e.target.value = "";
+                        }}
+                        disabled={uploadingImage}
+                        className="hidden"
+                      />
+                    </label>
                   )}
                 </div>
 
                 {/* Inline URL Input for Slot 3 */}
                 {activeUrlSlot === 2 ? (
-                  <div className="p-3 bg-white dark:bg-neutral-900 border border-purple-400 dark:border-purple-600 rounded-xl space-y-2 mt-3">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-purple-700 dark:text-purple-400">
-                      <span>Paste Image URL for Angle 2</span>
+                  <div className="p-3 bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-300 dark:border-neutral-700 rounded-xl space-y-2 mt-3 animate-in fade-in-50 duration-150">
+                    <div className="flex items-center justify-between text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+                      <span>Angle 2 Image URL</span>
                       <button
                         type="button"
                         onClick={() => setActiveUrlSlot(null)}
-                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer"
+                        className="text-neutral-400 hover:text-neutral-600 cursor-pointer p-0.5"
                       >
                         ✕
                       </button>
@@ -1493,11 +1542,11 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                         }
                       }}
                       placeholder="https://..."
-                      className="w-full h-8 px-2.5 text-xs bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-purple-500"
+                      className="w-full h-8 px-2.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
                       autoFocus
                     />
                     {slotUrlInput.trim() && (
-                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800">
+                      <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={slotUrlInput.trim()}
@@ -1516,7 +1565,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       <button
                         type="button"
                         onClick={() => handleApplySlotUrl(2)}
-                        className="flex-1 h-7 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition cursor-pointer"
+                        className="flex-1 h-7 rounded-lg bg-neutral-900 hover:bg-black dark:bg-white dark:hover:bg-neutral-100 text-white dark:text-neutral-900 text-xs font-medium transition cursor-pointer"
                       >
                         Set as Angle 2
                       </button>
@@ -1533,20 +1582,20 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 pt-3 border-t border-neutral-200/80 dark:border-neutral-800 flex flex-col gap-2">
+                  <div className="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex flex-col gap-2">
                     {images[2] && (
                       <button
                         type="button"
                         onClick={() => setPrimaryImage(2)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:hover:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-xs font-semibold transition border border-amber-300 dark:border-amber-800 cursor-pointer"
+                        className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-lg bg-neutral-50 hover:bg-amber-50 dark:bg-neutral-800 dark:hover:bg-amber-950/40 text-neutral-700 hover:text-amber-700 dark:text-neutral-300 dark:hover:text-amber-300 text-[11px] font-medium transition border border-neutral-200 dark:border-neutral-700 hover:border-amber-300 cursor-pointer"
                       >
-                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                        <span>Make Default Cover</span>
+                        <Star className="w-3 h-3 text-amber-500" />
+                        <span>Promote to Main Cover</span>
                       </button>
                     )}
                     <div className="flex items-center gap-2">
                       <label className="flex-1 cursor-pointer">
-                        <span className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-[11px] font-medium transition">
+                        <span className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-medium transition shadow-2xs">
                           <Upload className="w-3.5 h-3.5" />
                           <span>{images[2] ? "Replace File" : "Upload File"}</span>
                         </span>
@@ -1564,10 +1613,10 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       <button
                         type="button"
                         onClick={() => openSlotUrlInput(2)}
-                        className="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-medium transition cursor-pointer flex items-center gap-1 shadow-2xs"
                         title="Paste URL for Angle 2"
                       >
-                        <LinkIcon className="w-3 h-3 text-purple-500" />
+                        <LinkIcon className="w-3 h-3 text-neutral-500" />
                         <span>URL</span>
                       </button>
                       {images[2] && (
