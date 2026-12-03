@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  output: "standalone",
   poweredByHeader: false,
   compress: true,
   allowedDevOrigins: ["127.0.0.1", "localhost", "192.168.1.14", "192.168.1.3", "0.0.0.0"],

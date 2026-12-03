@@ -1,17 +1,41 @@
 import { z } from "zod";
 
+const emptyToUndefined = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
 const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required").optional().default("mysql://root:@localhost:3306/ameer_perfumes"),
-  AUTH_SECRET: z.string().min(16, "AUTH_SECRET must be at least 16 characters long").optional().default("default-development-auth-secret-key-32chars"),
-  NEXTAUTH_URL: z.string().url().optional().default("http://localhost:3000"),
+  NODE_ENV: z.preprocess(
+    emptyToUndefined,
+    z.enum(["development", "test", "production"]).default("development")
+  ),
+  DATABASE_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().min(1, "DATABASE_URL is required").optional().default("mysql://root:@localhost:3306/ameer_perfumes")
+  ),
+  AUTH_SECRET: z.preprocess(
+    emptyToUndefined,
+    z.string().min(16, "AUTH_SECRET must be at least 16 characters long").optional().default("default-development-auth-secret-key-32chars")
+  ),
+  NEXTAUTH_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().optional().default("http://localhost:3000")
+  ),
   CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
   CLOUDINARY_API_KEY: z.string().optional().default(""),
   CLOUDINARY_API_SECRET: z.string().optional().default(""),
-  NEXT_PUBLIC_APP_URL: z.string().url().optional().default("http://localhost:3000"),
+  NEXT_PUBLIC_APP_URL: z.preprocess(
+    emptyToUndefined,
+    z.string().url().optional().default("http://localhost:3000")
+  ),
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().optional().default(""),
-  NEXT_PUBLIC_DEFAULT_CURRENCY: z.string().default("PKR"),
-  NEXT_PUBLIC_STORE_NAME: z.string().default("Ameer Perfumes"),
+  NEXT_PUBLIC_DEFAULT_CURRENCY: z.preprocess(
+    emptyToUndefined,
+    z.string().default("PKR")
+  ),
+  NEXT_PUBLIC_STORE_NAME: z.preprocess(
+    emptyToUndefined,
+    z.string().default("Ameer Perfumes")
+  ),
 });
 
 const parsed = envSchema.safeParse({
