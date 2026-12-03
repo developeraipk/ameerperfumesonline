@@ -7,7 +7,7 @@ import { CollectionGrid, GenderCollectionsData } from "@/components/storefront/c
 import { FeaturedProducts } from "@/components/storefront/featured-products";
 import { Testimonials } from "@/components/storefront/testimonials";
 
-export const revalidate = 180; // ISR cache for 3 minutes
+export const dynamic = "force-dynamic";
 
 const getGenderCollectionsSetting = unstable_cache(
   async () => {
@@ -21,33 +21,38 @@ const getGenderCollectionsSetting = unstable_cache(
 
 export default async function HomePage() {
   // Fetch Top 5 Bestsellers (guaranteeing at least 5 items)
-  let bestsellersRaw = await ProductService.getBestsellers(5);
-  if (bestsellersRaw.length < 5) {
-    const existingIds = bestsellersRaw.map((p) => p.id);
-    const fallbackProducts = await prisma.product.findMany({
-      where: {
-        status: ProductStatus.ACTIVE,
-        id: { notIn: existingIds },
-      },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        brand: true,
-        shortDescription: true,
-        isFeatured: true,
-        isBestseller: true,
-        images: { select: { url: true, altText: true }, orderBy: { displayOrder: "asc" } },
-        variants: {
-          where: { isAvailable: true },
-          orderBy: { price: "asc" },
-          select: { id: true, sku: true, size: true, price: true, compareAtPrice: true, stockQuantity: true },
+  let bestsellersRaw: Awaited<ReturnType<typeof ProductService.getBestsellers>> = [];
+  try {
+    bestsellersRaw = await ProductService.getBestsellers(5);
+    if (bestsellersRaw.length < 5) {
+      const existingIds = bestsellersRaw.map((p) => p.id);
+      const fallbackProducts = await prisma.product.findMany({
+        where: {
+          status: ProductStatus.ACTIVE,
+          id: { notIn: existingIds },
         },
-      },
-      take: 5 - bestsellersRaw.length,
-      orderBy: { createdAt: "desc" },
-    });
-    bestsellersRaw = [...bestsellersRaw, ...fallbackProducts];
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          brand: true,
+          shortDescription: true,
+          isFeatured: true,
+          isBestseller: true,
+          images: { select: { url: true, altText: true }, orderBy: { displayOrder: "asc" } },
+          variants: {
+            where: { isAvailable: true },
+            orderBy: { price: "asc" },
+            select: { id: true, sku: true, size: true, price: true, compareAtPrice: true, stockQuantity: true },
+          },
+        },
+        take: 5 - bestsellersRaw.length,
+        orderBy: { createdAt: "desc" },
+      });
+      bestsellersRaw = [...bestsellersRaw, ...fallbackProducts];
+    }
+  } catch (err) {
+    console.error("Failed to load homepage bestsellers:", err);
   }
 
   // Format products for component props
