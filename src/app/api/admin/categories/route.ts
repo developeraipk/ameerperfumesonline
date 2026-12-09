@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireManagerOrAdmin } from "@/lib/auth-utils";
 import { ProductService } from "@/services/product-service";
+import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { categorySchema } from "@/lib/validations/product";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -33,6 +34,7 @@ export async function POST(req: NextRequest) {
     }
 
     const category = await ProductService.createCategory(parsed.data);
+    invalidateCatalogCaches();
 
     return apiSuccess({ category, message: "Category created successfully." }, 201);
   } catch (error) {

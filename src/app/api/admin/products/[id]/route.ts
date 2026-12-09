@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireManagerOrAdmin } from "@/lib/auth-utils";
 import { ProductService } from "@/services/product-service";
+import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { productSchema } from "@/lib/validations/product";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -44,6 +45,7 @@ export async function PUT(req: NextRequest, { params }: RouteParams) {
     }
 
     const updatedProduct = await ProductService.updateProduct(id, parsed.data, admin.id);
+    invalidateCatalogCaches(updatedProduct.slug);
 
     return apiSuccess({
       product: updatedProduct,
@@ -67,6 +69,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
 
     if (permanent) {
       const deleted = await ProductService.deleteProductPermanently(id, admin.id);
+      invalidateCatalogCaches(deleted.slug);
       return apiSuccess({
         product: deleted,
         message: "Product formulation permanently deleted.",
@@ -74,6 +77,7 @@ export async function DELETE(req: NextRequest, { params }: RouteParams) {
     }
 
     const archived = await ProductService.archiveProduct(id, admin.id);
+    invalidateCatalogCaches(archived.slug);
 
     return apiSuccess({
       product: archived,

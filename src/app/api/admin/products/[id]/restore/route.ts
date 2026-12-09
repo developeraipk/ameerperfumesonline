@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireManagerOrAdmin } from "@/lib/auth-utils";
 import { ProductService } from "@/services/product-service";
+import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 
@@ -14,6 +15,7 @@ export async function POST(_req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
 
     const restored = await ProductService.restoreProduct(id, admin.id);
+    invalidateCatalogCaches(restored.slug);
 
     return apiSuccess({
       product: restored,

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { requireManagerOrAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
+import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest) {
       reason: reason.trim(),
       adminId: admin.id,
     });
+    invalidateCatalogCaches();
 
     return apiSuccess({
       ...result,
