@@ -6,6 +6,25 @@ interface SendOtpOptions {
   otp: string;
 }
 
+interface SendSuperAdminOtpOptions {
+  to: string;
+  adminName?: string | null;
+  adminEmail: string;
+  deviceLabel: string;
+  ipAddress: string;
+  otp: string;
+  requestedAt?: Date;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 export interface EmailSendResult {
   success: boolean;
   messageId?: string;
@@ -335,26 +354,265 @@ function generateOtpEmailHtml({
 </html>`;
 }
 
-/**
- * Sends a luxury 6-digit OTP email from noreply@ameerperfumespk.com.
- * Gracefully falls back to simulated development mode if SMTP credentials are not yet entered.
- */
-export async function sendVerificationOtpEmail({
-  to,
-  name,
+function generateSuperAdminOtpEmailHtml({
+  adminName,
+  adminEmail,
+  deviceLabel,
+  ipAddress,
   otp,
-}: SendOtpOptions): Promise<EmailSendResult> {
+  requestedAt,
+  senderEmail,
+}: {
+  adminName?: string | null;
+  adminEmail: string;
+  deviceLabel: string;
+  ipAddress: string;
+  otp: string;
+  requestedAt: Date;
+  senderEmail: string;
+}) {
+  const storeUrl =
+    cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || "https://ameerperfumespk.com";
+  const logoUrl = `${storeUrl}/images/logo.png`;
+  const formattedTime = new Intl.DateTimeFormat("en-PK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi",
+  }).format(requestedAt);
+
+  const safeAdminName = escapeHtml(adminName?.trim() || "Super Admin");
+  const safeAdminEmail = escapeHtml(adminEmail);
+  const safeDevice = escapeHtml(deviceLabel || "Unknown Device");
+  const safeIp = escapeHtml(ipAddress || "Unknown");
+  const safeOtp = escapeHtml(otp);
+  const safeTime = escapeHtml(`${formattedTime} PKT`);
+  const safeSender = escapeHtml(senderEmail);
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin Access Verification Code</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #080808;
+      color: #e5e5e5;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+    .email-wrapper {
+      width: 100%;
+      background-color: #080808;
+      padding: 36px 12px;
+    }
+    .email-container {
+      max-width: 580px;
+      margin: 0 auto;
+      background-color: #121211;
+      border: 1px solid rgba(201, 169, 110, 0.4);
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .header-banner {
+      background: linear-gradient(180deg, #1b1710 0%, #121211 100%);
+      padding: 32px 24px 20px 24px;
+      text-align: center;
+      border-bottom: 1px solid rgba(201, 169, 110, 0.22);
+    }
+    .brand-logo {
+      height: 44px;
+      width: auto;
+      margin: 0 auto 12px auto;
+      display: block;
+    }
+    .alert-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    .content-body {
+      padding: 32px;
+      text-align: center;
+    }
+    .title {
+      font-size: 20px;
+      font-weight: 600;
+      color: #ffffff;
+      margin: 0 0 12px 0;
+    }
+    .lead-text {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: #b5b5b0;
+      margin: 0 0 24px 0;
+    }
+    .otp-container {
+      background: rgba(201, 169, 110, 0.08);
+      border: 1.5px solid #C9A96E;
+      border-radius: 14px;
+      padding: 22px 16px;
+      margin: 0 auto 24px auto;
+      max-width: 360px;
+    }
+    .otp-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: #C9A96E;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    .otp-digits {
+      font-size: 38px;
+      font-weight: 700;
+      letter-spacing: 12px;
+      padding-left: 12px;
+      color: #ffffff;
+      font-family: 'Courier New', Courier, monospace;
+      margin: 0;
+    }
+    .expiry-badge {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 11px;
+      color: #a8a8a2;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0 0 22px 0;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      overflow: hidden;
+      text-align: left;
+    }
+    .details-table td {
+      padding: 10px 14px;
+      font-size: 12.5px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .details-table tr:last-child td {
+      border-bottom: none;
+    }
+    .details-key {
+      color: #8f8f88;
+      width: 34%;
+      font-weight: 600;
+    }
+    .details-val {
+      color: #f3f3f0;
+      word-break: break-word;
+    }
+    .security-notice {
+      font-size: 11.5px;
+      color: #9b9b94;
+      line-height: 1.6;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      padding-top: 18px;
+    }
+    .footer-section {
+      background-color: #0b0b0a;
+      padding: 20px 24px;
+      text-align: center;
+      border-top: 1px solid rgba(201, 169, 110, 0.15);
+      font-size: 10.5px;
+      color: #6e6e6a;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="email-wrapper">
+    <div class="email-container">
+      <div class="header-banner">
+        <img src="${logoUrl}" alt="Ameer Perfumes" class="brand-logo" />
+        <span class="alert-pill">Super Admin Security Gate</span>
+      </div>
+      <div class="content-body">
+        <h2 class="title">Portal Verification Required</h2>
+        <p class="lead-text">
+          A new browser or device is attempting to open the <strong>Ameer Perfumes Super Admin Portal</strong>. Share this one-time code only if you authorize this device.
+        </p>
+
+        <div class="otp-container">
+          <div class="otp-label">Super Admin Access Code</div>
+          <div class="otp-digits">${safeOtp}</div>
+          <div class="expiry-badge">&#9201; Valid for 10 minutes</div>
+        </div>
+
+        <table class="details-table">
+          <tr>
+            <td class="details-key">Admin User</td>
+            <td class="details-val">${safeAdminName}</td>
+          </tr>
+          <tr>
+            <td class="details-key">Admin Email</td>
+            <td class="details-val">${safeAdminEmail}</td>
+          </tr>
+          <tr>
+            <td class="details-key">Device / Browser</td>
+            <td class="details-val">${safeDevice}</td>
+          </tr>
+          <tr>
+            <td class="details-key">IP Address</td>
+            <td class="details-val">${safeIp}</td>
+          </tr>
+          <tr>
+            <td class="details-key">Request Time</td>
+            <td class="details-val">${safeTime}</td>
+          </tr>
+        </table>
+
+        <div class="security-notice">
+          <strong>Once verified, this device will stay trusted</strong> until removed from <em>Admin Access</em> inside the Super Admin portal. If you did not recognize this attempt, do not share this code and change the Super Admin password immediately.
+        </div>
+      </div>
+      <div class="footer-section">
+        Sent from <strong>${safeSender}</strong> &middot; Automated Super Admin Security Alert<br/>
+        Ameer Perfumes &middot; Haute Parfumerie &middot; Pakistan
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+async function sendSmtpEmail({
+  to,
+  subject,
+  text,
+  html,
+  logLabel,
+  devOtpForLog,
+}: {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  logLabel: string;
+  devOtpForLog?: string;
+}): Promise<EmailSendResult> {
   const config = getSmtpConfig();
   const isProduction = isProductionEmailRuntime();
-
-  const subject = "Ameer Perfumes — Your Verification Code";
-  const html = generateOtpEmailHtml({ name, otp, senderEmail: config.user });
-  const text = `Welcome to Ameer Perfumes.\n\nYour 6-digit account verification code is: ${otp}\n\nThis code will expire in 10 minutes.\nNever share this code with anyone.\n\nAmeer Perfumes · Haute Parfumerie · Pakistan\nhttps://ameerperfumespk.com`;
 
   if (!config.pass) {
     if (isProduction) {
       console.error(
-        "[EMAIL] SMTP_PASS is missing in production. Verification email was NOT sent.",
+        `[EMAIL] SMTP_PASS is missing in production. ${logLabel} was NOT sent.`,
         { host: config.host, port: config.port, user: config.user }
       );
       return {
@@ -366,11 +624,13 @@ export async function sendVerificationOtpEmail({
     }
 
     console.log("=================================================");
-    console.log("💎 [EMAIL SIMULATION — AMEER PERFUMES NO-REPLY]");
+    console.log(`💎 [EMAIL SIMULATION — ${logLabel}]`);
     console.log(`From:    ${config.from}`);
     console.log(`To:      ${to}`);
     console.log(`Subject: ${subject}`);
-    console.log(`OTP:     ${otp}`);
+    if (devOtpForLog) {
+      console.log(`OTP:     ${devOtpForLog}`);
+    }
     console.log("=================================================");
 
     return {
@@ -406,6 +666,7 @@ export async function sendVerificationOtpEmail({
     const rejected = Array.isArray(info.rejected) ? info.rejected : [];
 
     console.info("[EMAIL] SMTP send result:", {
+      label: logLabel,
       host: config.host,
       user: config.user,
       to,
@@ -447,7 +708,7 @@ export async function sendVerificationOtpEmail({
       response?: string;
       message?: string;
     };
-    console.error("Failed to send OTP email via primary SMTP:", {
+    console.error(`Failed to send ${logLabel} via primary SMTP:`, {
       host: config.host,
       port: config.port,
       secure: config.secure,
@@ -459,10 +720,9 @@ export async function sendVerificationOtpEmail({
       message: errMeta.message,
     });
 
-    // If Hostinger blocks/times out on port 465 (SSL), retry once on port 587 (STARTTLS)
     if (isRetryableConnectionError(error) && config.port !== 587) {
       try {
-        console.warn("Retrying OTP email via SMTP port 587 (STARTTLS)...");
+        console.warn(`Retrying ${logLabel} via SMTP port 587 (STARTTLS)...`);
         const fallbackTransport = createSmtpTransport(config, 587, false);
         const info = await fallbackTransport.sendMail(mailOptions);
         return verifyAccepted(info);
@@ -474,7 +734,7 @@ export async function sendVerificationOtpEmail({
           response?: string;
           message?: string;
         };
-        console.error("Fallback SMTP port 587 also failed:", {
+        console.error(`Fallback SMTP port 587 also failed for ${logLabel}:`, {
           host: config.host,
           port: 587,
           user: config.user,
@@ -489,7 +749,9 @@ export async function sendVerificationOtpEmail({
     }
 
     if (!isProduction) {
-      console.log(`Fallback (dev only): OTP for ${to} is ${otp}`);
+      if (devOtpForLog) {
+        console.log(`Fallback (dev only): ${logLabel} OTP for ${to} is ${devOtpForLog}`);
+      }
       return {
         success: true,
         simulated: true,
@@ -504,4 +766,86 @@ export async function sendVerificationOtpEmail({
       error: classified.message,
     };
   }
+}
+
+/**
+ * Sends a luxury 6-digit OTP email from noreply@ameerperfumespk.com.
+ * Gracefully falls back to simulated development mode if SMTP credentials are not yet entered.
+ */
+export async function sendVerificationOtpEmail({
+  to,
+  name,
+  otp,
+}: SendOtpOptions): Promise<EmailSendResult> {
+  const config = getSmtpConfig();
+  const subject = "Ameer Perfumes — Your Verification Code";
+  const html = generateOtpEmailHtml({ name, otp, senderEmail: config.user });
+  const text = `Welcome to Ameer Perfumes.\n\nYour 6-digit account verification code is: ${otp}\n\nThis code will expire in 10 minutes.\nNever share this code with anyone.\n\nAmeer Perfumes · Haute Parfumerie · Pakistan\nhttps://ameerperfumespk.com`;
+
+  return sendSmtpEmail({
+    to,
+    subject,
+    text,
+    html,
+    logLabel: "CUSTOMER OTP EMAIL",
+    devOtpForLog: otp,
+  });
+}
+
+/**
+ * Sends a Super Admin portal access verification code to the configured owner alert email.
+ */
+export async function sendSuperAdminAccessOtpEmail({
+  to,
+  adminName,
+  adminEmail,
+  deviceLabel,
+  ipAddress,
+  otp,
+  requestedAt = new Date(),
+}: SendSuperAdminOtpOptions): Promise<EmailSendResult> {
+  const config = getSmtpConfig();
+  const subject = "Ameer Perfumes — Super Admin Portal Verification Code";
+  const formattedTime = new Intl.DateTimeFormat("en-PK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi",
+  }).format(requestedAt);
+
+  const html = generateSuperAdminOtpEmailHtml({
+    adminName,
+    adminEmail,
+    deviceLabel,
+    ipAddress,
+    otp,
+    requestedAt,
+    senderEmail: config.user,
+  });
+
+  const text = [
+    "Ameer Perfumes — Super Admin Security Gate",
+    "",
+    "A new device is attempting to open the Super Admin portal.",
+    "",
+    `Verification Code: ${otp}`,
+    "Valid for: 10 minutes",
+    "",
+    `Admin User: ${adminName || "Super Admin"}`,
+    `Admin Email: ${adminEmail}`,
+    `Device / Browser: ${deviceLabel}`,
+    `IP Address: ${ipAddress}`,
+    `Request Time: ${formattedTime} PKT`,
+    "",
+    "Once verified, this device stays trusted until removed from Admin Access inside the Super Admin portal.",
+    "Do not share this code if you do not recognize this request.",
+  ].join("\n");
+
+  return sendSmtpEmail({
+    to,
+    subject,
+    text,
+    html,
+    logLabel: "SUPER ADMIN ACCESS OTP",
+    devOtpForLog: otp,
+  });
 }

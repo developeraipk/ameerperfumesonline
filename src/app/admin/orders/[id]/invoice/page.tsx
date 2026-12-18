@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
-import { auth } from "@/auth";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { OrderStatus } from "@prisma/client";
 import { AdminService } from "@/services/admin-service";
 import { formatPKR, formatDate } from "@/lib/format";
@@ -13,6 +13,11 @@ interface InvoicePageProps {
 export const dynamic = "force-dynamic";
 
 export default async function OrderInvoicePage({ params }: InvoicePageProps) {
+  const dbUser = await assertAdminPageAccess(
+    ["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"],
+    "/login?callbackUrl=/admin/orders"
+  );
+
   const { id } = await params;
 
   let order;
@@ -23,8 +28,7 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
   }
 
   // Master Admin can only view invoices for orders in the dispatch pipeline
-  const session = await auth();
-  if (session?.user?.role && session.user.role !== "SUPER_ADMIN" && session.user.role !== "ADMIN") {
+  if (dbUser.role !== "SUPER_ADMIN" && dbUser.role !== "ADMIN") {
     const allowed: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED];
     if (!allowed.includes(order.status)) {
       notFound();

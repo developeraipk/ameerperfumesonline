@@ -6,7 +6,8 @@ import {
   CouponType,
   Prisma,
 } from "@prisma/client";
-import { NotFoundError, BadRequestError, ConflictError } from "@/lib/exceptions";
+import { NotFoundError, BadRequestError, ConflictError, ForbiddenError } from "@/lib/exceptions";
+import { isProtectedSettingKey } from "@/lib/super-admin-security";
 
 export class AdminService {
   /**
@@ -957,11 +958,18 @@ export class AdminService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Fetches all store settings and shipping zones.
+   * Fetches all non-protected store settings and shipping zones.
    */
   static async getStoreSettings() {
     const [settings, shippingZones] = await Promise.all([
-      prisma.storeSetting.findMany({ orderBy: { key: "asc" } }),
+      prisma.storeSetting.findMany({
+        where: {
+          NOT: {
+            key: { startsWith: "super_admin_" },
+          },
+        },
+        orderBy: { key: "asc" },
+      }),
       prisma.shippingZone.findMany({ orderBy: { rate: "asc" } }),
     ]);
 
@@ -972,6 +980,10 @@ export class AdminService {
    * Updates or upserts a store setting key.
    */
   static async updateStoreSetting(key: string, value: string, adminId?: string) {
+    if (isProtectedSettingKey(key)) {
+      throw new ForbiddenError("This security setting cannot be modified here.");
+    }
+
     const existing = await prisma.storeSetting.findUnique({ where: { key } });
 
     const updated = await prisma.storeSetting.upsert({

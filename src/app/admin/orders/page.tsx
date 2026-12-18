@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { OrderListTable } from "@/components/admin/order-list-table";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
@@ -18,14 +18,11 @@ interface AdminOrdersPageProps {
 
 export default async function AdminOrdersPage(props: AdminOrdersPageProps) {
   const searchParams = props.searchParams ? await props.searchParams : {};
-  const session = await auth();
-  const dbUser = session?.user?.id
-    ? await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { role: true },
-      })
-    : null;
-  const userRole = dbUser?.role || session?.user?.role || "STAFF";
+  const dbUser = await assertAdminPageAccess(
+    ["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"],
+    "/login?callbackUrl=/admin/orders"
+  );
+  const userRole = dbUser.role;
 
   // Master Admin (non-SUPER_ADMIN) can only view and fulfill orders confirmed by Super Admin
   const isSuperAdmin = userRole === "SUPER_ADMIN";

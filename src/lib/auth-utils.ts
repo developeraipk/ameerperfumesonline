@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { UnauthorizedError, ForbiddenError } from "@/lib/exceptions";
+import { verifySuperAdminDeviceCookie } from "@/lib/super-admin-security";
 import { Role } from "@prisma/client";
 
 export interface AuthenticatedUser {
@@ -63,8 +64,47 @@ export async function requireRole(
     throw new ForbiddenError("You do not have permission to access this resource.");
   }
 
+  // Require trusted-device OTP verification for SUPER_ADMIN on all non-customer/admin APIs
+  if (dbUser.role === "SUPER_ADMIN" && !allowedRoles.includes("CUSTOMER")) {
+    const trustedDevice = await verifySuperAdminDeviceCookie(user.id);
+    if (!trustedDevice) {
+      throw new ForbiddenError(
+        "Super Admin device verification required. Please verify this device at /admin-verify."
+      );
+    }
+  }
+
   return {
     ...user,
+    role: dbUser.role,
+  };
+}
+
+/**
+ * Verifies the authenticated user is an active SUPER_ADMIN in the database
+ * WITHOUT requiring the trusted-device cookie.
+ * Strictly for the Super Admin OTP send/verify endpoints.
+ */
+export async function requireSuperAdminIdentityOnly(): Promise<AuthenticatedUser> {
+  const user = await requireAuth();
+
+  const dbUser = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { name: true, email: true, role: true, isActive: true },
+  });
+
+  if (!dbUser || !dbUser.isActive) {
+    throw new UnauthorizedError("User account is inactive or not found.");
+  }
+
+  if (dbUser.role !== "SUPER_ADMIN") {
+    throw new ForbiddenError("Super Admin privileges are required.");
+  }
+
+  return {
+    ...user,
+    name: dbUser.name,
+    email: dbUser.email,
     role: dbUser.role,
   };
 }
@@ -124,6 +164,13 @@ export async function assertAdminPageAccess(
 
   if (!dbUser || !dbUser.isActive || !allowedRoles.includes(dbUser.role)) {
     redirect(redirectTo);
+  }
+
+  if (dbUser.role === "SUPER_ADMIN") {
+    const trustedDevice = await verifySuperAdminDeviceCookie(dbUser.id);
+    if (!trustedDevice) {
+      redirect("/admin-verify");
+    }
   }
 
   return dbUser;

@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { auth } from "@/auth";
-import { prisma } from "@/lib/prisma";
+import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { OrderDetailManager } from "@/components/admin/order-detail-manager";
 import Link from "next/link";
@@ -14,14 +13,11 @@ interface AdminOrderDetailPageProps {
 export const dynamic = "force-dynamic";
 
 export default async function AdminOrderDetailPage({ params }: AdminOrderDetailPageProps) {
-  const session = await auth();
-  const dbUser = session?.user?.id
-    ? await prisma.user.findUnique({
-        where: { id: session.user.id },
-        select: { role: true },
-      })
-    : null;
-  const userRole = dbUser?.role || session?.user?.role || "STAFF";
+  const dbUser = await assertAdminPageAccess(
+    ["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"],
+    "/login?callbackUrl=/admin/orders"
+  );
+  const userRole = dbUser.role;
 
   const { id } = await params;
 

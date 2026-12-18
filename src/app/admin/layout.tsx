@@ -1,8 +1,13 @@
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminHeader } from "@/components/admin/admin-header";
+import {
+  getClientIpFromHeaders,
+  verifySuperAdminDeviceCookie,
+} from "@/lib/super-admin-security";
 import { Role } from "@prisma/client";
 
 export default async function AdminLayout({
@@ -29,6 +34,18 @@ export default async function AdminLayout({
   const staffRoles: Role[] = ["STAFF", "ORDER_ADMIN", "MANAGER", "ADMIN", "SUPER_ADMIN"];
   if (!staffRoles.includes(dbUser.role)) {
     redirect("/?error=UnauthorizedAdminAccess");
+  }
+
+  if (dbUser.role === "SUPER_ADMIN") {
+    const headersList = await headers();
+    const trustedDevice = await verifySuperAdminDeviceCookie(dbUser.id, {
+      touchLastActive: true,
+      ipAddress: getClientIpFromHeaders(headersList),
+      userAgent: headersList.get("user-agent") || undefined,
+    });
+    if (!trustedDevice) {
+      redirect("/admin-verify");
+    }
   }
 
   return (
