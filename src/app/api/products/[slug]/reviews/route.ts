@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { auth } from "@/auth";
 import { rateLimit } from "@/lib/rate-limit";
+import { getTestimonialsSettingsFresh } from "@/lib/testimonials-server";
 import { z } from "zod";
 
 const createReviewSchema = z.object({
@@ -24,6 +25,20 @@ export async function POST(
   props: { params: Promise<{ slug: string }> }
 ) {
   try {
+    const commentsConfig = await getTestimonialsSettingsFresh();
+    if (!commentsConfig.productReviewsEnabled) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            message: "Customer reviews are currently disabled.",
+            code: "REVIEWS_DISABLED",
+          },
+        },
+        { status: 403 }
+      );
+    }
+
     // 1. Rate limiting to prevent review spam
     const forwarded = req.headers.get("x-forwarded-for");
     const clientIp = forwarded ? forwarded.split(",")[0].trim() : "local";

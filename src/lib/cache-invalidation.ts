@@ -31,6 +31,10 @@ export function invalidateStorefrontCaches(key: string) {
     revalidateTag("announcement-bar", { expire: 0 });
   } else if (key.startsWith("promo_popup")) {
     revalidateTag("promo-popup", { expire: 0 });
+  } else if (key === "testimonials_settings") {
+    revalidateTag("testimonials", { expire: 0 });
+    revalidatePath("/products/[slug]", "page");
+    revalidatePath("/checkout/confirmation");
   }
   revalidatePath("/");
   revalidatePath("/api/settings/public");

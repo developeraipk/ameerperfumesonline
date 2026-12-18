@@ -6,6 +6,10 @@ import { prisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/format";
 import { OrderReviewPopup } from "@/components/storefront/order-review-popup";
 import {
+  TESTIMONIALS_SETTING_KEY,
+  normalizeTestimonialsSettings,
+} from "@/lib/testimonials";
+import {
   CheckCircle2,
   Package,
   MapPin,
@@ -68,6 +72,7 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
           "easypaisa_account_number",
           "easypaisa_account_title",
           "whatsapp_phone",
+          TESTIMONIALS_SETTING_KEY,
         ],
       },
     },
@@ -79,6 +84,9 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
   }, {} as Record<string, string>);
 
   const whatsappPhone = settingsMap["whatsapp_phone"]?.replace(/[^0-9]/g, "") || "923100988522";
+  const testimonialsSettings = normalizeTestimonialsSettings(
+    settingsMap[TESTIMONIALS_SETTING_KEY]
+  );
 
   if (!order) {
     return (
@@ -220,12 +228,14 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
         </div>
       </div>
 
-      {/* 2.5 Patron Fragrance Review Section & Popup (Clean, Non-intrusive) */}
-      <OrderReviewPopup
-        orderNumber={order.orderNumber}
-        customerName={shipping.fullName || ""}
-        products={reviewableProducts}
-      />
+      {/* 2.5 Patron Fragrance Review Section & Popup (Controlled via Admin -> Comments & Reviews) */}
+      {testimonialsSettings.productReviewsEnabled && (
+        <OrderReviewPopup
+          orderNumber={order.orderNumber}
+          customerName={shipping.fullName || ""}
+          products={reviewableProducts}
+        />
+      )}
 
       {/* 3. Bank / Mobile Transfer Instructions (Only shown for Prepaid methods) */}
       {isPrepaid && (

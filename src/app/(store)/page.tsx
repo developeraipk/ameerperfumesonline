@@ -6,6 +6,7 @@ import { HeroSection } from "@/components/storefront/hero-section";
 import { CollectionGrid, GenderCollectionsData } from "@/components/storefront/collection-grid";
 import { FeaturedProducts } from "@/components/storefront/featured-products";
 import { Testimonials } from "@/components/storefront/testimonials";
+import { getTestimonialsSettings } from "@/lib/testimonials-server";
 
 export const dynamic = "force-dynamic";
 
@@ -75,7 +76,7 @@ export default async function HomePage() {
     })),
   }));
 
-  // Fetch customizable Gender Collections (Men, Women, Unisex) configuration
+  // Fetch customizable Gender Collections (Men, Women, Unisex) & Testimonials settings
   let genderCollectionsData: GenderCollectionsData | null = null;
   try {
     const genderSetting = await getGenderCollectionsSetting();
@@ -85,6 +86,7 @@ export default async function HomePage() {
   } catch (err) {
     console.error("Failed to load gender collections setting:", err);
   }
+  const testimonialsSettings = await getTestimonialsSettings();
 
   return (
     <div className="flex flex-col w-full">
@@ -104,8 +106,8 @@ export default async function HomePage() {
       {/* 3. Flagship Collections (Men, Women, Unisex) */}
       <CollectionGrid data={genderCollectionsData} />
 
-      {/* 4. Connoisseur Impressions (Marquee Reviews) */}
-      <Testimonials />
+      {/* 4. Connoisseur Impressions (Controlled via Admin -> Storefront -> Comments & Reviews) */}
+      <Testimonials data={testimonialsSettings} />
     </div>
   );
 }

@@ -20,6 +20,7 @@ import {
   Megaphone,
   Sliders,
   MessageCircle,
+  MessageSquareQuote,
   BadgePercent,
   Share2,
   CalendarDays,
@@ -106,6 +107,7 @@ export function AdminSidebar({ userRole = "SUPER_ADMIN" }: AdminSidebarProps) {
           items: [
             { href: "/admin/hero-slides", label: "Hero Banners", icon: Sliders },
             { href: "/admin/gender-collections", label: "Gender Collections", icon: Sparkles },
+            { href: "/admin/testimonials", label: "Comments & Reviews", icon: MessageSquareQuote },
             { href: "/admin/announcements", label: "Announcement Bar", icon: Megaphone },
             { href: "/admin/whatsapp", label: "WhatsApp Concierge", icon: MessageCircle },
             { href: "/admin/promos", label: "Sale & Promo Popup", icon: BadgePercent },

@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/products/product-gallery";
 import { VariantSelector } from "@/components/products/variant-selector";
 import { ProductCard } from "@/components/products/product-card";
 import { ProductReviews } from "@/components/products/product-reviews";
+import { getTestimonialsSettings } from "@/lib/testimonials-server";
 import {
   ChevronRight,
   Clock,
@@ -62,7 +63,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  const relatedProducts = await ProductService.getRelatedProducts(product.id, 4);
+  const [relatedProducts, testimonialsSettings] = await Promise.all([
+    ProductService.getRelatedProducts(product.id, 4),
+    getTestimonialsSettings(),
+  ]);
   const primaryImage = product.images[0]?.url;
 
   return (
@@ -177,22 +181,24 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
       {/* 3. CUSTOMER REVIEWS & OLFACTORY TESTIMONIALS */}
       <section className="mt-14 sm:mt-18 pt-10 sm:pt-14 border-t border-border/80">
-        <ProductReviews
-          productId={product.id}
-          productSlug={product.slug}
-          productName={product.name}
-          initialReviews={product.reviews.map((r) => ({
-            id: r.id,
-            rating: r.rating,
-            title: r.title,
-            comment: r.comment,
-            isVerifiedPurchase: r.isVerifiedPurchase,
-            createdAt: r.createdAt.toISOString(),
-            user: {
-              name: r.user?.name || "Patron of Ameer Perfumes",
-            },
-          }))}
-        />
+        {testimonialsSettings.productReviewsEnabled && (
+          <ProductReviews
+            productId={product.id}
+            productSlug={product.slug}
+            productName={product.name}
+            initialReviews={product.reviews.map((r) => ({
+              id: r.id,
+              rating: r.rating,
+              title: r.title,
+              comment: r.comment,
+              isVerifiedPurchase: r.isVerifiedPurchase,
+              createdAt: r.createdAt.toISOString(),
+              user: {
+                name: r.user?.name || "Patron of Ameer Perfumes",
+              },
+            }))}
+          />
+        )}
       </section>
 
       {/* 4. COMPLEMENTARY / RELATED CREATIONS */}
