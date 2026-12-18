@@ -322,17 +322,23 @@ export function ProductListTable({ initialProducts }: ProductListTableProps) {
                             <Edit2 className="w-3.5 h-3.5" />
                           </Link>
 
-                          {product.status === ProductStatus.ARCHIVED ? (
+                          {product.status !== ProductStatus.ACTIVE && (
                             <button
                               type="button"
                               onClick={() => handleRestore(product.id, product.name)}
                               disabled={loadingId === product.id}
-                              className="p-1.5 rounded-full text-neutral-400 hover:text-emerald-600 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition cursor-pointer"
-                              title="Restore to Active"
+                              className="p-1.5 rounded-full text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 transition cursor-pointer"
+                              title={
+                                product.status === ProductStatus.DRAFT
+                                  ? "Publish / Activate Perfume"
+                                  : "Restore to Active"
+                              }
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                             </button>
-                          ) : (
+                          )}
+
+                          {product.status !== ProductStatus.ARCHIVED && (
                             <button
                               type="button"
                               onClick={() => handleArchive(product.id, product.name)}
@@ -439,21 +445,23 @@ export function ProductListTable({ initialProducts }: ProductListTableProps) {
                     <span>Edit</span>
                   </Link>
 
-                  {product.status === ProductStatus.ARCHIVED ? (
+                  {product.status !== ProductStatus.ACTIVE && (
                     <button
                       type="button"
                       onClick={() => handleRestore(product.id, product.name)}
                       disabled={loadingId === product.id}
-                      className="h-8 px-3 rounded-full border border-neutral-200 dark:border-neutral-700 text-xs text-emerald-600"
+                      className="h-8 px-3 rounded-full border border-emerald-200 dark:border-emerald-800 text-xs font-medium text-emerald-600 cursor-pointer"
                     >
-                      Restore
+                      {product.status === ProductStatus.DRAFT ? "Activate" : "Restore"}
                     </button>
-                  ) : (
+                  )}
+
+                  {product.status !== ProductStatus.ARCHIVED && (
                     <button
                       type="button"
                       onClick={() => handleArchive(product.id, product.name)}
                       disabled={loadingId === product.id}
-                      className="h-8 px-3 rounded-full border border-neutral-200 dark:border-neutral-700 text-xs text-amber-600"
+                      className="h-8 px-3 rounded-full border border-neutral-200 dark:border-neutral-700 text-xs text-amber-600 cursor-pointer"
                     >
                       Archive
                     </button>

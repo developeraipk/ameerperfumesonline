@@ -78,7 +78,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
   const [shortDescription, setShortDescription] = useState(initialData?.shortDescription || "");
   const [description, setDescription] = useState(initialData?.description || "");
   const [gender, setGender] = useState<"UNISEX" | "MEN" | "WOMEN">(initialData?.gender || "UNISEX");
-  const [status, setStatus] = useState<"DRAFT" | "ACTIVE" | "ARCHIVED">(initialData?.status || "DRAFT");
+  const [status, setStatus] = useState<"DRAFT" | "ACTIVE" | "ARCHIVED">(initialData?.status || "ACTIVE");
   const [isFeatured, setIsFeatured] = useState(initialData?.isFeatured || false);
   const [isBestseller, setIsBestseller] = useState(initialData?.isBestseller || false);
 
@@ -1727,10 +1727,15 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                 onChange={(e) => setStatus(e.target.value as "DRAFT" | "ACTIVE" | "ARCHIVED")}
                 className="w-full h-11 px-3.5 text-xs bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 cursor-pointer"
               >
-                <option value="DRAFT">Draft &mdash; Hidden from Store</option>
                 <option value="ACTIVE">Active &mdash; Live in Storefront</option>
+                <option value="DRAFT">Draft &mdash; Hidden from Store</option>
                 <option value="ARCHIVED">Archived &mdash; Retired</option>
               </select>
+              <p className="text-[11px] text-neutral-500 mt-1.5">
+                {status === "ACTIVE"
+                  ? "Visible immediately on the storefront, shop catalog, and search."
+                  : "Hidden from customers and search until set to Active."}
+              </p>
             </div>
 
             <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
@@ -1914,6 +1919,10 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
               </>
             ) : isEditing ? (
               <span>Update Perfume</span>
+            ) : status === "DRAFT" ? (
+              <span>Save as Draft</span>
+            ) : status === "ARCHIVED" ? (
+              <span>Save as Archived</span>
             ) : (
               <span>Publish Perfume</span>
             )}

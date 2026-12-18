@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ProductStatus, FragranceGender, Prisma } from "@prisma/client";
 import { ConflictError, NotFoundError } from "@/lib/exceptions";
 import { ProductInput, CategoryInput } from "@/lib/validations/product";
+import { buildProductSearchWhere } from "@/lib/product-search";
 
 export interface ProductFilterParams {
   categorySlug?: string;
@@ -247,11 +248,13 @@ export class ProductService {
     }
 
     if (search) {
-      where.OR = [
-        { name: { contains: search } },
-        { description: { contains: search } },
-        { shortDescription: { contains: search } },
-      ];
+      const searchWhere = buildProductSearchWhere(search);
+      if (searchWhere) {
+        where.AND = [
+          ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
+          searchWhere,
+        ];
+      }
     }
 
     const variantWhere: Prisma.ProductVariantWhereInput = { isAvailable: true };

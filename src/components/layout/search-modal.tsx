@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useTransition, useCallback } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, X, ArrowRight, Loader2 } from "lucide-react";
+import { Search, X, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { formatPKR } from "@/lib/format";
 import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
@@ -34,6 +34,7 @@ export function SearchModal() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -42,15 +43,22 @@ export function SearchModal() {
     setQuery("");
     setResults([]);
     setIsLoading(false);
+    setSearchError(null);
   }, [setSearchOpen]);
 
   // Keyboard shortcuts (Cmd+K / Ctrl+K / / / Escape)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
+          target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setSearchOpen(!isSearchOpen);
-      } else if (e.key === "/" && !["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName)) {
+      } else if (e.key === "/" && !isEditable) {
         e.preventDefault();
         setSearchOpen(true);
       } else if (e.key === "Escape" && isSearchOpen) {
@@ -72,23 +80,49 @@ export function SearchModal() {
     }
   }, [isSearchOpen]);
 
-  // Debounced search query
+  // Debounced live search query with request cancellation
   useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) {
       return;
     }
 
+    const controller = new AbortController();
     let isCancelled = false;
+
     const timeout = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/products/search?q=${encodeURIComponent(trimmed)}`);
-        const data = await res.json();
-        if (!isCancelled && data.success && Array.isArray(data.data)) {
-          setResults(data.data);
+        const res = await fetch(
+          `/api/products/search?q=${encodeURIComponent(trimmed)}`,
+          {
+            cache: "no-store",
+            signal: controller.signal,
+          }
+        );
+
+        const data = await res.json().catch(() => null);
+
+        if (isCancelled) return;
+
+        if (!res.ok || !data?.success || !Array.isArray(data.data)) {
+          setResults([]);
+          setSearchError(
+            data?.error || "Search is temporarily unavailable. Please try again."
+          );
+          return;
         }
+
+        setSearchError(null);
+        setResults(data.data);
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
         console.error("Search fetch error:", err);
+        if (!isCancelled) {
+          setResults([]);
+          setSearchError("Unable to search right now. Check your connection and try again.");
+        }
       } finally {
         if (!isCancelled) {
           setIsLoading(false);
@@ -99,11 +133,13 @@ export function SearchModal() {
     return () => {
       isCancelled = true;
       clearTimeout(timeout);
+      controller.abort();
     };
   }, [query]);
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
+    setSearchError(null);
     if (!val.trim()) {
       setResults([]);
       setIsLoading(false);
@@ -114,8 +150,8 @@ export function SearchModal() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (query.trim()) {
-      const q = query.trim();
+    const q = query.trim();
+    if (q) {
       handleClose();
       startTransition(() => {
         router.push(`/shop?search=${encodeURIComponent(q)}`);
@@ -150,11 +186,18 @@ export function SearchModal() {
       >
         {/* Search Bar Input */}
         <form onSubmit={handleSubmit} className="relative border-b border-border/60">
-          <div className="flex items-center px-5 h-16 sm:h-18">
-            <Search className="h-5 w-5 text-gold shrink-0 mr-3.5" />
+          <div className="flex items-center px-4 sm:px-5 h-16 sm:h-18 gap-2">
+            <button
+              type="submit"
+              className="p-1 text-gold hover:text-gold-dark dark:hover:text-gold-light transition-colors shrink-0 cursor-pointer"
+              aria-label="Search catalog"
+            >
+              <Search className="h-5 w-5" />
+            </button>
             <input
               ref={inputRef}
               type="text"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
               placeholder="Search by scent name, note (Oud, Rose, Amber)..."
@@ -163,13 +206,13 @@ export function SearchModal() {
               spellCheck="false"
             />
             {isLoading && (
-              <Loader2 className="h-4 w-4 text-gold animate-spin shrink-0 mx-2" />
+              <Loader2 className="h-4 w-4 text-gold animate-spin shrink-0 mx-1" />
             )}
             {query && !isLoading && (
               <button
                 type="button"
                 onClick={() => handleQueryChange("")}
-                className="p-1 text-muted hover:text-foreground transition-colors mr-2"
+                className="p-1 text-muted hover:text-foreground transition-colors cursor-pointer"
                 aria-label="Clear search input"
               >
                 <X className="h-4 w-4" />
@@ -178,7 +221,7 @@ export function SearchModal() {
             <button
               type="button"
               onClick={handleClose}
-              className="p-1.5 rounded-full hover:bg-surface-warm/60 text-muted hover:text-foreground transition-colors"
+              className="p-1.5 rounded-full hover:bg-surface-warm/60 text-muted hover:text-foreground transition-colors cursor-pointer"
               aria-label="Close search modal"
             >
               <X className="h-5 w-5" />
@@ -188,8 +231,23 @@ export function SearchModal() {
 
         {/* Modal Body: Results or Quick Suggestions */}
         <div className="max-h-[60vh] overflow-y-auto p-5 sm:p-6 space-y-6">
+          {/* Search Error */}
+          {searchError && !isLoading && (
+            <div className="py-8 text-center space-y-2.5">
+              <AlertCircle className="h-6 w-6 text-rose-500 mx-auto" />
+              <p className="text-sm font-medium text-foreground">{searchError}</p>
+              <button
+                type="button"
+                onClick={() => handleQueryChange(query)}
+                className="inline-block mt-2 px-5 py-2 rounded-full border border-border hover:border-gold text-xs font-medium text-foreground hover:text-gold transition-colors cursor-pointer"
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
           {/* Active Results */}
-          {results.length > 0 && (
+          {!searchError && results.length > 0 && (
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs tracking-widest uppercase text-muted font-medium pb-2 border-b border-border/40">
                 <span>Matching Fragrances ({results.length})</span>
@@ -200,8 +258,9 @@ export function SearchModal() {
                 {results.map((product) => (
                   <button
                     key={product.id}
+                    type="button"
                     onClick={() => handleSelectProduct(product.slug)}
-                    className="group flex items-center gap-3.5 p-3 rounded-xl border border-border/60 hover:border-gold/60 hover:bg-surface-warm/40 transition-all text-left"
+                    className="group flex items-center gap-3.5 p-3 rounded-xl border border-border/60 hover:border-gold/60 hover:bg-surface-warm/40 transition-all text-left cursor-pointer"
                   >
                     <div className="relative w-14 h-16 rounded-lg overflow-hidden bg-surface-warm shrink-0 border border-border/40">
                       <Image
@@ -229,8 +288,9 @@ export function SearchModal() {
 
               <div className="pt-2">
                 <button
+                  type="button"
                   onClick={handleSubmit}
-                  className="w-full py-2.5 px-4 text-xs uppercase tracking-widest text-center text-gold hover:text-gold-light hover:bg-surface-warm/50 rounded-lg transition-colors font-medium"
+                  className="w-full py-2.5 px-4 text-xs uppercase tracking-widest text-center text-gold hover:text-gold-light hover:bg-surface-warm/50 rounded-lg transition-colors font-medium cursor-pointer"
                 >
                   View complete catalog results for &quot;{query}&quot; &rarr;
                 </button>
@@ -239,24 +299,27 @@ export function SearchModal() {
           )}
 
           {/* No results message */}
-          {query.trim().length > 1 && !isLoading && results.length === 0 && (
-            <div className="py-10 text-center space-y-3">
-              <Search className="h-6 w-6 text-gold/60 mx-auto" />
-              <p className="text-sm font-serif text-foreground">
-                No bespoke creations found for &quot;{query}&quot;
-              </p>
-              <p className="text-xs text-muted font-light max-w-sm mx-auto">
-                Try searching for primary notes like Oud, Amber, Taif Rose, Vanilla, or browse our complete catalog.
-              </p>
-              <Link
-                href="/shop"
-                onClick={handleClose}
-                className="inline-block mt-3 px-6 py-2 bg-gold/15 text-gold hover:bg-gold hover:text-charcoal text-xs uppercase tracking-widest rounded-full transition-all font-medium"
-              >
-                Browse All Fragrances
-              </Link>
-            </div>
-          )}
+          {!searchError &&
+            query.trim().length >= 1 &&
+            !isLoading &&
+            results.length === 0 && (
+              <div className="py-10 text-center space-y-3">
+                <Search className="h-6 w-6 text-gold/60 mx-auto" />
+                <p className="text-sm font-serif text-foreground">
+                  No bespoke creations found for &quot;{query}&quot;
+                </p>
+                <p className="text-xs text-muted font-light max-w-sm mx-auto">
+                  Try searching for primary notes like Oud, Amber, Taif Rose, Vanilla, or browse our complete catalog.
+                </p>
+                <Link
+                  href="/shop"
+                  onClick={handleClose}
+                  className="inline-block mt-3 px-6 py-2 bg-gold/15 text-gold hover:bg-gold hover:text-charcoal text-xs uppercase tracking-widest rounded-full transition-all font-medium"
+                >
+                  Browse All Fragrances
+                </Link>
+              </div>
+            )}
 
           {/* Quick Suggestions (Shown when query is empty) */}
           {query.trim().length === 0 && (
@@ -270,8 +333,9 @@ export function SearchModal() {
                 {POPULAR_SEARCHES.map((term) => (
                   <button
                     key={term}
+                    type="button"
                     onClick={() => handleQueryChange(term)}
-                    className="px-3.5 py-1.5 rounded-full text-xs border border-border/80 bg-surface-warm/40 text-foreground/80 hover:text-gold hover:border-gold/60 hover:bg-surface-warm transition-all"
+                    className="px-3.5 py-1.5 rounded-full text-xs border border-border/80 bg-surface-warm/40 text-foreground/80 hover:text-gold hover:border-gold/60 hover:bg-surface-warm transition-all cursor-pointer"
                   >
                     {term}
                   </button>
@@ -284,7 +348,7 @@ export function SearchModal() {
                   onClick={handleClose}
                   className="p-3 rounded-xl border border-border/50 hover:border-gold/50 hover:bg-surface-warm/30 transition-all"
                 >
-                  <span className="block text-xs font-serif font-medium text-foreground">Oud & Woods</span>
+                  <span className="block text-xs font-serif font-medium text-foreground">Oud &amp; Woods</span>
                   <span className="text-[10px] text-muted tracking-wider">Aged Resins</span>
                 </Link>
 
@@ -293,7 +357,7 @@ export function SearchModal() {
                   onClick={handleClose}
                   className="p-3 rounded-xl border border-border/50 hover:border-gold/50 hover:bg-surface-warm/30 transition-all"
                 >
-                  <span className="block text-xs font-serif font-medium text-foreground">Floral & Rose</span>
+                  <span className="block text-xs font-serif font-medium text-foreground">Floral &amp; Rose</span>
                   <span className="text-[10px] text-muted tracking-wider">Taif Valley</span>
                 </Link>
 

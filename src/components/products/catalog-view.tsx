@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useId } from "react";
+import { useState, useEffect, useTransition, useId, useCallback } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   SlidersHorizontal,
@@ -10,6 +10,8 @@ import {
   RotateCcw,
   PackageOpen,
   Check,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +31,8 @@ export interface CatalogViewProps {
   currentSize?: string;
   currentSearch?: string;
   currentSort?: string;
+  currentPage?: number;
+  totalPages?: number;
   children: React.ReactNode;
 }
 
@@ -57,6 +61,8 @@ export function CatalogView({
   currentSize,
   currentSearch = "",
   currentSort = "featured",
+  currentPage = 1,
+  totalPages = 1,
   children,
 }: CatalogViewProps) {
   const router = useRouter();
@@ -65,22 +71,48 @@ export function CatalogView({
   const [isPending, startTransition] = useTransition();
 
   const [searchVal, setSearchVal] = useState(currentSearch);
+  const [prevPropSearch, setPrevPropSearch] = useState(currentSearch);
+  if (prevPropSearch !== currentSearch) {
+    setPrevPropSearch(currentSearch);
+    setSearchVal(currentSearch);
+  }
   const [drawerOpen, setDrawerOpen] = useState(false);
   const searchInputId = useId();
 
   // Helper to push query params
-  const applyParam = (key: string, value?: string) => {
-    const params = new URLSearchParams(searchParams.toString());
-    if (value && value !== "all") {
-      params.set(key, value);
-    } else {
-      params.delete(key);
-    }
-    params.delete("page"); // reset pagination
-    startTransition(() => {
-      router.push(`${pathname}?${params.toString()}`, { scroll: false });
-    });
-  };
+  const applyParam = useCallback(
+    (key: string, value?: string, resetPage = true) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (value && value !== "all") {
+        params.set(key, value);
+      } else {
+        params.delete(key);
+      }
+      if (resetPage) {
+        params.delete("page");
+      }
+      const queryString = params.toString();
+      startTransition(() => {
+        router.push(queryString ? `${pathname}?${queryString}` : pathname, {
+          scroll: false,
+        });
+      });
+    },
+    [pathname, router, searchParams]
+  );
+
+  // Debounced live search when typing in the catalog search bar
+  useEffect(() => {
+    const trimmed = searchVal.trim();
+    const activeTrimmed = currentSearch.trim();
+    if (trimmed === activeTrimmed) return;
+
+    const timer = setTimeout(() => {
+      applyParam("search", trimmed || undefined);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [searchVal, currentSearch, applyParam]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -169,13 +201,20 @@ export function CatalogView({
             <label htmlFor={searchInputId} className="sr-only">
               Search Fragrances
             </label>
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted pointer-events-none" />
+            <button
+              type="submit"
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 text-muted hover:text-gold transition-colors cursor-pointer"
+              aria-label="Run search"
+            >
+              <Search className="h-3.5 w-3.5" />
+            </button>
             <input
               id={searchInputId}
               type="text"
+              enterKeyHint="search"
               value={searchVal}
               onChange={(e) => setSearchVal(e.target.value)}
-              placeholder="Search by notes, oud..."
+              placeholder="Search by name, notes, oud..."
               className="w-full rounded-full border border-border/80 bg-surface/80 pl-9 pr-8 py-2 text-xs text-foreground placeholder:text-muted/70 focus:border-gold focus:outline-hidden transition-colors"
             />
             {searchVal && (
@@ -294,7 +333,44 @@ export function CatalogView({
               </div>
             </div>
           ) : (
-            children
+            <>
+              {children}
+
+              {totalPages > 1 && (
+                <div className="mt-10 flex items-center justify-center gap-3">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1 || isPending}
+                    onClick={() =>
+                      applyParam(
+                        "page",
+                        currentPage - 1 <= 1 ? undefined : String(currentPage - 1),
+                        false
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border/80 bg-surface text-xs font-medium text-foreground hover:border-gold hover:text-gold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                    <span>Previous</span>
+                  </button>
+
+                  <span className="text-xs font-medium text-muted px-2">
+                    Page <strong className="text-foreground">{currentPage}</strong> of{" "}
+                    <strong className="text-foreground">{totalPages}</strong>
+                  </span>
+
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages || isPending}
+                    onClick={() => applyParam("page", String(currentPage + 1), false)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-border/80 bg-surface text-xs font-medium text-foreground hover:border-gold hover:text-gold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    <span>Next</span>
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

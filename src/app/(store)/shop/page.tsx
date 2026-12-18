@@ -20,9 +20,9 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
   const categorySlug = resolvedParams.category;
   const gender = resolvedParams.gender as FragranceGender | undefined;
   const size = resolvedParams.size;
-  const search = resolvedParams.search;
+  const search = resolvedParams.search?.trim() || undefined;
   const sortBy = (resolvedParams.sort as ProductFilterParams["sortBy"]) || "featured";
-  const page = resolvedParams.page ? parseInt(resolvedParams.page, 10) : 1;
+  const page = Math.max(1, parseInt(resolvedParams.page || "1", 10) || 1);
 
   const [categories, catalogData] = await Promise.all([
     ProductService.getCategories(),
@@ -33,11 +33,11 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
       search,
       sortBy,
       page,
-      limit: 12,
+      limit: 24,
     }),
   ]);
 
-  const { products, total } = catalogData;
+  const { products, total, totalPages } = catalogData;
 
   const formattedCategories = categories.map((c) => ({
     id: c.id,
@@ -57,6 +57,8 @@ export default async function ShopPage({ searchParams }: ShopPageProps) {
         currentSize={size}
         currentSearch={search}
         currentSort={sortBy}
+        currentPage={page}
+        totalPages={totalPages}
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 sm:gap-8">
           {products.map((p) => (
