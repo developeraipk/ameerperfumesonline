@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ProductStatus } from "@prisma/client";
-import { buildProductSearchWhere, sanitizeSearchQuery } from "@/lib/product-search";
+import { matchAndRankProducts, sanitizeSearchQuery } from "@/lib/product-search";
 
 export const dynamic = "force-dynamic";
 
@@ -9,25 +9,40 @@ export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const query = sanitizeSearchQuery(searchParams.get("q"));
-    const searchWhere = buildProductSearchWhere(query);
 
-    if (!searchWhere) {
+    if (!query) {
       return NextResponse.json(
         { success: true, data: [] },
         { headers: { "Cache-Control": "no-store" } }
       );
     }
 
-    const products = await prisma.product.findMany({
+    // Fetch active catalog fields without SQL LIKE/contains to avoid MariaDB collation errors
+    const activeProducts = await prisma.product.findMany({
       where: {
         status: ProductStatus.ACTIVE,
-        ...searchWhere,
       },
       select: {
         id: true,
         name: true,
         slug: true,
         brand: true,
+        shortDescription: true,
+        description: true,
+        fragranceFamily: true,
+        topNotes: true,
+        middleNotes: true,
+        baseNotes: true,
+        isBestseller: true,
+        isFeatured: true,
+        createdAt: true,
+        categories: {
+          select: {
+            category: {
+              select: { name: true },
+            },
+          },
+        },
         images: {
           select: { url: true },
           orderBy: { displayOrder: "asc" },
@@ -40,11 +55,11 @@ export async function GET(req: NextRequest) {
           take: 3,
         },
       },
-      orderBy: [{ isBestseller: "desc" }, { isFeatured: "desc" }, { createdAt: "desc" }],
-      take: 8,
     });
 
-    const results = products.map((p) => {
+    const matched = matchAndRankProducts(activeProducts, query).slice(0, 8);
+
+    const results = matched.map((p) => {
       const lowestVariant = p.variants[0];
       return {
         id: p.id,

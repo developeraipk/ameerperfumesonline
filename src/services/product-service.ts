@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { ProductStatus, FragranceGender, Prisma } from "@prisma/client";
 import { ConflictError, NotFoundError } from "@/lib/exceptions";
 import { ProductInput, CategoryInput } from "@/lib/validations/product";
-import { buildProductSearchWhere } from "@/lib/product-search";
+import { matchAndRankProducts, sanitizeSearchQuery } from "@/lib/product-search";
 
 export interface ProductFilterParams {
   categorySlug?: string;
@@ -247,14 +247,47 @@ export class ProductService {
       where.gender = gender;
     }
 
-    if (search) {
-      const searchWhere = buildProductSearchWhere(search);
-      if (searchWhere) {
-        where.AND = [
-          ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
-          searchWhere,
-        ];
+    const cleanedSearch = sanitizeSearchQuery(search);
+    if (cleanedSearch) {
+      // Match in memory without SQL LIKE/contains to avoid MariaDB collation errors
+      const candidates = await prisma.product.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          brand: true,
+          shortDescription: true,
+          description: true,
+          fragranceFamily: true,
+          topNotes: true,
+          middleNotes: true,
+          baseNotes: true,
+          isBestseller: true,
+          isFeatured: true,
+          createdAt: true,
+          categories: {
+            select: {
+              category: {
+                select: { name: true },
+              },
+            },
+          },
+        },
+      });
+
+      const matchedIds = matchAndRankProducts(candidates, cleanedSearch).map((p) => p.id);
+      if (matchedIds.length === 0) {
+        return {
+          products: [],
+          total: 0,
+          page,
+          limit,
+          totalPages: 0,
+        };
       }
+
+      where.id = { in: matchedIds };
     }
 
     const variantWhere: Prisma.ProductVariantWhereInput = { isAvailable: true };
