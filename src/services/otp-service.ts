@@ -1,6 +1,9 @@
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
-import { sendVerificationOtpEmail } from "@/lib/email";
+import {
+  isProductionEmailRuntime,
+  sendVerificationOtpEmail,
+} from "@/lib/email";
 import { AppError } from "@/lib/exceptions";
 
 export class OtpService {
@@ -78,7 +81,7 @@ export class OtpService {
     }
 
     const isDevSimulation =
-      Boolean(mailResult.simulated) && process.env.NODE_ENV !== "production";
+      Boolean(mailResult.simulated) && !isProductionEmailRuntime();
 
     return {
       success: true,

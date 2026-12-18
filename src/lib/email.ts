@@ -35,6 +35,16 @@ function cleanEnvValue(value: string | undefined): string {
   return trimmed;
 }
 
+export function isProductionEmailRuntime(): boolean {
+  const appUrl = cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL).toLowerCase();
+  const nextAuthUrl = cleanEnvValue(process.env.NEXTAUTH_URL).toLowerCase();
+  return (
+    process.env.NODE_ENV === "production" ||
+    appUrl.startsWith("https://") ||
+    nextAuthUrl.startsWith("https://")
+  );
+}
+
 function getSmtpConfig(): SmtpConfig {
   const host = cleanEnvValue(process.env.SMTP_HOST) || "smtp.hostinger.com";
   const rawPort = Number(cleanEnvValue(process.env.SMTP_PORT) || "465");
@@ -45,7 +55,9 @@ function getSmtpConfig(): SmtpConfig {
   const user =
     cleanEnvValue(process.env.SMTP_USER) || "noreply@ameerperfumespk.com";
   const pass = cleanEnvValue(process.env.SMTP_PASS);
-  const from = cleanEnvValue(process.env.SMTP_FROM) || `Ameer Perfumes <${user}>`;
+  const rawFrom = cleanEnvValue(process.env.SMTP_FROM);
+  const from =
+    rawFrom && rawFrom.includes("@") ? rawFrom : `Ameer Perfumes <${user}>`;
 
   return { host, port, secure, user, pass, from };
 }
@@ -64,7 +76,7 @@ function createSmtpTransport(config: SmtpConfig, port: number, secure: boolean) 
     socketTimeout: 15000,
     tls: {
       minVersion: "TLSv1.2",
-      rejectUnauthorized: process.env.NODE_ENV === "production",
+      rejectUnauthorized: isProductionEmailRuntime(),
     },
   });
 }
@@ -333,9 +345,9 @@ export async function sendVerificationOtpEmail({
   otp,
 }: SendOtpOptions): Promise<EmailSendResult> {
   const config = getSmtpConfig();
-  const isProduction = process.env.NODE_ENV === "production";
+  const isProduction = isProductionEmailRuntime();
 
-  const subject = `Your Ameer Perfumes Verification Code: ${otp}`;
+  const subject = "Ameer Perfumes — Your Verification Code";
   const html = generateOtpEmailHtml({ name, otp, senderEmail: config.user });
   const text = `Welcome to Ameer Perfumes.\n\nYour 6-digit account verification code is: ${otp}\n\nThis code will expire in 10 minutes.\nNever share this code with anyone.\n\nAmeer Perfumes · Haute Parfumerie · Pakistan\nhttps://ameerperfumespk.com`;
 
@@ -371,13 +383,52 @@ export async function sendVerificationOtpEmail({
   const mailOptions = {
     from: config.from,
     to,
+    replyTo: config.user,
     envelope: {
       from: config.user,
       to,
     },
+    headers: {
+      "X-Auto-Response-Suppress": "OOF, AutoReply",
+    },
     subject,
     text,
     html,
+  };
+
+  const verifyAccepted = (info: {
+    accepted?: unknown[];
+    rejected?: unknown[];
+    messageId?: string;
+    response?: string;
+  }): EmailSendResult => {
+    const accepted = Array.isArray(info.accepted) ? info.accepted : [];
+    const rejected = Array.isArray(info.rejected) ? info.rejected : [];
+
+    console.info("[EMAIL] SMTP send result:", {
+      host: config.host,
+      user: config.user,
+      to,
+      messageId: info.messageId,
+      accepted,
+      rejected,
+      response: info.response,
+    });
+
+    if (accepted.length === 0 || rejected.length > 0) {
+      return {
+        success: false,
+        errorCode: "SMTP_RECIPIENT_REJECTED",
+        error:
+          "The email server rejected the recipient address. Please double-check your email and try again.",
+      };
+    }
+
+    return {
+      success: true,
+      messageId: info.messageId,
+      simulated: false,
+    };
   };
 
   try {
@@ -387,12 +438,7 @@ export async function sendVerificationOtpEmail({
       config.secure
     );
     const info = await primaryTransport.sendMail(mailOptions);
-
-    return {
-      success: true,
-      messageId: info.messageId,
-      simulated: false,
-    };
+    return verifyAccepted(info);
   } catch (error) {
     const errMeta = (error || {}) as {
       code?: string;
@@ -419,11 +465,7 @@ export async function sendVerificationOtpEmail({
         console.warn("Retrying OTP email via SMTP port 587 (STARTTLS)...");
         const fallbackTransport = createSmtpTransport(config, 587, false);
         const info = await fallbackTransport.sendMail(mailOptions);
-        return {
-          success: true,
-          messageId: info.messageId,
-          simulated: false,
-        };
+        return verifyAccepted(info);
       } catch (fallbackError) {
         const fbMeta = (fallbackError || {}) as {
           code?: string;
