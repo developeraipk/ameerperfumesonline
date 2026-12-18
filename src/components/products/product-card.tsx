@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatPKR } from "@/lib/format";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import { Star, Eye, Flame, ShoppingBag, Heart } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -52,10 +53,15 @@ export function ProductCard({
   const primaryImage =
     images[0]?.url ||
     "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=800&q=80";
-  const secondaryImage = images[1]?.url || null;
+  const secondaryImage = images[1]?.url
+    ? optimizeCloudinaryUrl(images[1].url, 640)
+    : null;
 
   const [fallbackFor, setFallbackFor] = useState<string | null>(null);
-  const currentImg = fallbackFor === primaryImage ? "/images/Ameer.webp" : primaryImage;
+  const currentImg =
+    fallbackFor === primaryImage
+      ? "/images/Ameer.webp"
+      : optimizeCloudinaryUrl(primaryImage, 640);
 
   const lowestVariant = variants[0];
   const lowestPrice = lowestVariant ? Number(lowestVariant.price.toString()) : 0;

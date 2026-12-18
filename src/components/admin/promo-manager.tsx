@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   Sparkles,
   Tag,
@@ -621,7 +622,7 @@ export function PromoManager({
                   <div className="relative sm:w-5/12 min-h-[170px] sm:min-h-full overflow-hidden shrink-0 bg-[#0a0a0c] flex items-center justify-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={image}
+                      src={optimizeCloudinaryUrl(image, 640)}
                       alt="Preview"
                       className="w-full h-full object-cover min-h-[170px]"
                     />
@@ -710,7 +711,7 @@ export function PromoManager({
                   {hasImage && image && (
                     <div className="relative h-32 w-full rounded-xl overflow-hidden bg-[#0a0a0c]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={image} alt="Mobile preview" className="w-full h-full object-cover" />
+                      <img src={optimizeCloudinaryUrl(image, 480)} alt="Mobile preview" className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#121214] via-transparent to-transparent" />
                     </div>
                   )}

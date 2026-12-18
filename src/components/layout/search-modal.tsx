@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Search, X, ArrowRight, Loader2 } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { formatPKR } from "@/lib/format";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 interface SearchResult {
   id: string;
@@ -204,7 +205,7 @@ export function SearchModal() {
                   >
                     <div className="relative w-14 h-16 rounded-lg overflow-hidden bg-surface-warm shrink-0 border border-border/40">
                       <Image
-                        src={product.image}
+                        src={optimizeCloudinaryUrl(product.image, 160)}
                         alt={product.name}
                         fill
                         sizes="60px"

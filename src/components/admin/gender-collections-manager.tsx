@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   GenderCardConfig,
   GenderCollectionsData,
@@ -335,7 +336,7 @@ export function GenderCollectionsManager({ initialData }: GenderCollectionsManag
               >
                 {/* Background Image */}
                 <Image
-                  src={card.imageUrl}
+                  src={optimizeCloudinaryUrl(card.imageUrl, 640)}
                   alt={card.title}
                   fill
                   unoptimized
@@ -419,7 +420,7 @@ export function GenderCollectionsManager({ initialData }: GenderCollectionsManag
 
                   <div className="relative w-8 h-10 rounded-md overflow-hidden border border-neutral-200 dark:border-white/10 shrink-0">
                     <Image
-                      src={c.imageUrl}
+                      src={optimizeCloudinaryUrl(c.imageUrl, 120)}
                       alt={c.title}
                       fill
                       unoptimized
@@ -503,7 +504,7 @@ export function GenderCollectionsManager({ initialData }: GenderCollectionsManag
               {/* Thumbnail Display */}
               <div className="relative aspect-[3/4] w-28 sm:w-full rounded-xl overflow-hidden border border-neutral-300 dark:border-neutral-700 shadow-xs mx-auto sm:mx-0">
                 <Image
-                  src={activeCard.imageUrl}
+                  src={optimizeCloudinaryUrl(activeCard.imageUrl, 480)}
                   alt={activeCard.title}
                   fill
                   unoptimized

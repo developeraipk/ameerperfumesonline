@@ -13,6 +13,7 @@ import {
   normalizeSlideLink,
   type HeroSlideData,
 } from "@/lib/hero-slides";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   Sliders,
   Plus,
@@ -85,9 +86,11 @@ export function HeroSlidesManager({
     ? getHeroSlidePricing(activeSlide)
     : { actualPrice: 0, finalPrice: 0, discountPercentage: 0, hasDiscount: false };
 
-  const getPreviewSrc = (url: string | undefined | null) => {
+  const getPreviewSrc = (url: string | undefined | null, width = 1200) => {
     const safeUrl = getSafeSlideImageUrl(url);
-    return failedUrls[safeUrl] ? FALLBACK_HERO_IMAGE : safeUrl;
+    return failedUrls[safeUrl]
+      ? FALLBACK_HERO_IMAGE
+      : optimizeCloudinaryUrl(safeUrl, width);
   };
 
   const selectSlide = (idx: number) => {
@@ -356,7 +359,12 @@ export function HeroSlidesManager({
     }
   };
 
-  const activePreviewSrc = activeSlide ? getPreviewSrc(activeSlide.image) : FALLBACK_HERO_IMAGE;
+  const activeBasePreviewSrc = activeSlide
+    ? getSafeSlideImageUrl(activeSlide.image)
+    : FALLBACK_HERO_IMAGE;
+  const activePreviewSrc = activeSlide
+    ? getPreviewSrc(activeSlide.image, 1200)
+    : FALLBACK_HERO_IMAGE;
   const activeCardDiffers =
     activeSlide &&
     ((activeSlide.cardTitleLine1 || "") !== (activeSlide.titleLine1 || "") ||
@@ -388,7 +396,7 @@ export function HeroSlidesManager({
               fill
               onError={() =>
                 setFailedUrls((prev) =>
-                  prev[activePreviewSrc] ? prev : { ...prev, [activePreviewSrc]: true }
+                  prev[activeBasePreviewSrc] ? prev : { ...prev, [activeBasePreviewSrc]: true }
                 )
               }
               className="object-cover opacity-60 scale-102"
@@ -476,7 +484,8 @@ export function HeroSlidesManager({
           <div className="space-y-2">
             {slides.map((s, idx) => {
               const isSelected = idx === safeIndex;
-              const thumbSrc = getPreviewSrc(s.image);
+              const baseThumbSrc = getSafeSlideImageUrl(s.image);
+              const thumbSrc = getPreviewSrc(s.image, 160);
               const itemPricing = getHeroSlidePricing(s);
 
               return (
@@ -499,7 +508,7 @@ export function HeroSlidesManager({
                       fill
                       onError={() =>
                         setFailedUrls((prev) =>
-                          prev[thumbSrc] ? prev : { ...prev, [thumbSrc]: true }
+                          prev[baseThumbSrc] ? prev : { ...prev, [baseThumbSrc]: true }
                         )
                       }
                       className="object-cover"

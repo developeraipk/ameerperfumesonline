@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Star, ShieldCheck, X, CheckCircle2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 export interface ReviewableProduct {
   id: string;
@@ -188,7 +189,7 @@ export function OrderReviewPopup({
               >
                 {p.image && (
                   <div className="relative w-4 h-4 rounded-full overflow-hidden shrink-0">
-                    <Image src={p.image} alt={p.name} fill className="object-cover" sizes="16px" />
+                    <Image src={optimizeCloudinaryUrl(p.image, 96)} alt={p.name} fill className="object-cover" sizes="16px" />
                   </div>
                 )}
                 <span className="font-medium truncate max-w-[150px]">{p.name}</span>
@@ -347,7 +348,7 @@ export function OrderReviewPopup({
                           >
                             {p.image && (
                               <div className="relative w-8 h-8 rounded-lg overflow-hidden shrink-0 border border-border">
-                                <Image src={p.image} alt={p.name} fill className="object-cover" sizes="32px" />
+                                <Image src={optimizeCloudinaryUrl(p.image, 128)} alt={p.name} fill className="object-cover" sizes="32px" />
                               </div>
                             )}
                             <div className="min-w-0">
@@ -367,7 +368,7 @@ export function OrderReviewPopup({
                     {selectedProduct?.image && (
                       <div className="relative w-11 h-11 rounded-xl overflow-hidden shrink-0 border border-border">
                         <Image
-                          src={selectedProduct.image}
+                          src={optimizeCloudinaryUrl(selectedProduct.image, 160)}
                           alt={selectedProduct.name}
                           fill
                           className="object-cover"

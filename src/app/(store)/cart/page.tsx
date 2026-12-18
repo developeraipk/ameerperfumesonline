@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useCartStore } from "@/stores/cart-store";
 import { Plus, Minus, Trash2, ShoppingBag } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 function useIsMounted() {
   return useSyncExternalStore(
@@ -85,7 +86,7 @@ export default function CartPage() {
                 <div className="relative w-24 h-28 sm:w-28 sm:h-32 bg-[#f5f5f5] dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 overflow-hidden shrink-0">
                   {item.image ? (
                     <Image
-                      src={item.image}
+                      src={optimizeCloudinaryUrl(item.image, 280)}
                       alt={item.name}
                       fill
                       className="object-cover"

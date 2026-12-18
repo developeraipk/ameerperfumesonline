@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { X, Copy, Check, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 interface PromoPopupClientProps {
   badge?: string;
@@ -101,7 +102,7 @@ export function PromoPopupClient({
           <div className="relative md:w-5/12 lg:w-9/20 min-h-[200px] sm:min-h-[240px] md:min-h-full overflow-hidden shrink-0 bg-[#0a0a0c] flex items-center justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={image}
+              src={optimizeCloudinaryUrl(image, 800)}
               alt={title || "Luxury Perfume"}
               className="w-full h-full min-h-[200px] sm:min-h-[240px] md:h-full object-cover select-none"
             />

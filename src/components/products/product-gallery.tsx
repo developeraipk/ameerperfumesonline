@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   ShieldCheck,
   Flame,
@@ -75,11 +76,11 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
   const [activeIndex, setActiveIndex] = useState(0);
   const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
 
-  const getImageSrc = (url: string) => {
+  const getImageSrc = (url: string, width = 960) => {
     if (failedUrls[url]) {
       return "/images/Ameer.webp";
     }
-    return url;
+    return optimizeCloudinaryUrl(url, width);
   };
 
   const activeImage = displayImages[activeIndex] || displayImages[0];
@@ -101,7 +102,7 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
         {/* Ambient Color-Matched Glow (seamlessly blends any photo orientation) */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
           <Image
-            src={getImageSrc(activeImage.url)}
+            src={getImageSrc(activeImage.url, 160)}
             alt=""
             fill
             sizes="120px"
@@ -140,7 +141,7 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
         {/* HERO IMAGE CANVAS (Edge-to-Edge full clarity, zero empty side-bars) */}
         <div className="relative w-full h-full flex items-center justify-center z-10 overflow-hidden">
           <Image
-            src={getImageSrc(activeImage.url)}
+            src={getImageSrc(activeImage.url, 960)}
             alt={activeImage.altText || productName}
             fill
             priority
@@ -218,7 +219,7 @@ export function ProductGallery({ images, productName, badge }: ProductGalleryPro
               aria-label={`View image ${idx + 1}`}
             >
               <Image
-                src={getImageSrc(img.url)}
+                src={getImageSrc(img.url, 240)}
                 alt={img.altText || `${productName} view ${idx + 1}`}
                 fill
                 loading="lazy"

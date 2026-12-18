@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 // 1. Man Icon (♂)
 function MaleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
@@ -178,7 +179,7 @@ export function CollectionGrid({
             >
               {/* Background Image with Slow Smooth Zoom */}
               <Image
-                src={card.imageUrl}
+                src={optimizeCloudinaryUrl(card.imageUrl, 800)}
                 alt={card.title}
                 fill
                 loading="lazy"

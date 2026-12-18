@@ -7,6 +7,7 @@ import { X, Plus, Minus, Trash2, ShoppingBag, Truck } from "lucide-react";
 import { useUiStore } from "@/stores/ui-store";
 import { useCartStore } from "@/stores/cart-store";
 import { formatPKR } from "@/lib/format";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 export function CartDrawer() {
   const { isCartOpen, closeCart } = useUiStore();
@@ -129,7 +130,7 @@ export function CartDrawer() {
                   <div className="relative w-22 h-26 sm:w-24 sm:h-28 bg-[#f5f5f5] dark:bg-neutral-800 shrink-0 border border-neutral-200/80 dark:border-neutral-700/80 overflow-hidden">
                     {item.image ? (
                       <Image
-                        src={item.image}
+                        src={optimizeCloudinaryUrl(item.image, 240)}
                         alt={item.name}
                         fill
                         className="object-cover"

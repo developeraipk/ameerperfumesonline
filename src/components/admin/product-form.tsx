@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   Plus,
   Trash2,
@@ -1136,7 +1137,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                   {images[0] ? (
                     <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
-                        src={images[0].url}
+                        src={optimizeCloudinaryUrl(images[0].url, 640)}
                         alt={images[0].altText || "Default Display Cover"}
                         fill
                         className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
@@ -1302,7 +1303,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                   {images[1] ? (
                     <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
-                        src={images[1].url}
+                        src={optimizeCloudinaryUrl(images[1].url, 640)}
                         alt={images[1].altText || "Angle 1"}
                         fill
                         className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
@@ -1479,7 +1480,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                   {images[2] ? (
                     <div className="relative aspect-square w-full rounded-xl overflow-hidden border border-neutral-200/80 dark:border-neutral-800 bg-neutral-100/60 dark:bg-neutral-800/60 shadow-inner group">
                       <Image
-                        src={images[2].url}
+                        src={optimizeCloudinaryUrl(images[2].url, 640)}
                         alt={images[2].altText || "Angle 2"}
                         fill
                         className="object-contain p-3 transition-transform duration-300 group-hover:scale-102"
@@ -1656,7 +1657,7 @@ export function ProductForm({ initialData, categories = [] }: ProductFormProps) 
                       >
                         <div className="relative aspect-square w-full">
                           <Image
-                            src={img.url}
+                            src={optimizeCloudinaryUrl(img.url, 320)}
                             alt={img.altText || "Extra Angle"}
                             fill
                             className="object-cover"

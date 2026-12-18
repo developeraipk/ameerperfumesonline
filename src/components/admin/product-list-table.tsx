@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatPKR } from "@/lib/format";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   Search,
   Edit2,
@@ -245,7 +246,7 @@ export function ProductListTable({ initialProducts }: ProductListTableProps) {
                         <div className="flex items-center gap-3.5">
                           <div className="relative w-12 h-14 bg-[#f5f5f5] dark:bg-neutral-800 rounded-lg shrink-0 overflow-hidden border border-neutral-200 dark:border-neutral-700">
                             <Image
-                              src={primaryImage}
+                              src={optimizeCloudinaryUrl(primaryImage, 160)}
                               alt={product.name}
                               fill
                               className="object-cover"
@@ -387,7 +388,7 @@ export function ProductListTable({ initialProducts }: ProductListTableProps) {
                 <div className="flex items-start gap-3">
                   <div className="relative w-16 h-20 bg-[#f5f5f5] dark:bg-neutral-800 rounded-lg shrink-0 overflow-hidden border border-neutral-200 dark:border-neutral-700">
                     <Image
-                      src={primaryImage}
+                      src={optimizeCloudinaryUrl(primaryImage, 200)}
                       alt={product.name}
                       fill
                       className="object-cover"

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCartStore } from "@/stores/cart-store";
 import { formatPKR } from "@/lib/format";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 import {
   PAKISTANI_PROVINCES,
   PAKISTANI_DISTRICTS,
@@ -2047,7 +2048,7 @@ export default function CheckoutPage() {
                       {/* Thumbnail with overlay circular quantity badge */}
                       <div className="relative w-16 h-16 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 shrink-0">
                         <Image
-                          src={item.image || "/images/placeholder.jpg"}
+                          src={optimizeCloudinaryUrl(item.image || "/images/placeholder.jpg", 200)}
                           alt={item.name}
                           fill
                           className="object-cover rounded-lg"

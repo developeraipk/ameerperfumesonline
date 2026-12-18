@@ -8,6 +8,7 @@ import { useWishlistStore, WishlistItem } from "@/stores/wishlist-store";
 import { useCartStore } from "@/stores/cart-store";
 import { useUiStore } from "@/stores/ui-store";
 import { toast } from "sonner";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 function useIsMounted() {
   return useSyncExternalStore(
@@ -169,7 +170,7 @@ export default function WishlistPage() {
                 <div className="relative aspect-4/5 w-full rounded-lg overflow-hidden bg-[#f5f5f5] dark:bg-neutral-800 mb-3.5 border border-neutral-100 dark:border-neutral-800">
                   <Link href={`/products/${item.slug}`} className="block h-full w-full">
                     <Image
-                      src={item.image}
+                      src={optimizeCloudinaryUrl(item.image, 640)}
                       alt={item.name}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

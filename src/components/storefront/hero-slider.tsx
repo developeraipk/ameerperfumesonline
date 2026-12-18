@@ -12,6 +12,7 @@ import {
   normalizeSlideLink,
   type HeroSlideData,
 } from "@/lib/hero-slides";
+import { optimizeCloudinaryUrl } from "@/lib/cloudinary-url";
 
 export type { HeroSlideData };
 
@@ -32,12 +33,12 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
 
   const safeCurrent = current < slides.length ? current : 0;
 
-  const getSlideSrc = (url: string | undefined | null) => {
+  const getSlideSrc = (url: string | undefined | null, width: number) => {
     const safeUrl = getSafeSlideImageUrl(url);
     if (failedUrls[safeUrl]) {
       return FALLBACK_HERO_IMAGE;
     }
-    return safeUrl;
+    return optimizeCloudinaryUrl(safeUrl, width);
   };
 
   const nextSlide = useCallback(() => {
@@ -108,7 +109,8 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
       <div className="absolute inset-0 z-0">
         {slides.map((slide, idx) => {
           const isActive = idx === safeCurrent;
-          const safeSrc = getSlideSrc(slide.image);
+          const baseSrc = getSafeSlideImageUrl(slide.image);
+          const safeSrc = getSlideSrc(slide.image, 1600);
           return (
             <div
               key={slide.id ?? idx}
@@ -126,7 +128,7 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
                 loading={idx === 0 ? undefined : "lazy"}
                 onError={() =>
                   setFailedUrls((prev) =>
-                    prev[safeSrc] ? prev : { ...prev, [safeSrc]: true }
+                    prev[baseSrc] ? prev : { ...prev, [baseSrc]: true }
                   )
                 }
                 className="object-cover object-center brightness-[0.80] contrast-[1.05]"
@@ -226,7 +228,8 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
               <div className="flex items-end gap-2.5 sm:gap-3.5 overflow-x-auto pb-2 pt-2 px-1 no-scrollbar scroll-smooth snap-x max-w-full justify-start sm:justify-center lg:justify-end">
                 {slides.map((item, slideIdx) => {
                   const isSelected = slideIdx === safeCurrent;
-                  const cardSrc = getSlideSrc(item.image);
+                  const baseCardSrc = getSafeSlideImageUrl(item.image);
+                  const cardSrc = getSlideSrc(item.image, 320);
                   const hasCustomCard =
                     Boolean(item.cardTitleLine1?.trim()) ||
                     Boolean(item.cardTitleLine2?.trim());
@@ -257,7 +260,7 @@ export function HeroSlider({ initialSlides }: HeroSliderProps) {
                         loading="lazy"
                         onError={() =>
                           setFailedUrls((prev) =>
-                            prev[cardSrc] ? prev : { ...prev, [cardSrc]: true }
+                            prev[baseCardSrc] ? prev : { ...prev, [baseCardSrc]: true }
                           )
                         }
                         className={`object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] ${
