@@ -168,7 +168,7 @@ export default function RegisterPage() {
       setStep("otp");
       setResendCooldown(60);
       toast.success("Verification code sent!", {
-        description: `Please enter the 6-digit code sent from noreply@ameerperfumespk.com to ${email.trim()}.`,
+        description: `Please enter the 6-digit code sent to ${email.trim()} (check Spam/Junk too).`,
       });
       setLoading(false);
 
@@ -328,7 +328,7 @@ export default function RegisterPage() {
       setResendCooldown(60);
       setOtpDigits(["", "", "", "", "", ""]);
       toast.success("New 6-digit verification code sent!", {
-        description: `Check your inbox at ${email.trim()}.`,
+        description: `Check your inbox (and Spam/Junk folder) at ${email.trim()}.`,
       });
       otpInputRefs.current[0]?.focus();
     } catch {

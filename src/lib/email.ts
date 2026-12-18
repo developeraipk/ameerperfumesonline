@@ -11,44 +11,132 @@ export interface EmailSendResult {
   messageId?: string;
   simulated?: boolean;
   error?: string;
+  errorCode?: string;
 }
 
-/**
- * Creates and configures the Nodemailer SMTP transport.
- * Supports Hostinger Business SMTP, custom domain SMTP, and development fallback.
- */
-function getEmailTransporter() {
-  const host = process.env.SMTP_HOST || "smtp.hostinger.com";
-  const port = Number(process.env.SMTP_PORT || "465");
-  const secure = process.env.SMTP_SECURE === "false" ? false : port === 465;
-  const user = process.env.SMTP_USER || "noreply@ameerperfumespk.com";
-  const pass = process.env.SMTP_PASS || "";
+interface SmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from: string;
+}
 
-  // If no SMTP password is set in development, we fall back to simulated console delivery
-  if (!pass) {
-    return null;
+function cleanEnvValue(value: string | undefined): string {
+  const trimmed = (value || "").trim();
+  if (
+    trimmed.length >= 2 &&
+    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+      (trimmed.startsWith("'") && trimmed.endsWith("'")))
+  ) {
+    return trimmed.slice(1, -1).trim();
   }
+  return trimmed;
+}
 
+function getSmtpConfig(): SmtpConfig {
+  const host = cleanEnvValue(process.env.SMTP_HOST) || "smtp.hostinger.com";
+  const rawPort = Number(cleanEnvValue(process.env.SMTP_PORT) || "465");
+  const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 465;
+  const rawSecure = cleanEnvValue(process.env.SMTP_SECURE).toLowerCase();
+  const secure =
+    rawSecure === "false" ? false : rawSecure === "true" ? true : port === 465;
+  const user =
+    cleanEnvValue(process.env.SMTP_USER) || "noreply@ameerperfumespk.com";
+  const pass = cleanEnvValue(process.env.SMTP_PASS);
+  const from = cleanEnvValue(process.env.SMTP_FROM) || `Ameer Perfumes <${user}>`;
+
+  return { host, port, secure, user, pass, from };
+}
+
+function createSmtpTransport(config: SmtpConfig, port: number, secure: boolean) {
   return nodemailer.createTransport({
-    host,
+    host: config.host,
     port,
     secure,
     auth: {
-      user,
-      pass,
+      user: config.user,
+      pass: config.pass,
     },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     tls: {
+      minVersion: "TLSv1.2",
       rejectUnauthorized: process.env.NODE_ENV === "production",
     },
   });
 }
 
+function isRetryableConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const err = error as { code?: string; message?: string };
+  const code = (err.code || "").toUpperCase();
+  if (
+    ["ETIMEDOUT", "ECONNECTION", "ECONNREFUSED", "ECONNRESET", "ESOCKET"].includes(
+      code
+    )
+  ) {
+    return true;
+  }
+  const msg = (err.message || "").toLowerCase();
+  return (
+    msg.includes("timeout") ||
+    msg.includes("connection closed") ||
+    msg.includes("greeting never received") ||
+    msg.includes("socket")
+  );
+}
+
+function classifySmtpError(error: unknown): { code: string; message: string } {
+  const err = (error || {}) as {
+    code?: string;
+    responseCode?: number;
+    message?: string;
+  };
+  const code = (err.code || "").toUpperCase();
+  const responseCode = err.responseCode;
+  const rawMsg = (err.message || "").toLowerCase();
+
+  if (code === "EAUTH" || responseCode === 535 || rawMsg.includes("invalid login")) {
+    return {
+      code: "SMTP_AUTH_FAILED",
+      message:
+        "Verification email authentication failed. Please check SMTP_USER and SMTP_PASS on the server.",
+    };
+  }
+
+  if (isRetryableConnectionError(error)) {
+    return {
+      code: "SMTP_CONNECTION_FAILED",
+      message:
+        "Could not reach the email server right now. Please try again shortly.",
+    };
+  }
+
+  return {
+    code: "EMAIL_SEND_FAILED",
+    message:
+      "Could not send the verification email. Please try again or contact support.",
+  };
+}
+
 /**
  * Generates the luxury, responsive HTML email template for the 6-digit verification code.
  */
-function generateOtpEmailHtml({ name, otp }: { name?: string | null; otp: string }) {
+function generateOtpEmailHtml({
+  name,
+  otp,
+  senderEmail,
+}: {
+  name?: string | null;
+  otp: string;
+  senderEmail: string;
+}) {
   const recipientGreeting = name && name.trim() ? name.trim() : "Connoisseur";
-  const storeUrl = process.env.NEXT_PUBLIC_APP_URL || "https://ameerperfumespk.com";
+  const storeUrl =
+    cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || "https://ameerperfumespk.com";
   const logoUrl = `${storeUrl}/images/logo.png`;
 
   return `<!DOCTYPE html>
@@ -225,7 +313,7 @@ function generateOtpEmailHtml({ name, otp }: { name?: string | null; otp: string
           <a href="${storeUrl}/contact">Concierge Support</a>
         </div>
         <p class="footer-note">
-          Sent from <strong>noreply@ameerperfumespk.com</strong>.<br/>
+          Sent from <strong>${senderEmail}</strong>.<br/>
           This is an automated security transmission. Replies to this address are not monitored.
         </p>
       </div>
@@ -244,20 +332,30 @@ export async function sendVerificationOtpEmail({
   name,
   otp,
 }: SendOtpOptions): Promise<EmailSendResult> {
-  const from =
-    process.env.SMTP_FROM || '"Ameer Perfumes" <noreply@ameerperfumespk.com>';
+  const config = getSmtpConfig();
+  const isProduction = process.env.NODE_ENV === "production";
 
   const subject = `Your Ameer Perfumes Verification Code: ${otp}`;
-  const html = generateOtpEmailHtml({ name, otp });
+  const html = generateOtpEmailHtml({ name, otp, senderEmail: config.user });
   const text = `Welcome to Ameer Perfumes.\n\nYour 6-digit account verification code is: ${otp}\n\nThis code will expire in 10 minutes.\nNever share this code with anyone.\n\nAmeer Perfumes · Haute Parfumerie · Pakistan\nhttps://ameerperfumespk.com`;
 
-  const transporter = getEmailTransporter();
+  if (!config.pass) {
+    if (isProduction) {
+      console.error(
+        "[EMAIL] SMTP_PASS is missing in production. Verification email was NOT sent.",
+        { host: config.host, port: config.port, user: config.user }
+      );
+      return {
+        success: false,
+        errorCode: "SMTP_NOT_CONFIGURED",
+        error:
+          "Verification email service is not configured yet (missing SMTP_PASS). Please contact support.",
+      };
+    }
 
-  // If no SMTP configured, simulate in development and log prominently
-  if (!transporter) {
     console.log("=================================================");
     console.log("💎 [EMAIL SIMULATION — AMEER PERFUMES NO-REPLY]");
-    console.log(`From:    ${from}`);
+    console.log(`From:    ${config.from}`);
     console.log(`To:      ${to}`);
     console.log(`Subject: ${subject}`);
     console.log(`OTP:     ${otp}`);
@@ -270,14 +368,25 @@ export async function sendVerificationOtpEmail({
     };
   }
 
-  try {
-    const info = await transporter.sendMail({
-      from,
+  const mailOptions = {
+    from: config.from,
+    to,
+    envelope: {
+      from: config.user,
       to,
-      subject,
-      text,
-      html,
-    });
+    },
+    subject,
+    text,
+    html,
+  };
+
+  try {
+    const primaryTransport = createSmtpTransport(
+      config,
+      config.port,
+      config.secure
+    );
+    const info = await primaryTransport.sendMail(mailOptions);
 
     return {
       success: true,
@@ -285,22 +394,72 @@ export async function sendVerificationOtpEmail({
       simulated: false,
     };
   } catch (error) {
-    const msg = error instanceof Error ? error.message : "SMTP transport failure";
-    console.error("Failed to send OTP email via SMTP:", error);
+    const errMeta = (error || {}) as {
+      code?: string;
+      responseCode?: number;
+      command?: string;
+      response?: string;
+      message?: string;
+    };
+    console.error("Failed to send OTP email via primary SMTP:", {
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      user: config.user,
+      code: errMeta.code,
+      responseCode: errMeta.responseCode,
+      command: errMeta.command,
+      response: errMeta.response,
+      message: errMeta.message,
+    });
 
-    // Fail-safe: In development or during transitional config, do not block account creation
-    if (process.env.NODE_ENV !== "production") {
-      console.log(`Fallback: OTP for ${to} is ${otp}`);
+    // If Hostinger blocks/times out on port 465 (SSL), retry once on port 587 (STARTTLS)
+    if (isRetryableConnectionError(error) && config.port !== 587) {
+      try {
+        console.warn("Retrying OTP email via SMTP port 587 (STARTTLS)...");
+        const fallbackTransport = createSmtpTransport(config, 587, false);
+        const info = await fallbackTransport.sendMail(mailOptions);
+        return {
+          success: true,
+          messageId: info.messageId,
+          simulated: false,
+        };
+      } catch (fallbackError) {
+        const fbMeta = (fallbackError || {}) as {
+          code?: string;
+          responseCode?: number;
+          command?: string;
+          response?: string;
+          message?: string;
+        };
+        console.error("Fallback SMTP port 587 also failed:", {
+          host: config.host,
+          port: 587,
+          user: config.user,
+          code: fbMeta.code,
+          responseCode: fbMeta.responseCode,
+          command: fbMeta.command,
+          response: fbMeta.response,
+          message: fbMeta.message,
+        });
+        error = fallbackError;
+      }
+    }
+
+    if (!isProduction) {
+      console.log(`Fallback (dev only): OTP for ${to} is ${otp}`);
       return {
         success: true,
         simulated: true,
-        error: msg,
+        error: errMeta.message || "SMTP transport failure",
       };
     }
 
+    const classified = classifySmtpError(error);
     return {
       success: false,
-      error: msg,
+      errorCode: classified.code,
+      error: classified.message,
     };
   }
 }

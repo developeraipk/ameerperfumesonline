@@ -49,7 +49,7 @@ export class OtpService {
     });
 
     // 4. Record new OTP in database
-    await prisma.emailOtp.create({
+    const otpRecord = await prisma.emailOtp.create({
       data: {
         email: cleanEmail,
         code: otp,
@@ -66,12 +66,26 @@ export class OtpService {
       otp,
     });
 
+    if (!mailResult.success) {
+      // Remove unsent OTP so user isn't blocked by cooldown when retrying
+      await prisma.emailOtp.delete({ where: { id: otpRecord.id } }).catch(() => {});
+      throw new AppError(
+        mailResult.error ||
+          "Could not send the verification email. Please try again later.",
+        mailResult.errorCode || "EMAIL_SEND_FAILED",
+        502
+      );
+    }
+
+    const isDevSimulation =
+      Boolean(mailResult.simulated) && process.env.NODE_ENV !== "production";
+
     return {
       success: true,
-      message: `A 6-digit verification code has been sent to ${cleanEmail}.`,
-      simulated: mailResult.simulated,
-      // Provide devOtp only in development when simulated for easy automated testing
-      devOtp: mailResult.simulated ? otp : undefined,
+      message: `A 6-digit verification code has been sent to ${cleanEmail}. Please also check your Spam/Junk folder.`,
+      simulated: isDevSimulation,
+      // Provide devOtp strictly in non-production simulated mode
+      devOtp: isDevSimulation ? otp : undefined,
     };
   }
 
