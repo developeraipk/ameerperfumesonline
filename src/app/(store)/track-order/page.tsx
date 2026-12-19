@@ -405,9 +405,29 @@ export default function TrackOrderPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-neutral-500">Total Amount:</span>
+                <span className="text-neutral-500">Order Total:</span>
                 <span className="font-semibold text-neutral-900 dark:text-neutral-100">
                   {formatPKR(Number(trackedOrder.totalAmount))}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-neutral-500">
+                  {trackedOrder.paymentStatus === "PAID"
+                    ? "Payable on Delivery:"
+                    : trackedOrder.paymentMethod === "COD"
+                    ? "Cash on Delivery Due:"
+                    : "Balance Due:"}
+                </span>
+                <span
+                  className={`font-bold ${
+                    trackedOrder.paymentStatus === "PAID"
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-neutral-900 dark:text-neutral-100"
+                  }`}
+                >
+                  {trackedOrder.paymentStatus === "PAID"
+                    ? "Rs. 0 (Paid)"
+                    : formatPKR(Number(trackedOrder.totalAmount))}
                 </span>
               </div>
               {trackedOrder.trackingNumber && (

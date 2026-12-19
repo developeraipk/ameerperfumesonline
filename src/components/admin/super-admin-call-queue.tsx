@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
+import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
 import { toast } from "sonner";
 import {
   PhoneCall,
@@ -30,6 +31,7 @@ export interface PendingOrderCallItem {
   createdAt: string;
   totalAmount: number;
   paymentMethod: string;
+  paymentStatus?: string;
   internalNotes?: string | null;
   shippingAddress?: {
     fullName?: string;
@@ -109,15 +111,26 @@ export function SuperAdminCallQueue({
     }
   };
 
-  const handleConfirmOrder = async (order: PendingOrderCallItem) => {
+  const handleConfirmOrder = async (
+    order: PendingOrderCallItem,
+    markAsPaid = false
+  ) => {
     try {
       setConfirmingId(order.id);
+      const nextNote = appendInternalNote(
+        order.internalNotes,
+        markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+          : "CALL_CONFIRMED: Verified and confirmed via phone call by Super Admin"
+      );
+
       const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status: "CONFIRMED",
-          internalNotes: "CALL_CONFIRMED: Verified and confirmed via phone call by Super Admin",
+          internalNotes: nextNote,
+          ...(markAsPaid ? { markAsPaid: true } : {}),
         }),
       });
 
@@ -126,8 +139,11 @@ export function SuperAdminCallQueue({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
+      const willBePaid = markAsPaid || order.paymentStatus === "PAID";
       toast.success(
-        `Order #${order.orderNumber} confirmed! Sent to Master Admin dispatch queue.`
+        willBePaid
+          ? `Order #${order.orderNumber} marked PAID (Bill: Rs. 0) and sent to Master Admin!`
+          : `Order #${order.orderNumber} confirmed! Sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
       );
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
       router.refresh();
@@ -148,7 +164,10 @@ export function SuperAdminCallQueue({
         day: "numeric",
         month: "short",
       });
-      const note = `CALL_NOT_RECEIVED: Customer did not answer call attempt on ${timestamp}`;
+      const note = appendInternalNote(
+        order.internalNotes,
+        `CALL_NOT_RECEIVED: Customer did not answer call attempt on ${timestamp}`
+      );
 
       const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: "PATCH",
@@ -335,6 +354,11 @@ export function SuperAdminCallQueue({
             // Ignore parse errors
           }
           const trxId = ord.payments?.[0]?.transactionReference;
+          const billing = getOrderBillingSummary({
+            paymentMethod: ord.paymentMethod,
+            paymentStatus: ord.paymentStatus || (ord.payments?.[0]?.status ?? "UNPAID"),
+            totalAmount: ord.totalAmount,
+          });
 
           return (
             <div
@@ -419,6 +443,19 @@ export function SuperAdminCallQueue({
                   <span className="font-bold text-neutral-900 dark:text-neutral-100 ml-1">
                     Total: {formatPKR(ord.totalAmount)}
                   </span>
+                  {billing.isPaid ? (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                      PAID · Bill Due: Rs. 0
+                    </span>
+                  ) : billing.isCod ? (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                      COD · Collect {formatPKR(billing.amountDue)}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/12 text-blue-700 dark:text-blue-300 border border-blue-500/25">
+                      {billing.isRejected ? "Payment Rejected" : "Unverified Prepaid"}
+                    </span>
+                  )}
                 </div>
 
                 {/* Row 4: Advance Payment Verification Proof (Bank / JazzCash / Easypaisa) */}
@@ -568,21 +605,49 @@ export function SuperAdminCallQueue({
                     <span>Cancel</span>
                   </button>
 
-                  {/* Confirm Order (Clean Primary Emerald CTA) */}
-                  <button
-                    type="button"
-                    disabled={isWorking}
-                    onClick={() => handleConfirmOrder(ord)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition shadow-xs cursor-pointer disabled:opacity-50"
-                    title="Confirm order and send to Master Admin for dispatch"
-                  >
-                    {isWorking ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                    )}
-                    <span>Confirm Order</span>
-                  </button>
+                  {/* Confirm Order Actions */}
+                  {billing.isPrepaid && !billing.isPaid ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isWorking}
+                        onClick={() => handleConfirmOrder(ord, false)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                        title="Confirm order without marking payment as Paid (bill stays payable)"
+                      >
+                        <span>Confirm Unpaid</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isWorking}
+                        onClick={() => handleConfirmOrder(ord, true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-xs cursor-pointer disabled:opacity-50"
+                        title="Verify payment received (sets Bill Due to Rs. 0) and send to Master Admin for dispatch"
+                      >
+                        {isWorking ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        )}
+                        <span>Paid &amp; Confirm</span>
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={isWorking}
+                      onClick={() => handleConfirmOrder(ord, false)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition shadow-xs cursor-pointer disabled:opacity-50"
+                      title="Confirm order and send to Master Admin for dispatch"
+                    >
+                      {isWorking ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      )}
+                      <span>Confirm Order</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

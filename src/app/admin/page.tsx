@@ -185,6 +185,7 @@ export default async function AdminDashboardPage() {
     createdAt: o.createdAt instanceof Date ? o.createdAt.toISOString() : String(o.createdAt),
     totalAmount: Number(o.totalAmount),
     paymentMethod: o.paymentMethod,
+    paymentStatus: o.paymentStatus,
     internalNotes: o.internalNotes,
     shippingAddress: (o.shippingAddress as Record<string, string>) || null,
     user: {

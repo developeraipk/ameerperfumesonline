@@ -365,9 +365,20 @@ export default async function OrderConfirmationPage({ searchParams }: Confirmati
               <span>{shippingFee === 0 ? "Free" : formatPKR(shippingFee)}</span>
             </div>
             <div className="border-t border-neutral-200 dark:border-neutral-700 pt-2 flex justify-between font-bold text-sm text-neutral-900 dark:text-neutral-100">
-              <span>Total</span>
+              <span>Order Total</span>
               <span className="text-gold-dark dark:text-gold">{formatPKR(totalAmount)}</span>
             </div>
+            {order.paymentStatus === "PAID" ? (
+              <div className="flex justify-between text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                <span>Payable on Delivery (Paid)</span>
+                <span>Rs. 0</span>
+              </div>
+            ) : order.paymentMethod === "COD" ? (
+              <div className="flex justify-between text-xs font-semibold text-amber-700 dark:text-amber-400">
+                <span>Cash to Pay on Delivery (COD)</span>
+                <span>{formatPKR(totalAmount)}</span>
+              </div>
+            ) : null}
           </div>
         </div>
 

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
+import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
 import { toast } from "sonner";
 import {
   Search,
@@ -143,15 +144,26 @@ export function OrderListTable({
   };
 
   // Super Admin: Confirm order on call and send to Master Admin for packaging
-  const handleConfirmOrder = async (orderId: string, orderNumber: string) => {
+  const handleConfirmOrder = async (
+    order: AdminOrderListItem,
+    markAsPaid = false
+  ) => {
     try {
-      setUpdatingId(orderId);
-      const res = await fetch(`/api/admin/orders/${orderId}`, {
+      setUpdatingId(order.id);
+      const nextNotes = appendInternalNote(
+        order.internalNotes,
+        markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+          : "Verified via customer confirmation phone call by Super Admin"
+      );
+
+      const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status: OrderStatus.CONFIRMED,
-          internalNotes: "Verified via customer confirmation phone call by Super Admin",
+          internalNotes: nextNotes,
+          ...(markAsPaid ? { markAsPaid: true } : {}),
         }),
       });
 
@@ -160,9 +172,23 @@ export function OrderListTable({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
-      toast.success(`Order #${orderNumber} confirmed! Sent to Master Admin for packaging.`);
+      const willBePaid = markAsPaid || order.paymentStatus === PaymentStatus.PAID;
+      toast.success(
+        willBePaid
+          ? `Order #${order.orderNumber} marked PAID (Rs. 0 due) and sent to Master Admin!`
+          : `Order #${order.orderNumber} confirmed! Sent to Master Admin for packaging.`
+      );
       setOrders((prev) =>
-        prev.map((o) => (o.id === orderId ? { ...o, status: OrderStatus.CONFIRMED } : o))
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                status: OrderStatus.CONFIRMED,
+                internalNotes: nextNotes,
+                ...(markAsPaid ? { paymentStatus: PaymentStatus.PAID } : {}),
+              }
+            : o
+        )
       );
       router.refresh();
     } catch (err: unknown) {
@@ -383,21 +409,6 @@ export function OrderListTable({
     const clean = phone.replace(/[^0-9]/g, "");
     if (!clean) return null;
     return clean.startsWith("0") ? `92${clean.slice(1)}` : clean.startsWith("92") ? clean : `92${clean}`;
-  };
-
-  const formatPaymentMethod = (method: PaymentMethod) => {
-    switch (method) {
-      case "COD":
-        return "COD";
-      case "BANK_TRANSFER":
-        return "Bank Transfer";
-      case "JAZZCASH":
-        return "JazzCash";
-      case "EASYPAISA":
-        return "Easypaisa";
-      default:
-        return String(method).replace(/_/g, " ");
-    }
   };
 
   const getOrderStatusBadge = (status: OrderStatus) => {
@@ -669,29 +680,53 @@ export function OrderListTable({
 
                       {/* 4. Payment & Total Combined (Eliminates horizontal overflow) */}
                       <td className="py-2.5 px-3 whitespace-nowrap align-top">
-                        <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 block">
-                          {formatPKR(Number(ord.totalAmount))}
-                        </span>
-                        <span className="text-[10px] text-neutral-500 block mt-0.5 font-medium">
-                          {formatPaymentMethod(ord.paymentMethod)}
-                        </span>
-                        <div className="flex items-center gap-1 mt-1 flex-wrap">
-                          <span
-                            className={`inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold border ${getPaymentStatusBadge(
-                              ord.paymentStatus
-                            )}`}
-                          >
-                            {ord.paymentStatus}
-                          </span>
-                          {ord.paymentMethod !== "COD" && ord.transactionReference && (
-                            <span
-                              title={`Customer Transfer TID: ${ord.transactionReference}`}
-                              className="inline-block px-1 py-0.2 rounded text-[9px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 truncate max-w-[80px]"
-                            >
-                              TID: {ord.transactionReference}
-                            </span>
-                          )}
-                        </div>
+                        {(() => {
+                          const billing = getOrderBillingSummary({
+                            paymentMethod: ord.paymentMethod,
+                            paymentStatus: ord.paymentStatus,
+                            totalAmount: ord.totalAmount,
+                          });
+                          return (
+                            <>
+                              {billing.isPaid ? (
+                                <>
+                                  <span className="font-bold text-xs text-emerald-700 dark:text-emerald-400 block">
+                                    Due: Rs. 0
+                                  </span>
+                                  <span className="text-[10px] text-neutral-400 block mt-0.5">
+                                    Paid: {formatPKR(billing.orderTotal)}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <span className="font-bold text-xs text-neutral-900 dark:text-neutral-100 block">
+                                    {formatPKR(billing.amountDue)}
+                                  </span>
+                                  <span className="text-[10px] text-neutral-500 block mt-0.5 font-medium">
+                                    {billing.isCod ? "Collect (COD)" : billing.methodLabel}
+                                  </span>
+                                </>
+                              )}
+                              <div className="flex items-center gap-1 mt-1 flex-wrap">
+                                <span
+                                  className={`inline-block px-1.5 py-0.2 rounded text-[9px] font-semibold border ${getPaymentStatusBadge(
+                                    ord.paymentStatus
+                                  )}`}
+                                >
+                                  {ord.paymentStatus}
+                                </span>
+                                {ord.paymentMethod !== "COD" && ord.transactionReference && (
+                                  <span
+                                    title={`Customer Transfer TID: ${ord.transactionReference}`}
+                                    className="inline-block px-1 py-0.2 rounded text-[9px] font-mono font-semibold bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800 truncate max-w-[80px]"
+                                  >
+                                    TID: {ord.transactionReference}
+                                  </span>
+                                )}
+                              </div>
+                            </>
+                          );
+                        })()}
                       </td>
 
                       {/* 5. Order Status & Verification / Fulfillment Controls */}
@@ -719,11 +754,32 @@ export function OrderListTable({
 
                                 {/* Dedicated Super Admin Call Verification Actions */}
                                 <div className="flex items-center gap-1 flex-wrap pt-0.5">
+                                  {ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID" ? (
+                                    <button
+                                      type="button"
+                                      disabled={updatingId === ord.id}
+                                      onClick={() => handleConfirmOrder(ord, true)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                                      title="Mark payment Paid (Rs. 0 bill due) and send to Master Admin"
+                                    >
+                                      {updatingId === ord.id ? (
+                                        <Loader2 className="w-2.5 h-2.5 animate-spin" />
+                                      ) : (
+                                        <CheckCircle2 className="w-2.5 h-2.5" />
+                                      )}
+                                      <span>Paid &amp; Confirm</span>
+                                    </button>
+                                  ) : null}
+
                                   <button
                                     type="button"
                                     disabled={updatingId === ord.id}
-                                    onClick={() => handleConfirmOrder(ord.id, ord.orderNumber)}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
+                                    onClick={() => handleConfirmOrder(ord, false)}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold shadow-2xs transition-colors cursor-pointer disabled:opacity-50 ${
+                                      ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
+                                        ? "border border-emerald-300 dark:border-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                        : "bg-emerald-600 hover:bg-emerald-700 text-white"
+                                    }`}
                                     title="Customer confirmed order on call — Send to Master Admin for packaging"
                                   >
                                     {updatingId === ord.id ? (
@@ -731,7 +787,11 @@ export function OrderListTable({
                                     ) : (
                                       <CheckCircle2 className="w-2.5 h-2.5" />
                                     )}
-                                    <span>Confirm</span>
+                                    <span>
+                                      {ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
+                                        ? "Confirm Unpaid"
+                                        : "Confirm"}
+                                    </span>
                                   </button>
 
                                   <button
@@ -801,9 +861,6 @@ export function OrderListTable({
                                 </option>
                                 <option value="DELIVERED" className="bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100">
                                   Delivered
-                                </option>
-                                <option value="CANCELLED" className="bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100">
-                                  Cancelled
                                 </option>
                                 <option value="RETURNED" className="bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100">
                                   Returned

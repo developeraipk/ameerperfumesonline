@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
+import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
 import { toast } from "sonner";
 import {
   Printer,
@@ -91,6 +92,11 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
   // Status transition state
   const [status, setStatus] = useState<OrderStatus>(order.status);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(order.paymentStatus);
+  const billing = getOrderBillingSummary({
+    paymentMethod: order.paymentMethod,
+    paymentStatus,
+    totalAmount: Number(order.totalAmount),
+  });
   const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
   const [internalNotes, setInternalNotes] = useState(order.internalNotes || "");
 
@@ -271,13 +277,16 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
     }
   };
 
-  // Super Admin 1-Click Phone Call Verification & Order Confirmation
-  const handleVerifyAndConfirmOrder = async () => {
+  // Super Admin 1-Click Phone Call Verification & Order Confirmation (optional atomic Paid mark)
+  const handleVerifyAndConfirmOrder = async (markAsPaid = false) => {
     try {
       setSavingStatus(true);
-      const updatedNotes = internalNotes
-        ? `${internalNotes} | Verified via phone call by Super Admin`
-        : "Verified via phone call by Super Admin";
+      const updatedNotes = appendInternalNote(
+        internalNotes,
+        markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+          : "Verified via phone call by Super Admin"
+      );
 
       const res = await fetch(`/api/admin/orders/${order.id}`, {
         method: "PATCH",
@@ -285,6 +294,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         body: JSON.stringify({
           status: "CONFIRMED",
           internalNotes: updatedNotes,
+          ...(markAsPaid ? { markAsPaid: true } : {}),
         }),
       });
 
@@ -293,13 +303,22 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
-      toast.success(`Order #${order.orderNumber} confirmed via customer phone verification.`);
+      const willBePaid = markAsPaid || paymentStatus === PaymentStatus.PAID;
+      toast.success(
+        willBePaid
+          ? `Order #${order.orderNumber} marked PAID (Bill: Rs. 0) and confirmed!`
+          : `Order #${order.orderNumber} confirmed via customer phone verification.`
+      );
       setStatus("CONFIRMED");
       setInternalNotes(updatedNotes);
+      if (markAsPaid) {
+        setPaymentStatus(PaymentStatus.PAID);
+      }
       setOrder((prev) => ({
         ...prev,
         status: "CONFIRMED",
         internalNotes: updatedNotes,
+        ...(markAsPaid ? { paymentStatus: PaymentStatus.PAID } : {}),
       }));
       router.refresh();
     } catch (err: unknown) {
@@ -551,12 +570,22 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
             </span>
             <span
               className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border shadow-2xs ${
-                paymentStatus === "PAID"
+                billing.isPaid
                   ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800"
-                  : "bg-neutral-100 text-neutral-600 border-neutral-200 dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700"
+                  : billing.isRejected
+                  ? "bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800"
+                  : billing.isCod
+                  ? "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                  : "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800"
               }`}
             >
-              {paymentStatus === "PAID" ? "Paid" : "Payment Pending"}
+              {billing.isPaid
+                ? "Paid · Rs. 0 Due"
+                : billing.isRejected
+                ? "Payment Rejected"
+                : billing.isCod
+                ? `COD · Collect ${formatPKR(billing.amountDue)}`
+                : "Prepaid Verification Pending"}
             </span>
           </div>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 pl-10.5">
@@ -595,19 +624,47 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                   <span>WhatsApp</span>
                 </a>
               )}
-              <button
-                type="button"
-                disabled={savingStatus || cancelling}
-                onClick={handleVerifyAndConfirmOrder}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
-              >
-                {savingStatus ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                )}
-                <span>Confirm Order</span>
-              </button>
+              {billing.isPrepaid && !billing.isPaid ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={savingStatus || cancelling}
+                    onClick={() => handleVerifyAndConfirmOrder(true)}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
+                    title="Mark payment Paid (Rs. 0 bill due) and send to Master Admin"
+                  >
+                    {savingStatus ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>Paid &amp; Confirm</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={savingStatus || cancelling}
+                    onClick={() => handleVerifyAndConfirmOrder(false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                    title="Confirm order without marking payment as Paid"
+                  >
+                    <span>Confirm Unpaid</span>
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={savingStatus || cancelling}
+                  onClick={() => handleVerifyAndConfirmOrder(false)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
+                >
+                  {savingStatus ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                  )}
+                  <span>Confirm Order</span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={savingStatus || cancelling}
@@ -735,9 +792,27 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                     {Number(order.shippingFee) === 0 ? "Free Delivery" : formatPKR(Number(order.shippingFee))}
                   </span>
                 </div>
-                <div className="border-t border-neutral-200 dark:border-neutral-700 pt-2.5 flex justify-between font-bold text-sm text-neutral-900 dark:text-neutral-100">
-                  <span>Total Amount</span>
-                  <span className="text-base text-gold-dark dark:text-gold">{formatPKR(Number(order.totalAmount))}</span>
+                <div className="border-t border-neutral-200 dark:border-neutral-700 pt-2.5 flex justify-between font-semibold text-xs text-neutral-900 dark:text-neutral-100">
+                  <span>Order Total</span>
+                  <span>{formatPKR(billing.orderTotal)}</span>
+                </div>
+                {billing.isPaid && (
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                    <span>Amount Paid ({billing.methodLabel})</span>
+                    <span>- {formatPKR(billing.amountPaid)}</span>
+                  </div>
+                )}
+                <div className="border-t border-neutral-200 dark:border-neutral-700 pt-2 flex justify-between font-bold text-sm text-neutral-900 dark:text-neutral-100">
+                  <span>{billing.isPaid ? "Payable on Delivery" : "Cash to Collect / Due"}</span>
+                  <span
+                    className={`text-base tabular-nums ${
+                      billing.isPaid
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-gold-dark dark:text-gold"
+                    }`}
+                  >
+                    {billing.isPaid ? "Rs. 0" : formatPKR(billing.amountDue)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -1008,7 +1083,9 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                       <option value="PROCESSING">PROCESSING (In Packaging)</option>
                       <option value="SHIPPED">SHIPPED (With Courier / Dispatched)</option>
                       <option value="DELIVERED">DELIVERED (Completed)</option>
-                      <option value="CANCELLED">CANCELLED (Not Confirmed)</option>
+                      {isSuperAdmin && (
+                        <option value="CANCELLED">CANCELLED (Not Confirmed)</option>
+                      )}
                       <option value="RETURNED">RETURNED (Customer Return)</option>
                     </select>
                   </div>
@@ -1299,9 +1376,33 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
               </div>
 
               <div className="flex justify-between">
-                <span className="text-neutral-500">Total Due</span>
-                <span className="font-bold text-neutral-900 dark:text-neutral-100">
-                  {formatPKR(Number(order.totalAmount))}
+                <span className="text-neutral-500">Order Total</span>
+                <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {formatPKR(billing.orderTotal)}
+                </span>
+              </div>
+
+              {billing.isPaid && (
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Amount Paid</span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {formatPKR(billing.amountPaid)}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex justify-between pt-1 border-t border-neutral-100 dark:border-neutral-800">
+                <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                  {billing.isPaid ? "Cash to Collect / Due" : billing.isCod ? "Cash to Collect (COD)" : "Balance Due"}
+                </span>
+                <span
+                  className={`font-bold tabular-nums ${
+                    billing.isPaid
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : "text-neutral-900 dark:text-neutral-100"
+                  }`}
+                >
+                  {billing.isPaid ? "Rs. 0 (PAID)" : formatPKR(billing.amountDue)}
                 </span>
               </div>
 

@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
+import { getOrderBillingSummary } from "@/lib/order-billing";
 import { toast } from "sonner";
 import {
   Truck,
@@ -474,6 +475,11 @@ export function MasterAdminDispatchWorkbench({
               const city = shipping.city || "";
               const province = shipping.province || "";
               const fullAddress = [street, city, province].filter(Boolean).join(", ") || "Address on file";
+              const billing = getOrderBillingSummary({
+                paymentMethod: ord.paymentMethod,
+                paymentStatus: ord.paymentStatus,
+                totalAmount: ord.totalAmount,
+              });
 
               return (
                 <div
@@ -588,9 +594,22 @@ export function MasterAdminDispatchWorkbench({
                         </span>
                       ))}
 
-                      <span className="text-xs sm:text-sm font-bold text-neutral-900 dark:text-neutral-50 ml-1 font-serif">
-                        Total: {formatPKR(ord.totalAmount)}
-                      </span>
+                      {billing.isPaid ? (
+                        <span className="inline-flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
+                          <span>Bill Due: Rs. 0 (PAID)</span>
+                          <span className="text-[10px] font-medium opacity-75">
+                            · Value {formatPKR(billing.orderTotal)}
+                          </span>
+                        </span>
+                      ) : billing.isCod ? (
+                        <span className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/30">
+                          Collect COD: {formatPKR(billing.amountDue)}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25">
+                          {billing.shortDueLabel} · Due: {formatPKR(billing.amountDue)}
+                        </span>
+                      )}
                     </div>
                   </div>
 

@@ -4,6 +4,7 @@ import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { OrderStatus } from "@prisma/client";
 import { AdminService } from "@/services/admin-service";
 import { formatPKR, formatDate } from "@/lib/format";
+import { getOrderBillingSummary } from "@/lib/order-billing";
 import { PrintButton } from "@/components/admin/print-button";
 
 interface InvoicePageProps {
@@ -28,14 +29,24 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
   }
 
   // Master Admin can only view invoices for orders in the dispatch pipeline
-  if (dbUser.role !== "SUPER_ADMIN" && dbUser.role !== "ADMIN") {
-    const allowed: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED];
+  if (dbUser.role !== "SUPER_ADMIN") {
+    const allowed: OrderStatus[] = [
+      OrderStatus.CONFIRMED,
+      OrderStatus.PROCESSING,
+      OrderStatus.SHIPPED,
+      OrderStatus.DELIVERED,
+    ];
     if (!allowed.includes(order.status)) {
       notFound();
     }
   }
 
   const shipping = order.shippingAddress as Record<string, unknown>;
+  const billing = getOrderBillingSummary({
+    paymentMethod: order.paymentMethod,
+    paymentStatus: order.paymentStatus,
+    totalAmount: Number(order.totalAmount),
+  });
 
   return (
     <div className="bg-white text-zinc-900 min-h-screen p-8 sm:p-12 print:p-0 font-sans">
@@ -86,8 +97,21 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               <div>
                 <span className="text-zinc-500">Payment:</span>{" "}
                 <span className="font-semibold text-zinc-900">
-                  {order.paymentMethod} ({order.paymentStatus})
+                  {billing.methodLabel} ({billing.isPaid ? "PAID" : order.paymentStatus})
                 </span>
+              </div>
+              <div className="pt-1">
+                {billing.isPaid ? (
+                  <span className="inline-block border-2 border-emerald-700 text-emerald-800 bg-emerald-50 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
+                    Paid in Full — Collect Rs. 0
+                  </span>
+                ) : (
+                  <span className="inline-block border-2 border-amber-700 text-amber-900 bg-amber-50 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
+                    {billing.isCod
+                      ? `COD — Collect ${formatPKR(billing.amountDue)}`
+                      : `Payment Pending — ${formatPKR(billing.amountDue)}`}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -174,7 +198,7 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
 
         {/* Financial Summary */}
         <div className="flex justify-end mb-12">
-          <div className="w-72 space-y-1.5 text-xs text-zinc-700">
+          <div className="w-80 space-y-1.5 text-xs text-zinc-700">
             <div className="flex justify-between">
               <span>Gross Subtotal:</span>
               <span className="font-semibold">{formatPKR(Number(order.subtotal))}</span>
@@ -191,10 +215,39 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
                 {Number(order.shippingFee) === 0 ? "Complimentary" : formatPKR(Number(order.shippingFee))}
               </span>
             </div>
-            <div className="border-t-2 border-zinc-900 pt-2 flex justify-between text-sm font-bold text-zinc-900">
-              <span>Total Payable (PKR):</span>
-              <span>{formatPKR(Number(order.totalAmount))}</span>
+            <div className="border-t border-zinc-300 pt-1.5 flex justify-between font-semibold text-zinc-900">
+              <span>Order Total (PKR):</span>
+              <span>{formatPKR(billing.orderTotal)}</span>
             </div>
+            {billing.isPaid && (
+              <div className="flex justify-between text-emerald-700 font-semibold">
+                <span>Amount Paid ({billing.methodLabel}):</span>
+                <span>- {formatPKR(billing.amountPaid)}</span>
+              </div>
+            )}
+            <div
+              className={`border-t-2 pt-2.5 mt-2 px-3 py-2 rounded-xs flex justify-between items-center text-sm font-bold ${
+                billing.isPaid
+                  ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                  : "border-zinc-900 bg-zinc-100 text-zinc-900"
+              }`}
+            >
+              <span>
+                {billing.isPaid
+                  ? "Payable on Delivery:"
+                  : billing.isCod
+                  ? "Cash to Collect (COD):"
+                  : "Total Payable (PKR):"}
+              </span>
+              <span className="text-base tabular-nums">
+                {billing.isPaid ? "Rs. 0" : formatPKR(billing.amountDue)}
+              </span>
+            </div>
+            {billing.isPaid && (
+              <p className="text-[10px] text-emerald-800 font-semibold text-right pt-0.5">
+                Already paid online — do not collect cash from customer.
+              </p>
+            )}
           </div>
         </div>
 

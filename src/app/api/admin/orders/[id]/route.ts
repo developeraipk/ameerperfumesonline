@@ -39,15 +39,32 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const body = await req.json();
 
-    const { status, trackingNumber, internalNotes, shippingAddress } = body;
+    const { status, trackingNumber, internalNotes, shippingAddress, markAsPaid } = body;
 
-    // Master Admin can only transition status between PROCESSING and SHIPPED
-    if (admin.role !== "SUPER_ADMIN" && admin.role !== "ADMIN") {
+    if (markAsPaid === true && admin.role !== "SUPER_ADMIN") {
+      throw new ForbiddenError("Only Super Admin can verify and mark payments as Paid.");
+    }
+
+    // Master Admin (any non-SUPER_ADMIN role) cannot touch unconfirmed PENDING orders or revert to PENDING
+    if (admin.role !== "SUPER_ADMIN") {
+      const existingOrder = await AdminService.getAdminOrderById(id);
+      if (existingOrder.status === OrderStatus.PENDING) {
+        throw new ForbiddenError(
+          "Pending orders must be verified and confirmed by Super Admin before Master Admin can process them."
+        );
+      }
+
       if (status) {
-        const allowedTransitions: OrderStatus[] = [OrderStatus.PROCESSING, OrderStatus.SHIPPED];
+        const allowedTransitions: OrderStatus[] = [
+          OrderStatus.CONFIRMED,
+          OrderStatus.PROCESSING,
+          OrderStatus.SHIPPED,
+          OrderStatus.DELIVERED,
+          OrderStatus.RETURNED,
+        ];
         if (!allowedTransitions.includes(status as OrderStatus)) {
           throw new ForbiddenError(
-            "Master Admin can only transition orders to In Packaging (PROCESSING) or Dispatched (SHIPPED)."
+            "Master Admin can only update confirmed orders through Packaging, Dispatched, Delivered, or Returned."
           );
         }
       }
@@ -59,6 +76,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       trackingNumber,
       internalNotes,
       shippingAddress: shippingAddress && typeof shippingAddress === "object" ? shippingAddress : undefined,
+      markAsPaid: markAsPaid === true && admin.role === "SUPER_ADMIN",
       adminId: admin.id,
     });
 
@@ -66,7 +84,9 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       order: updated,
       message: shippingAddress
         ? "Delivery address and recipient details updated successfully."
-        : `Order status transitioned to ${status}.`,
+        : markAsPaid === true
+        ? `Order #${updated.orderNumber} marked Paid (Rs. 0 due) and transitioned to ${updated.status}.`
+        : `Order status transitioned to ${updated.status}.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

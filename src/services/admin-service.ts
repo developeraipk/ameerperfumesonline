@@ -470,7 +470,7 @@ export class AdminService {
   }
 
   /**
-   * Updates order fulfillment status and optional tracking number.
+   * Updates order fulfillment status, optional tracking number, and optional atomic payment confirmation.
    */
   static async updateOrderStatus(params: {
     orderId: string;
@@ -478,16 +478,31 @@ export class AdminService {
     trackingNumber?: string | null;
     internalNotes?: string | null;
     shippingAddress?: Record<string, unknown>;
+    markAsPaid?: boolean;
     adminId?: string;
   }) {
-    const { orderId, status, trackingNumber, internalNotes, shippingAddress, adminId } = params;
+    const {
+      orderId,
+      status,
+      trackingNumber,
+      internalNotes,
+      shippingAddress,
+      markAsPaid,
+      adminId,
+    } = params;
 
-    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    const order = await prisma.order.findUnique({
+      where: { id: orderId },
+      include: { payments: true },
+    });
     if (!order) throw new NotFoundError("Order not found.");
 
     if (order.status === OrderStatus.CANCELLED && status && status !== OrderStatus.CANCELLED) {
       throw new BadRequestError("Cannot transition a cancelled order.");
     }
+
+    const shouldMarkPaid =
+      markAsPaid === true && order.paymentStatus !== PaymentStatus.PAID;
 
     const dataToUpdate: Prisma.OrderUpdateInput = {};
     if (status !== undefined) dataToUpdate.status = status;
@@ -496,33 +511,50 @@ export class AdminService {
     if (shippingAddress !== undefined) {
       dataToUpdate.shippingAddress = shippingAddress as Prisma.InputJsonValue;
     }
+    if (shouldMarkPaid) {
+      dataToUpdate.paymentStatus = PaymentStatus.PAID;
+    }
 
-    const updated = await prisma.order.update({
-      where: { id: orderId },
-      data: dataToUpdate,
-    });
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: dataToUpdate,
+      });
 
-    // Record audit log
-    await prisma.auditLog.create({
-      data: {
-        userId: adminId || null,
-        action: shippingAddress ? "ORDER_ADDRESS_UPDATE" : "ORDER_STATUS_UPDATE",
-        entityType: "Order",
-        entityId: orderId,
-        previousState: {
-          status: order.status,
-          trackingNumber: order.trackingNumber,
-          ...(shippingAddress ? { shippingAddress: order.shippingAddress } : {}),
+      if (shouldMarkPaid && order.payments.length > 0) {
+        await tx.payment.updateMany({
+          where: { orderId },
+          data: {
+            status: PaymentStatus.PAID,
+            paidAt: new Date(),
+          },
+        });
+      }
+
+      // Record audit log
+      await tx.auditLog.create({
+        data: {
+          userId: adminId || null,
+          action: shippingAddress ? "ORDER_ADDRESS_UPDATE" : "ORDER_STATUS_UPDATE",
+          entityType: "Order",
+          entityId: orderId,
+          previousState: {
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+            trackingNumber: order.trackingNumber,
+            ...(shippingAddress ? { shippingAddress: order.shippingAddress } : {}),
+          },
+          newState: {
+            status: updated.status,
+            paymentStatus: updated.paymentStatus,
+            trackingNumber: updated.trackingNumber,
+            ...(shippingAddress ? { shippingAddress: updated.shippingAddress } : {}),
+          },
         },
-        newState: {
-          status: updated.status,
-          trackingNumber: updated.trackingNumber,
-          ...(shippingAddress ? { shippingAddress: updated.shippingAddress } : {}),
-        },
-      },
-    });
+      });
 
-    return updated;
+      return updated;
+    });
   }
 
   /**
