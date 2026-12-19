@@ -20,6 +20,8 @@ import {
   MapPin,
   X,
   Phone,
+  HandCoins,
+  RotateCcw,
 } from "lucide-react";
 import { OrderStatus, PaymentStatus, PaymentMethod } from "@prisma/client";
 
@@ -67,7 +69,15 @@ interface MasterAdminDispatchWorkbenchProps {
   };
 }
 
-type FilterTab = "ALL" | "CONFIRMED" | "PROCESSING" | "SHIPPED";
+type FilterTab =
+  | "ALL"
+  | "CONFIRMED"
+  | "PROCESSING"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "PREPAID_ZERO"
+  | "COD_PENDING"
+  | "COD_SUBMITTED";
 
 export function MasterAdminDispatchWorkbench({
   initialOrders,
@@ -91,10 +101,39 @@ export function MasterAdminDispatchWorkbench({
   // Filtered orders based on search and active tab
   const filteredOrders = useMemo(() => {
     return orders.filter((o) => {
-      // Status filter
+      // Status / Payment filter
       if (activeFilter === "CONFIRMED" && o.status !== OrderStatus.CONFIRMED) return false;
       if (activeFilter === "PROCESSING" && o.status !== OrderStatus.PROCESSING) return false;
       if (activeFilter === "SHIPPED" && o.status !== OrderStatus.SHIPPED) return false;
+      if (activeFilter === "DELIVERED" && o.status !== OrderStatus.DELIVERED) return false;
+
+      if (activeFilter === "PREPAID_ZERO") {
+        if (o.paymentMethod === PaymentMethod.COD || o.paymentStatus !== PaymentStatus.PAID) {
+          return false;
+        }
+      }
+      if (activeFilter === "COD_PENDING") {
+        const b = getOrderBillingSummary({
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          totalAmount: o.totalAmount,
+          internalNotes: o.internalNotes,
+        });
+        if (!b.isCod || b.isPaid || b.codHandoverStatus === "COLLECTED_PENDING_SA") {
+          return false;
+        }
+      }
+      if (activeFilter === "COD_SUBMITTED") {
+        const b = getOrderBillingSummary({
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          totalAmount: o.totalAmount,
+          internalNotes: o.internalNotes,
+        });
+        if (!b.isCod || b.codHandoverStatus !== "COLLECTED_PENDING_SA") {
+          return false;
+        }
+      }
 
       // Text search
       if (!search.trim()) return true;
@@ -197,6 +236,74 @@ export function MasterAdminDispatchWorkbench({
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update status";
+      toast.error(msg);
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  // Mark Delivered (for prepaid Rs. 0 orders where no cash needs handover)
+  const handleMarkDelivered = async (orderId: string, orderNumber: string) => {
+    try {
+      setProcessingId(orderId);
+      const res = await fetch(`/api/admin/orders/${orderId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "DELIVERED" }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error?.message || "Failed to mark delivered");
+      }
+      toast.success(`Order #${orderNumber} marked as Delivered.`);
+      setOrders((prev) =>
+        prev.map((o) => (o.id === orderId ? { ...o, status: OrderStatus.DELIVERED } : o))
+      );
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to mark delivered";
+      toast.error(msg);
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  // Submit COD Cash Collected -> sends to Super Admin for verification
+  const handleSubmitCodHandover = async (order: DispatchOrderItem) => {
+    const reference = window.prompt(
+      `Submitting COD cash (${formatPKR(order.totalAmount)}) for #${order.orderNumber} to Super Admin.\nOptional cash slip / courier note:`,
+      ""
+    );
+    if (reference === null) return;
+
+    try {
+      setProcessingId(order.id);
+      const res = await fetch(`/api/admin/orders/${order.id}/cod-handover`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to submit COD handover");
+      }
+      toast.success(
+        `Order #${order.orderNumber}: COD cash sent to Super Admin for confirmation!`
+      );
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                status: OrderStatus.DELIVERED,
+                internalNotes: data.data?.order?.internalNotes || o.internalNotes,
+              }
+            : o
+        )
+      );
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to submit COD handover";
       toast.error(msg);
     } finally {
       setProcessingId(null);
@@ -433,6 +540,32 @@ export function MasterAdminDispatchWorkbench({
           </div>
         </div>
 
+        {/* 2-Team Quick Filter Pills */}
+        <div className="px-5 py-2.5 border-b border-neutral-200/70 dark:border-white/[0.06] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px]">
+          {(
+            [
+              { id: "ALL", label: "All Confirmed" },
+              { id: "PREPAID_ZERO", label: "Prepaid (Rs. 0 Bill)" },
+              { id: "COD_PENDING", label: "COD To Collect" },
+              { id: "COD_SUBMITTED", label: "COD Sent to SA" },
+              { id: "DELIVERED", label: "Delivered" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveFilter(tab.id)}
+              className={`px-3 py-1.5 rounded-full font-semibold whitespace-nowrap border transition cursor-pointer ${
+                activeFilter === tab.id
+                  ? "bg-neutral-900 dark:bg-gold text-white dark:text-neutral-950 border-neutral-900 dark:border-gold"
+                  : "bg-white dark:bg-white/5 text-neutral-600 dark:text-neutral-300 border-neutral-200 dark:border-white/10 hover:border-gold/50"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
         {/* Orders Queue Body */}
         {filteredOrders.length === 0 ? (
           <div className="py-16 px-4 text-center space-y-2">
@@ -479,6 +612,7 @@ export function MasterAdminDispatchWorkbench({
                 paymentMethod: ord.paymentMethod,
                 paymentStatus: ord.paymentStatus,
                 totalAmount: ord.totalAmount,
+                internalNotes: ord.internalNotes,
               });
 
               return (
@@ -523,6 +657,8 @@ export function MasterAdminDispatchWorkbench({
                             ? "Awaiting Dispatch"
                             : ord.status === OrderStatus.PROCESSING
                             ? "In Packaging"
+                            : ord.status === OrderStatus.DELIVERED
+                            ? "Delivered"
                             : "Dispatched"}
                         </span>
                       </span>
@@ -596,10 +732,24 @@ export function MasterAdminDispatchWorkbench({
 
                       {billing.isPaid ? (
                         <span className="inline-flex items-center gap-1.5 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-                          <span>Bill Due: Rs. 0 (PAID)</span>
+                          <span>
+                            {billing.isCod
+                              ? "COD Verified by SA (PAID)"
+                              : "Bill Due: Rs. 0 (PAID)"}
+                          </span>
                           <span className="text-[10px] font-medium opacity-75">
                             · Value {formatPKR(billing.orderTotal)}
                           </span>
+                        </span>
+                      ) : billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+                        <span className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
+                          <HandCoins className="w-3.5 h-3.5" />
+                          <span>Sent to SA ({formatPKR(billing.orderTotal)}) · Pending Approval</span>
+                        </span>
+                      ) : billing.codHandoverStatus === "RETURNED_TO_MASTER" ? (
+                        <span className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-500/12 text-rose-700 dark:text-rose-300 border border-rose-500/30">
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Returned by SA · Collect {formatPKR(billing.amountDue)}</span>
                         </span>
                       ) : billing.isCod ? (
                         <span className="inline-flex items-center gap-1 ml-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/30">
@@ -641,8 +791,8 @@ export function MasterAdminDispatchWorkbench({
                       </button>
                     )}
 
-                    {/* 1-Click Dispatch Parcel Button */}
-                    {ord.status !== OrderStatus.SHIPPED ? (
+                    {/* 1-Click Dispatch Parcel / Delivered / COD Handover Button */}
+                    {ord.status !== OrderStatus.SHIPPED && ord.status !== OrderStatus.DELIVERED ? (
                       <button
                         type="button"
                         disabled={isWorking}
@@ -657,22 +807,43 @@ export function MasterAdminDispatchWorkbench({
                         )}
                         <span>Dispatch Parcel</span>
                       </button>
-                    ) : (
+                    ) : billing.isCod &&
+                      !billing.isPaid &&
+                      billing.codHandoverStatus !== "COLLECTED_PENDING_SA" ? (
                       <button
                         type="button"
                         disabled={isWorking}
-                        onClick={() => handleApproveAndShip(ord)}
-                        className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition-all shadow-2xs cursor-pointer disabled:opacity-50"
-                        title="Update dispatch reference tracking slip"
+                        onClick={() => void handleSubmitCodHandover(ord)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-amber-600 hover:bg-amber-700 text-white transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                        title="Mark delivered and submit collected COD cash to Super Admin for final verification"
+                      >
+                        {isWorking ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <HandCoins className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {billing.codHandoverStatus === "RETURNED_TO_MASTER"
+                            ? "Resubmit COD to SA"
+                            : "COD Collected → SA"}
+                        </span>
+                      </button>
+                    ) : ord.status === OrderStatus.SHIPPED ? (
+                      <button
+                        type="button"
+                        disabled={isWorking}
+                        onClick={() => void handleMarkDelivered(ord.id, ord.orderNumber)}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                        title="Mark prepaid parcel delivered (Rs. 0 bill)"
                       >
                         {isWorking ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
                         ) : (
                           <CheckCircle2 className="w-3.5 h-3.5" />
                         )}
-                        <span>Update Slip</span>
+                        <span>Mark Delivered</span>
                       </button>
-                    )}
+                    ) : null}
 
                     {/* Consignment Slip & Invoice Print */}
                     <Link

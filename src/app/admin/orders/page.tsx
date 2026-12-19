@@ -24,7 +24,7 @@ export default async function AdminOrdersPage(props: AdminOrdersPageProps) {
   );
   const userRole = dbUser.role;
 
-  // Master Admin (non-SUPER_ADMIN) can only view and fulfill orders confirmed by Super Admin
+  // Master Admin (non-SUPER_ADMIN) can view confirmed, dispatched, delivered & returned orders (never PENDING)
   const isSuperAdmin = userRole === "SUPER_ADMIN";
   const whereClause = !isSuperAdmin
     ? {
@@ -33,6 +33,8 @@ export default async function AdminOrdersPage(props: AdminOrdersPageProps) {
             OrderStatus.CONFIRMED,
             OrderStatus.PROCESSING,
             OrderStatus.SHIPPED,
+            OrderStatus.DELIVERED,
+            OrderStatus.RETURNED,
           ],
         },
       }

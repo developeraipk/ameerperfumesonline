@@ -28,11 +28,13 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
     notFound();
   }
 
-  // Master Admin (non-SUPER_ADMIN) is restricted to only seeing confirmed dispatch pipeline orders (CONFIRMED, PROCESSING, SHIPPED)
+  // Master Admin (non-SUPER_ADMIN) cannot view unconfirmed PENDING or CANCELLED orders
   const allowedMasterAdminStatuses: OrderStatus[] = [
     OrderStatus.CONFIRMED,
     OrderStatus.PROCESSING,
     OrderStatus.SHIPPED,
+    OrderStatus.DELIVERED,
+    OrderStatus.RETURNED,
   ];
   if (userRole !== "SUPER_ADMIN" && !allowedMasterAdminStatuses.includes(order.status)) {
     notFound();

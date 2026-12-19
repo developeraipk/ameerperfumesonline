@@ -18,7 +18,9 @@ import {
 } from "lucide-react";
 import { OrderStatus } from "@prisma/client";
 import { MasterAdminDispatchWorkbench } from "@/components/admin/master-admin-dispatch-workbench";
+import { MasterAdminFinancialCards } from "@/components/admin/master-admin-financial-cards";
 import { SuperAdminCallQueue } from "@/components/admin/super-admin-call-queue";
+import { SuperAdminCodHandoverQueue } from "@/components/admin/super-admin-cod-handover-queue";
 import { AdminFinancialCards } from "@/components/admin/admin-financial-cards";
 import { RecentOrdersPreview } from "@/components/admin/recent-orders-preview";
 
@@ -32,8 +34,8 @@ export default async function AdminDashboardPage() {
   const userRole = dbUser.role;
   const isSuperAdmin = userRole === "SUPER_ADMIN";
 
-  // Fetch comprehensive metrics, Master Admin dispatch queue, and Super Admin call queue
-  const [dashboardData, dispatchQueueOrders, pendingCallOrders] = await Promise.all([
+  // Fetch comprehensive metrics, Master Admin dispatch queue, Super Admin call queue & COD handover queue
+  const [dashboardData, dispatchQueueOrders, pendingCallOrders, codHandoverOrders] = await Promise.all([
     AdminService.getDashboardMetrics(),
     !isSuperAdmin
       ? prisma.order.findMany({
@@ -43,11 +45,12 @@ export default async function AdminDashboardPage() {
                 OrderStatus.CONFIRMED,
                 OrderStatus.PROCESSING,
                 OrderStatus.SHIPPED,
+                OrderStatus.DELIVERED,
               ],
             },
           },
-          take: 50,
-          orderBy: { createdAt: "asc" }, // FIFO fulfillment
+          take: 100,
+          orderBy: { createdAt: "desc" },
           include: {
             user: { select: { name: true, email: true, phone: true } },
             items: {
@@ -91,6 +94,7 @@ export default async function AdminDashboardPage() {
           },
         })
       : Promise.resolve([]),
+    isSuperAdmin ? AdminService.getCodPendingHandoverOrders() : Promise.resolve([]),
   ]);
 
   const { financials, counts, recentOrders } = dashboardData;
@@ -158,8 +162,18 @@ export default async function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* ── Financial KPIs ───────────────────────────────── */}
-        <AdminFinancialCards financials={financials} />
+        {/* ── Master Admin Team KPIs (No Super Admin Bank Balances) ── */}
+        <MasterAdminFinancialCards
+          metrics={{
+            activeDispatchCount:
+              counts.confirmedOrders + counts.processingOrders + counts.shippedOrders,
+            prepaidZeroDueCount: financials.masterAdminPrepaidZeroDueCount,
+            codToCollectAmount: financials.codWithCourierAmount,
+            codToCollectCount: financials.codWithCourierCount,
+            codPendingHandoverAmount: financials.codPendingHandoverAmount,
+            codPendingHandoverCount: financials.codPendingHandoverCount,
+          }}
+        />
 
         {/* ── Operational KPIs & Integrated Dispatch Workbench ── */}
         <MasterAdminDispatchWorkbench
@@ -272,10 +286,29 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* ── Financial KPIs ───────────────────────────────── */}
+      {/* ── Financial KPIs (Super Admin Full 2-Team Record) ───────── */}
       <AdminFinancialCards financials={financials} />
 
-      {/* ── Super Admin Customer Phone Confirmation Call Queue ── */}
+      {/* ── COD Cash Handover Queue (Submitted by Master Admin) ───── */}
+      <SuperAdminCodHandoverQueue
+        initialOrders={codHandoverOrders.map((o) => {
+          const shipping = (o.shippingAddress as Record<string, string>) || {};
+          return {
+            id: o.id,
+            orderNumber: o.orderNumber,
+            createdAt: o.createdAt.toISOString(),
+            totalAmount: Number(o.totalAmount),
+            internalNotes: o.internalNotes,
+            customerName: shipping.fullName || o.user.name || "Customer",
+            city: shipping.city || "",
+            itemsSummary: o.items
+              .map((i) => `${i.productName} (${i.variantSize}) x${i.quantity}`)
+              .join(", "),
+          };
+        })}
+      />
+
+      {/* ── Super Admin Customer Phone Confirmation Call Queue ────── */}
       <SuperAdminCallQueue initialPendingOrders={formattedPendingOrders} />
 
       {/* ── Operational Order Status Cards (Clickable Jump to Orders) ─ */}

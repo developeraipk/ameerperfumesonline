@@ -46,6 +46,7 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
     totalAmount: Number(order.totalAmount),
+    internalNotes: order.internalNotes,
   });
 
   return (
@@ -103,7 +104,13 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               <div className="pt-1">
                 {billing.isPaid ? (
                   <span className="inline-block border-2 border-emerald-700 text-emerald-800 bg-emerald-50 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
-                    Paid in Full — Collect Rs. 0
+                    {billing.isCod
+                      ? "PAID — COD Received by Super Admin"
+                      : "Paid in Full — Collect Rs. 0"}
+                  </span>
+                ) : billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+                  <span className="inline-block border-2 border-indigo-700 text-indigo-900 bg-indigo-50 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
+                    COD Collected — Pending SA Verification
                   </span>
                 ) : (
                   <span className="inline-block border-2 border-amber-700 text-amber-900 bg-amber-50 text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-xs">
@@ -219,9 +226,17 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               <span>Order Total (PKR):</span>
               <span>{formatPKR(billing.orderTotal)}</span>
             </div>
-            {billing.isPaid && (
-              <div className="flex justify-between text-emerald-700 font-semibold">
-                <span>Amount Paid ({billing.methodLabel}):</span>
+            {(billing.isPaid || billing.codHandoverStatus === "COLLECTED_PENDING_SA") && (
+              <div
+                className={`flex justify-between font-semibold ${
+                  billing.isPaid ? "text-emerald-700" : "text-indigo-700"
+                }`}
+              >
+                <span>
+                  {billing.isPaid
+                    ? `Amount Paid (${billing.methodLabel}):`
+                    : "COD Collected (Pending SA):"}
+                </span>
                 <span>- {formatPKR(billing.amountPaid)}</span>
               </div>
             )}
@@ -229,25 +244,33 @@ export default async function OrderInvoicePage({ params }: InvoicePageProps) {
               className={`border-t-2 pt-2.5 mt-2 px-3 py-2 rounded-xs flex justify-between items-center text-sm font-bold ${
                 billing.isPaid
                   ? "border-emerald-700 bg-emerald-50 text-emerald-900"
+                  : billing.codHandoverStatus === "COLLECTED_PENDING_SA"
+                  ? "border-indigo-700 bg-indigo-50 text-indigo-900"
                   : "border-zinc-900 bg-zinc-100 text-zinc-900"
               }`}
             >
               <span>
-                {billing.isPaid
+                {billing.isPaid || billing.codHandoverStatus === "COLLECTED_PENDING_SA"
                   ? "Payable on Delivery:"
                   : billing.isCod
                   ? "Cash to Collect (COD):"
                   : "Total Payable (PKR):"}
               </span>
               <span className="text-base tabular-nums">
-                {billing.isPaid ? "Rs. 0" : formatPKR(billing.amountDue)}
+                {billing.amountDue === 0 ? "Rs. 0" : formatPKR(billing.amountDue)}
               </span>
             </div>
-            {billing.isPaid && (
+            {billing.isPaid ? (
               <p className="text-[10px] text-emerald-800 font-semibold text-right pt-0.5">
-                Already paid online — do not collect cash from customer.
+                {billing.isCod
+                  ? "COD cash verified by Super Admin — no balance due."
+                  : "Already paid online — do not collect cash from customer."}
               </p>
-            )}
+            ) : billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+              <p className="text-[10px] text-indigo-800 font-semibold text-right pt-0.5">
+                Cash collected by Master Admin — awaiting Super Admin confirmation.
+              </p>
+            ) : null}
           </div>
         </div>
 

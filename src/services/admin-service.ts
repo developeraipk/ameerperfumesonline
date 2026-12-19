@@ -8,6 +8,14 @@ import {
 } from "@prisma/client";
 import { NotFoundError, BadRequestError, ConflictError, ForbiddenError } from "@/lib/exceptions";
 import { isProtectedSettingKey } from "@/lib/super-admin-security";
+import {
+  COD_COLLECTED_MARKER,
+  COD_RECEIVED_MARKER,
+  COD_RETURNED_MARKER,
+  CONVERTED_TO_COD_MARKER,
+  appendHandoverEventNote,
+  getCodHandoverStatus,
+} from "@/lib/order-billing";
 
 export class AdminService {
   /**
@@ -25,6 +33,10 @@ export class AdminService {
       paidAggregate,
       unpaidCodAggregate,
       pendingIbftAggregate,
+      activeCodUnpaidOrders,
+      superAdminBankOrdersAggregate,
+      codPaidAggregate,
+      masterAdminPrepaidZeroDueCount,
     ] = await Promise.all([
       prisma.order.groupBy({
         by: ["status"],
@@ -69,6 +81,40 @@ export class AdminService {
         },
         _sum: { totalAmount: true },
       }),
+      prisma.order.findMany({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED, OrderStatus.PENDING] },
+          paymentMethod: PaymentMethod.COD,
+          paymentStatus: { not: PaymentStatus.PAID },
+        },
+        select: {
+          totalAmount: true,
+          internalNotes: true,
+        },
+      }),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: { in: [PaymentMethod.BANK_TRANSFER, PaymentMethod.JAZZCASH, PaymentMethod.EASYPAISA] },
+        },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.aggregate({
+        where: {
+          status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: PaymentMethod.COD,
+        },
+        _sum: { totalAmount: true },
+      }),
+      prisma.order.count({
+        where: {
+          status: { in: [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED] },
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: { in: [PaymentMethod.BANK_TRANSFER, PaymentMethod.JAZZCASH, PaymentMethod.EASYPAISA] },
+        },
+      }),
     ]);
 
     const statusCountMap: Record<string, number> = {};
@@ -87,6 +133,29 @@ export class AdminService {
     const paidRevenue = Number(paidAggregate._sum.totalAmount || 0);
     const unpaidCodAmount = Number(unpaidCodAggregate._sum.totalAmount || 0);
     const pendingIbftAmount = Number(pendingIbftAggregate._sum.totalAmount || 0);
+    const superAdminBankReceived = Number(superAdminBankOrdersAggregate._sum.totalAmount || 0);
+    const codReceivedBySaAmount = Number(codPaidAggregate._sum.totalAmount || 0);
+
+    let codWithCourierAmount = 0;
+    let codPendingHandoverAmount = 0;
+    let codPendingHandoverCount = 0;
+    let codWithCourierCount = 0;
+
+    for (const row of activeCodUnpaidOrders) {
+      const state = getCodHandoverStatus({
+        paymentMethod: PaymentMethod.COD,
+        paymentStatus: PaymentStatus.UNPAID,
+        internalNotes: row.internalNotes,
+      });
+      const amt = Number(row.totalAmount || 0);
+      if (state === "COLLECTED_PENDING_SA") {
+        codPendingHandoverAmount += amt;
+        codPendingHandoverCount += 1;
+      } else {
+        codWithCourierAmount += amt;
+        codWithCourierCount += 1;
+      }
+    }
 
     return {
       financials: {
@@ -94,6 +163,13 @@ export class AdminService {
         paidRevenue,
         unpaidCodAmount,
         pendingIbftAmount,
+        superAdminBankReceived,
+        codWithCourierAmount,
+        codWithCourierCount,
+        codPendingHandoverAmount,
+        codPendingHandoverCount,
+        codReceivedBySaAmount,
+        masterAdminPrepaidZeroDueCount,
       },
       counts: {
         totalOrders,
@@ -470,7 +546,8 @@ export class AdminService {
   }
 
   /**
-   * Updates order fulfillment status, optional tracking number, and optional atomic payment confirmation.
+   * Updates order fulfillment status, optional tracking number, optional atomic Paid mark,
+   * and optional atomic Convert-to-COD action (Super Admin only).
    */
   static async updateOrderStatus(params: {
     orderId: string;
@@ -479,6 +556,7 @@ export class AdminService {
     internalNotes?: string | null;
     shippingAddress?: Record<string, unknown>;
     markAsPaid?: boolean;
+    convertToCod?: boolean;
     adminId?: string;
   }) {
     const {
@@ -488,6 +566,7 @@ export class AdminService {
       internalNotes,
       shippingAddress,
       markAsPaid,
+      convertToCod,
       adminId,
     } = params;
 
@@ -501,17 +580,45 @@ export class AdminService {
       throw new BadRequestError("Cannot transition a cancelled order.");
     }
 
+    if (convertToCod && markAsPaid) {
+      throw new BadRequestError("Cannot both mark an order Paid and convert it to COD.");
+    }
+
+    const shouldConvertToCod =
+      convertToCod === true && order.paymentMethod !== PaymentMethod.COD;
+
     const shouldMarkPaid =
-      markAsPaid === true && order.paymentStatus !== PaymentStatus.PAID;
+      !shouldConvertToCod &&
+      markAsPaid === true &&
+      order.paymentStatus !== PaymentStatus.PAID;
+
+    let finalInternalNotes = internalNotes !== undefined ? internalNotes : order.internalNotes;
+    if (shouldConvertToCod) {
+      const ts = new Date().toLocaleString("en-PK", {
+        timeZone: "Asia/Karachi",
+        dateStyle: "short",
+        timeStyle: "short",
+      });
+      finalInternalNotes = appendHandoverEventNote(
+        finalInternalNotes,
+        CONVERTED_TO_COD_MARKER,
+        `Converted from ${order.paymentMethod} to COD on ${ts} PKT`
+      );
+    }
 
     const dataToUpdate: Prisma.OrderUpdateInput = {};
     if (status !== undefined) dataToUpdate.status = status;
     if (trackingNumber !== undefined) dataToUpdate.trackingNumber = trackingNumber;
-    if (internalNotes !== undefined) dataToUpdate.internalNotes = internalNotes;
+    if (internalNotes !== undefined || shouldConvertToCod) {
+      dataToUpdate.internalNotes = finalInternalNotes;
+    }
     if (shippingAddress !== undefined) {
       dataToUpdate.shippingAddress = shippingAddress as Prisma.InputJsonValue;
     }
-    if (shouldMarkPaid) {
+    if (shouldConvertToCod) {
+      dataToUpdate.paymentMethod = PaymentMethod.COD;
+      dataToUpdate.paymentStatus = PaymentStatus.UNPAID;
+    } else if (shouldMarkPaid) {
       dataToUpdate.paymentStatus = PaymentStatus.PAID;
     }
 
@@ -521,7 +628,16 @@ export class AdminService {
         data: dataToUpdate,
       });
 
-      if (shouldMarkPaid && order.payments.length > 0) {
+      if (shouldConvertToCod && order.payments.length > 0) {
+        await tx.payment.updateMany({
+          where: { orderId },
+          data: {
+            paymentMethod: PaymentMethod.COD,
+            status: PaymentStatus.UNPAID,
+            paidAt: null,
+          },
+        });
+      } else if (shouldMarkPaid && order.payments.length > 0) {
         await tx.payment.updateMany({
           where: { orderId },
           data: {
@@ -535,17 +651,23 @@ export class AdminService {
       await tx.auditLog.create({
         data: {
           userId: adminId || null,
-          action: shippingAddress ? "ORDER_ADDRESS_UPDATE" : "ORDER_STATUS_UPDATE",
+          action: shouldConvertToCod
+            ? "ORDER_CONVERTED_TO_COD"
+            : shippingAddress
+            ? "ORDER_ADDRESS_UPDATE"
+            : "ORDER_STATUS_UPDATE",
           entityType: "Order",
           entityId: orderId,
           previousState: {
             status: order.status,
+            paymentMethod: order.paymentMethod,
             paymentStatus: order.paymentStatus,
             trackingNumber: order.trackingNumber,
             ...(shippingAddress ? { shippingAddress: order.shippingAddress } : {}),
           },
           newState: {
             status: updated.status,
+            paymentMethod: updated.paymentMethod,
             paymentStatus: updated.paymentStatus,
             trackingNumber: updated.trackingNumber,
             ...(shippingAddress ? { shippingAddress: updated.shippingAddress } : {}),
@@ -555,6 +677,403 @@ export class AdminService {
 
       return updated;
     });
+  }
+
+  /**
+   * Master Admin action: reports that COD cash was collected from customer/courier
+   * and submits it to Super Admin for final receipt verification (keeps paymentStatus UNPAID until SA confirms).
+   */
+  static async submitCodHandover(params: {
+    orderId: string;
+    reference?: string;
+    actorId: string;
+    actorName?: string | null;
+  }) {
+    const { orderId, reference, actorId, actorName } = params;
+
+    const order = await prisma.order.findUnique({ where: { id: orderId } });
+    if (!order) throw new NotFoundError("Order not found.");
+
+    if (order.paymentMethod !== PaymentMethod.COD) {
+      throw new BadRequestError("Only COD orders can be submitted for COD cash handover.");
+    }
+    if (order.status === OrderStatus.PENDING || order.status === OrderStatus.CANCELLED) {
+      throw new BadRequestError("This order is not eligible for COD handover.");
+    }
+    if (order.paymentStatus === PaymentStatus.PAID) {
+      throw new BadRequestError("This COD order is already verified and marked Paid by Super Admin.");
+    }
+
+    const ts = new Date().toLocaleString("en-PK", {
+      timeZone: "Asia/Karachi",
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    const cleanRef = reference?.trim() ? ` | Ref: ${reference.trim().slice(0, 80)}` : "";
+    const note = appendHandoverEventNote(
+      order.internalNotes,
+      COD_COLLECTED_MARKER,
+      `Cash collected by ${actorName || "Master Admin"} on ${ts} PKT${cleanRef}`
+    );
+
+    const nextStatus =
+      order.status === OrderStatus.DELIVERED ? OrderStatus.DELIVERED : OrderStatus.DELIVERED;
+
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: nextStatus,
+          internalNotes: note,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          userId: actorId,
+          action: "ORDER_COD_HANDOVER_SUBMITTED",
+          entityType: "Order",
+          entityId: orderId,
+          previousState: { status: order.status, paymentStatus: order.paymentStatus },
+          newState: {
+            status: updated.status,
+            paymentStatus: updated.paymentStatus,
+            amount: Number(order.totalAmount),
+            reference: reference?.trim() || null,
+          },
+        },
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * Super Admin action: confirms COD cash received from Master Admin (single or batch)
+   * and finalizes paymentStatus = PAID in Super Admin's record.
+   */
+  static async confirmCodReceivedBySuperAdmin(params: {
+    orderIds: string[];
+    note?: string;
+    adminId: string;
+    adminName?: string | null;
+  }) {
+    const uniqueIds = Array.from(new Set(params.orderIds.filter(Boolean)));
+    if (uniqueIds.length === 0) {
+      throw new BadRequestError("Select at least one COD order to confirm.");
+    }
+
+    const orders = await prisma.order.findMany({
+      where: {
+        id: { in: uniqueIds },
+        paymentMethod: PaymentMethod.COD,
+        status: { notIn: [OrderStatus.PENDING, OrderStatus.CANCELLED] },
+        paymentStatus: { not: PaymentStatus.PAID },
+      },
+      include: { payments: true },
+    });
+
+    if (orders.length === 0) {
+      throw new BadRequestError("No eligible unpaid COD orders found to confirm.");
+    }
+
+    const ts = new Date().toLocaleString("en-PK", {
+      timeZone: "Asia/Karachi",
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    const cleanNote = params.note?.trim() ? ` | Note: ${params.note.trim().slice(0, 120)}` : "";
+
+    return prisma.$transaction(async (tx) => {
+      const updatedOrders = [];
+      let totalReceived = 0;
+
+      for (const order of orders) {
+        const nextNotes = appendHandoverEventNote(
+          order.internalNotes,
+          COD_RECEIVED_MARKER,
+          `Cash received & verified by ${params.adminName || "Super Admin"} on ${ts} PKT${cleanNote}`
+        );
+
+        const updated = await tx.order.update({
+          where: { id: order.id },
+          data: {
+            paymentStatus: PaymentStatus.PAID,
+            status:
+              order.status === OrderStatus.CONFIRMED ||
+              order.status === OrderStatus.PROCESSING ||
+              order.status === OrderStatus.SHIPPED
+                ? OrderStatus.DELIVERED
+                : order.status,
+            internalNotes: nextNotes,
+          },
+        });
+
+        if (order.payments.length > 0) {
+          await tx.payment.updateMany({
+            where: { orderId: order.id },
+            data: {
+              status: PaymentStatus.PAID,
+              paidAt: new Date(),
+            },
+          });
+        }
+
+        await tx.auditLog.create({
+          data: {
+            userId: params.adminId,
+            action: "ORDER_COD_RECEIVED_VERIFIED",
+            entityType: "Order",
+            entityId: order.id,
+            previousState: { paymentStatus: order.paymentStatus, status: order.status },
+            newState: {
+              paymentStatus: PaymentStatus.PAID,
+              status: updated.status,
+              amount: Number(order.totalAmount),
+              note: params.note?.trim() || null,
+            },
+          },
+        });
+
+        totalReceived += Number(order.totalAmount);
+        updatedOrders.push(updated);
+      }
+
+      return {
+        count: updatedOrders.length,
+        totalReceived,
+        orderIds: updatedOrders.map((o) => o.id),
+      };
+    });
+  }
+
+  /**
+   * Super Admin action: returns a submitted COD handover back to Master Admin with a reason
+   * (keeps paymentStatus = UNPAID so it stays open until cash actually arrives).
+   */
+  static async returnCodHandoverToMaster(params: {
+    orderId: string;
+    reason: string;
+    adminId: string;
+    adminName?: string | null;
+  }) {
+    const cleanReason = params.reason.trim();
+    if (!cleanReason) {
+      throw new BadRequestError("Please provide a reason for returning this COD handover.");
+    }
+
+    const order = await prisma.order.findUnique({ where: { id: params.orderId } });
+    if (!order) throw new NotFoundError("Order not found.");
+
+    if (order.paymentMethod !== PaymentMethod.COD || order.paymentStatus === PaymentStatus.PAID) {
+      throw new BadRequestError("Only unpaid COD orders can be returned to Master Admin.");
+    }
+
+    const ts = new Date().toLocaleString("en-PK", {
+      timeZone: "Asia/Karachi",
+      dateStyle: "short",
+      timeStyle: "short",
+    });
+    const nextNotes = appendHandoverEventNote(
+      order.internalNotes,
+      COD_RETURNED_MARKER,
+      `${cleanReason.slice(0, 140)} (by ${params.adminName || "Super Admin"} on ${ts} PKT)`
+    );
+
+    return prisma.$transaction(async (tx) => {
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: { internalNotes: nextNotes },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          userId: params.adminId,
+          action: "ORDER_COD_HANDOVER_RETURNED",
+          entityType: "Order",
+          entityId: order.id,
+          previousState: { paymentStatus: order.paymentStatus },
+          newState: { reason: cleanReason, amount: Number(order.totalAmount) },
+        },
+      });
+
+      return updated;
+    });
+  }
+
+  /**
+   * Fetches COD orders marked collected by Master Admin that await Super Admin cash confirmation.
+   */
+  static async getCodPendingHandoverOrders() {
+    const unpaidCodOrders = await prisma.order.findMany({
+      where: {
+        paymentMethod: PaymentMethod.COD,
+        paymentStatus: { not: PaymentStatus.PAID },
+        status: { notIn: [OrderStatus.PENDING, OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+      },
+      orderBy: { updatedAt: "desc" },
+      include: {
+        user: { select: { name: true, email: true, phone: true } },
+        items: { select: { productName: true, variantSize: true, quantity: true } },
+      },
+      take: 200,
+    });
+
+    return unpaidCodOrders.filter(
+      (o) =>
+        getCodHandoverStatus({
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          internalNotes: o.internalNotes,
+        }) === "COLLECTED_PENDING_SA"
+    );
+  }
+
+  /**
+   * Full 2-team financial record & COD handover ledger for Super Admin.
+   */
+  static async getTeamLedgerReport(params: {
+    range?: string;
+    startDate?: string;
+    endDate?: string;
+  } = {}) {
+    const { range = "all", startDate, endDate } = params;
+    let gte: Date | undefined;
+    let lte: Date | undefined;
+
+    const now = new Date();
+    const pktToday = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi",
+    }).format(now);
+
+    if (range === "today") {
+      gte = new Date(`${pktToday}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "7d") {
+      const start = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+      const startStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+      }).format(start);
+      gte = new Date(`${startStr}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "30d") {
+      const start = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000);
+      const startStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+      }).format(start);
+      gte = new Date(`${startStr}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "custom" && startDate && endDate) {
+      gte = new Date(`${startDate}T00:00:00.000+05:00`);
+      lte = new Date(`${endDate}T23:59:59.999+05:00`);
+    }
+
+    const where: Prisma.OrderWhereInput = {
+      status: { notIn: [OrderStatus.CANCELLED, OrderStatus.REFUNDED] },
+      ...(gte && lte ? { createdAt: { gte, lte } } : {}),
+    };
+
+    const orders = await prisma.order.findMany({
+      where,
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: { select: { name: true, email: true, phone: true } },
+        items: { select: { productName: true, variantSize: true, quantity: true } },
+        payments: {
+          select: { transactionReference: true, paidAt: true, status: true },
+          take: 1,
+        },
+      },
+      take: 500,
+    });
+
+    const serialize = (o: (typeof orders)[number]) => {
+      const shipping = (o.shippingAddress as Record<string, string>) || {};
+      return {
+        id: o.id,
+        orderNumber: o.orderNumber,
+        createdAt: o.createdAt.toISOString(),
+        updatedAt: o.updatedAt.toISOString(),
+        status: o.status,
+        paymentMethod: o.paymentMethod,
+        paymentStatus: o.paymentStatus,
+        totalAmount: Number(o.totalAmount),
+        customerName: shipping.fullName || o.user.name || "Customer",
+        customerPhone: shipping.phone || o.user.phone || "",
+        city: shipping.city || "",
+        trackingNumber: o.trackingNumber,
+        transactionReference: o.payments[0]?.transactionReference || null,
+        paidAt: o.payments[0]?.paidAt ? o.payments[0].paidAt.toISOString() : null,
+        internalNotes: o.internalNotes,
+        codHandoverStatus: getCodHandoverStatus({
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          internalNotes: o.internalNotes,
+        }),
+        itemsSummary: o.items
+          .map((i) => `${i.productName} (${i.variantSize}) x${i.quantity}`)
+          .join(", "),
+      };
+    };
+
+    const allRows = orders.map(serialize);
+    const prepaidReceived = allRows.filter(
+      (o) => o.paymentMethod !== PaymentMethod.COD && o.paymentStatus === PaymentStatus.PAID
+    );
+    const prepaidPending = allRows.filter(
+      (o) => o.paymentMethod !== PaymentMethod.COD && o.paymentStatus !== PaymentStatus.PAID
+    );
+    const codPendingHandover = allRows.filter(
+      (o) =>
+        o.paymentMethod === PaymentMethod.COD &&
+        o.codHandoverStatus === "COLLECTED_PENDING_SA"
+    );
+    const codVerifiedReceived = allRows.filter(
+      (o) => o.paymentMethod === PaymentMethod.COD && o.paymentStatus === PaymentStatus.PAID
+    );
+    const codInDispatch = allRows.filter(
+      (o) =>
+        o.paymentMethod === PaymentMethod.COD &&
+        o.paymentStatus !== PaymentStatus.PAID &&
+        o.codHandoverStatus !== "COLLECTED_PENDING_SA" &&
+        o.status !== OrderStatus.PENDING
+    );
+    const codAwaitingCall = allRows.filter(
+      (o) =>
+        o.paymentMethod === PaymentMethod.COD &&
+        o.status === OrderStatus.PENDING
+    );
+
+    const sum = (rows: typeof allRows) => rows.reduce((acc, r) => acc + r.totalAmount, 0);
+
+    return {
+      range,
+      summary: {
+        grossSales: sum(allRows),
+        grossCount: allRows.length,
+        prepaidReceivedAmount: sum(prepaidReceived),
+        prepaidReceivedCount: prepaidReceived.length,
+        prepaidPendingAmount: sum(prepaidPending),
+        prepaidPendingCount: prepaidPending.length,
+        codPendingHandoverAmount: sum(codPendingHandover),
+        codPendingHandoverCount: codPendingHandover.length,
+        codVerifiedReceivedAmount: sum(codVerifiedReceived),
+        codVerifiedReceivedCount: codVerifiedReceived.length,
+        codInDispatchAmount: sum(codInDispatch),
+        codInDispatchCount: codInDispatch.length,
+        codAwaitingCallAmount: sum(codAwaitingCall),
+        codAwaitingCallCount: codAwaitingCall.length,
+        totalVerifiedInSuperAdmin:
+          sum(prepaidReceived) + sum(codVerifiedReceived),
+      },
+      lists: {
+        codPendingHandover,
+        prepaidReceived,
+        codVerifiedReceived,
+        codInDispatch,
+        prepaidPending,
+      },
+    };
   }
 
   /**

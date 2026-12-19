@@ -31,6 +31,8 @@ import {
   Clock,
   PhoneOff,
   SlidersHorizontal,
+  HandCoins,
+  RotateCcw,
 } from "lucide-react";
 import { OrderStatus, PaymentStatus, PaymentMethod } from "@prisma/client";
 import { pakistaniProvinces } from "@/lib/validations/checkout";
@@ -92,13 +94,14 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
   // Status transition state
   const [status, setStatus] = useState<OrderStatus>(order.status);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(order.paymentStatus);
+  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
+  const [internalNotes, setInternalNotes] = useState(order.internalNotes || "");
   const billing = getOrderBillingSummary({
     paymentMethod: order.paymentMethod,
     paymentStatus,
     totalAmount: Number(order.totalAmount),
+    internalNotes,
   });
-  const [trackingNumber, setTrackingNumber] = useState(order.trackingNumber || "");
-  const [internalNotes, setInternalNotes] = useState(order.internalNotes || "");
 
   const [savingStatus, setSavingStatus] = useState(false);
   const [savingPayment, setSavingPayment] = useState(false);
@@ -277,14 +280,21 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
     }
   };
 
-  // Super Admin 1-Click Phone Call Verification & Order Confirmation (optional atomic Paid mark)
-  const handleVerifyAndConfirmOrder = async (markAsPaid = false) => {
+  // Super Admin 1-Click Phone Call Verification & Order Confirmation (Paid in SA Bank OR Convert to COD)
+  const handleVerifyAndConfirmOrder = async (options?: {
+    markAsPaid?: boolean;
+    convertToCod?: boolean;
+  }) => {
+    const markAsPaid = Boolean(options?.markAsPaid);
+    const convertToCod = Boolean(options?.convertToCod);
     try {
       setSavingStatus(true);
       const updatedNotes = appendInternalNote(
         internalNotes,
-        markAsPaid
-          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+        convertToCod
+          ? "CALL_CONFIRMED: Converted to COD by Super Admin"
+          : markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID in Super Admin Bank)"
           : "Verified via phone call by Super Admin"
       );
 
@@ -295,6 +305,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
           status: "CONFIRMED",
           internalNotes: updatedNotes,
           ...(markAsPaid ? { markAsPaid: true } : {}),
+          ...(convertToCod ? { convertToCod: true } : {}),
         }),
       });
 
@@ -303,22 +314,30 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
-      const willBePaid = markAsPaid || paymentStatus === PaymentStatus.PAID;
+      const willBePaid = !convertToCod && (markAsPaid || paymentStatus === PaymentStatus.PAID);
       toast.success(
-        willBePaid
-          ? `Order #${order.orderNumber} marked PAID (Bill: Rs. 0) and confirmed!`
+        convertToCod
+          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin.`
+          : willBePaid
+          ? `Order #${order.orderNumber} marked PAID in SA Bank (Bill: Rs. 0) and confirmed!`
           : `Order #${order.orderNumber} confirmed via customer phone verification.`
       );
       setStatus("CONFIRMED");
       setInternalNotes(updatedNotes);
-      if (markAsPaid) {
+      if (convertToCod) {
+        setPaymentStatus(PaymentStatus.UNPAID);
+      } else if (markAsPaid) {
         setPaymentStatus(PaymentStatus.PAID);
       }
       setOrder((prev) => ({
         ...prev,
         status: "CONFIRMED",
         internalNotes: updatedNotes,
-        ...(markAsPaid ? { paymentStatus: PaymentStatus.PAID } : {}),
+        ...(convertToCod
+          ? { paymentMethod: PaymentMethod.COD, paymentStatus: PaymentStatus.UNPAID }
+          : markAsPaid
+          ? { paymentStatus: PaymentStatus.PAID }
+          : {}),
       }));
       router.refresh();
     } catch (err: unknown) {
@@ -326,6 +345,79 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
       toast.error(msg);
     } finally {
       setSavingStatus(false);
+    }
+  };
+
+  // Master Admin submits collected COD cash to Super Admin
+  const handleSubmitCodHandover = async () => {
+    const reference = window.prompt(
+      `Submit collected COD cash (${formatPKR(Number(order.totalAmount))}) for #${order.orderNumber} to Super Admin.\nOptional cash slip / courier note:`,
+      ""
+    );
+    if (reference === null) return;
+    try {
+      setSavingPayment(true);
+      const res = await fetch(`/api/admin/orders/${order.id}/cod-handover`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reference: reference.trim() || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to submit COD cash handover");
+      }
+      toast.success("COD cash submitted to Super Admin for verification!");
+      const nextNotes = data.data?.order?.internalNotes || internalNotes;
+      setInternalNotes(nextNotes);
+      setStatus(OrderStatus.DELIVERED);
+      setOrder((prev) => ({
+        ...prev,
+        status: OrderStatus.DELIVERED,
+        internalNotes: nextNotes,
+      }));
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to submit COD handover";
+      toast.error(msg);
+    } finally {
+      setSavingPayment(false);
+    }
+  };
+
+  // Super Admin confirms COD cash received OR returns handover to Master Admin
+  const handleSuperAdminCodDecision = async (action: "confirm" | "return") => {
+    let reason = "";
+    if (action === "return") {
+      const input = window.prompt("Reason for returning this COD handover to Master Admin:", "Cash not received yet");
+      if (!input?.trim()) return;
+      reason = input.trim();
+    }
+    try {
+      setSavingPayment(true);
+      const res = await fetch("/api/admin/cod-handover/confirm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(
+          action === "confirm"
+            ? { action: "confirm", orderIds: [order.id] }
+            : { action: "return", orderId: order.id, reason }
+        ),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to process COD handover");
+      }
+      toast.success(data.data?.message || "COD handover updated.");
+      if (action === "confirm") {
+        setPaymentStatus(PaymentStatus.PAID);
+        setOrder((prev) => ({ ...prev, paymentStatus: PaymentStatus.PAID }));
+      }
+      router.refresh();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to process COD handover";
+      toast.error(msg);
+    } finally {
+      setSavingPayment(false);
     }
   };
 
@@ -629,9 +721,9 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                   <button
                     type="button"
                     disabled={savingStatus || cancelling}
-                    onClick={() => handleVerifyAndConfirmOrder(true)}
+                    onClick={() => handleVerifyAndConfirmOrder({ markAsPaid: true })}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
-                    title="Mark payment Paid (Rs. 0 bill due) and send to Master Admin"
+                    title="Mark payment Paid in Super Admin Bank (Rs. 0 bill due) and send to Master Admin"
                   >
                     {savingStatus ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -643,18 +735,18 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                   <button
                     type="button"
                     disabled={savingStatus || cancelling}
-                    onClick={() => handleVerifyAndConfirmOrder(false)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold shadow-2xs transition disabled:opacity-50 cursor-pointer"
-                    title="Confirm order without marking payment as Paid"
+                    onClick={() => handleVerifyAndConfirmOrder({ convertToCod: true })}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 text-xs font-semibold shadow-2xs transition disabled:opacity-50 cursor-pointer"
+                    title="Convert unpaid prepaid order to COD and send to Master Admin"
                   >
-                    <span>Confirm Unpaid</span>
+                    <span>Convert to COD</span>
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
                   disabled={savingStatus || cancelling}
-                  onClick={() => handleVerifyAndConfirmOrder(false)}
+                  onClick={() => handleVerifyAndConfirmOrder()}
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition disabled:opacity-50 cursor-pointer"
                 >
                   {savingStatus ? (
@@ -1578,7 +1670,34 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                     )
                   ) : (
                     <div>
-                      {paymentStatus !== PaymentStatus.PAID ? (
+                      {billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+                        <div className="space-y-2">
+                          <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-700 text-[11px] text-amber-900 dark:text-amber-200">
+                            <span className="font-bold block">COD Cash Submitted by Master Admin</span>
+                            <span>{billing.codHandoverNote || "Awaiting your cash confirmation."}</span>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <button
+                              type="button"
+                              onClick={() => void handleSuperAdminCodDecision("confirm")}
+                              disabled={savingPayment}
+                              className="h-8.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-xs"
+                            >
+                              {savingPayment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                              <span>Confirm Cash</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleSuperAdminCodDecision("return")}
+                              disabled={savingPayment}
+                              className="h-8.5 rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>Return</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : paymentStatus !== PaymentStatus.PAID ? (
                         <button
                           type="button"
                           onClick={() => handleUpdatePayment(PaymentStatus.PAID)}
@@ -1586,7 +1705,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                           className="w-full h-8.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-xs"
                         >
                           {savingPayment ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
-                          <span>Mark COD as Paid</span>
+                          <span>Mark COD Received (Paid)</span>
                         </button>
                       ) : (
                         <button
@@ -1602,11 +1721,47 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
                   )}
                 </div>
               ) : (
-                <div className="pt-2">
-                  <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-700/60 text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-gold shrink-0" />
-                    <span>Payment approvals and verifications are managed exclusively by Super Admin.</span>
-                  </div>
+                <div className="pt-2 space-y-2">
+                  {billing.isCod &&
+                  !billing.isPaid &&
+                  order.status !== "PENDING" &&
+                  order.status !== "CANCELLED" ? (
+                    billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+                      <div className="p-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/35 border border-indigo-200 dark:border-indigo-700 text-[11px] text-indigo-800 dark:text-indigo-200 flex items-start gap-2">
+                        <HandCoins className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Sent to Super Admin:</strong> Cash handover is pending Super Admin verification.
+                        </span>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleSubmitCodHandover()}
+                        disabled={savingPayment}
+                        className="w-full h-9 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-xs"
+                      >
+                        {savingPayment ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <HandCoins className="w-3.5 h-3.5" />
+                        )}
+                        <span>
+                          {billing.codHandoverStatus === "RETURNED_TO_MASTER"
+                            ? "Resubmit COD Cash to Super Admin"
+                            : "Mark COD Collected → Send to SA"}
+                        </span>
+                      </button>
+                    )
+                  ) : (
+                    <div className="p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200/60 dark:border-neutral-700/60 text-[11px] text-neutral-500 dark:text-neutral-400 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-gold shrink-0" />
+                      <span>
+                        {billing.isCod && billing.isPaid
+                          ? "COD cash verified and recorded as PAID by Super Admin."
+                          : "Prepaid bank verification is managed exclusively by Super Admin."}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

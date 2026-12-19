@@ -143,17 +143,21 @@ export function OrderListTable({
     setCurrentPage(1);
   };
 
-  // Super Admin: Confirm order on call and send to Master Admin for packaging
+  // Super Admin: Confirm order on call (optionally mark Paid in SA bank OR convert unpaid prepaid to COD)
   const handleConfirmOrder = async (
     order: AdminOrderListItem,
-    markAsPaid = false
+    options?: { markAsPaid?: boolean; convertToCod?: boolean }
   ) => {
+    const markAsPaid = Boolean(options?.markAsPaid);
+    const convertToCod = Boolean(options?.convertToCod);
     try {
       setUpdatingId(order.id);
       const nextNotes = appendInternalNote(
         order.internalNotes,
-        markAsPaid
-          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+        convertToCod
+          ? "CALL_CONFIRMED: Converted to COD by Super Admin"
+          : markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID in Super Admin Bank)"
           : "Verified via customer confirmation phone call by Super Admin"
       );
 
@@ -164,6 +168,7 @@ export function OrderListTable({
           status: OrderStatus.CONFIRMED,
           internalNotes: nextNotes,
           ...(markAsPaid ? { markAsPaid: true } : {}),
+          ...(convertToCod ? { convertToCod: true } : {}),
         }),
       });
 
@@ -172,10 +177,12 @@ export function OrderListTable({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
-      const willBePaid = markAsPaid || order.paymentStatus === PaymentStatus.PAID;
+      const willBePaid = !convertToCod && (markAsPaid || order.paymentStatus === PaymentStatus.PAID);
       toast.success(
-        willBePaid
-          ? `Order #${order.orderNumber} marked PAID (Rs. 0 due) and sent to Master Admin!`
+        convertToCod
+          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin!`
+          : willBePaid
+          ? `Order #${order.orderNumber} marked PAID in SA Bank (Rs. 0 due) and sent to Master Admin!`
           : `Order #${order.orderNumber} confirmed! Sent to Master Admin for packaging.`
       );
       setOrders((prev) =>
@@ -185,7 +192,11 @@ export function OrderListTable({
                 ...o,
                 status: OrderStatus.CONFIRMED,
                 internalNotes: nextNotes,
-                ...(markAsPaid ? { paymentStatus: PaymentStatus.PAID } : {}),
+                ...(convertToCod
+                  ? { paymentMethod: PaymentMethod.COD, paymentStatus: PaymentStatus.UNPAID }
+                  : markAsPaid
+                  ? { paymentStatus: PaymentStatus.PAID }
+                  : {}),
               }
             : o
         )
@@ -685,6 +696,7 @@ export function OrderListTable({
                             paymentMethod: ord.paymentMethod,
                             paymentStatus: ord.paymentStatus,
                             totalAmount: ord.totalAmount,
+                            internalNotes: ord.internalNotes,
                           });
                           return (
                             <>
@@ -695,6 +707,15 @@ export function OrderListTable({
                                   </span>
                                   <span className="text-[10px] text-neutral-400 block mt-0.5">
                                     Paid: {formatPKR(billing.orderTotal)}
+                                  </span>
+                                </>
+                              ) : billing.codHandoverStatus === "COLLECTED_PENDING_SA" ? (
+                                <>
+                                  <span className="font-bold text-xs text-indigo-700 dark:text-indigo-400 block">
+                                    Sent to SA
+                                  </span>
+                                  <span className="text-[10px] text-neutral-500 block mt-0.5">
+                                    {formatPKR(billing.orderTotal)}
                                   </span>
                                 </>
                               ) : (
@@ -758,9 +779,9 @@ export function OrderListTable({
                                     <button
                                       type="button"
                                       disabled={updatingId === ord.id}
-                                      onClick={() => handleConfirmOrder(ord, true)}
+                                      onClick={() => handleConfirmOrder(ord, { markAsPaid: true })}
                                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer disabled:opacity-50"
-                                      title="Mark payment Paid (Rs. 0 bill due) and send to Master Admin"
+                                      title="Mark payment Paid in SA Bank (Rs. 0 bill due) and send to Master Admin"
                                     >
                                       {updatingId === ord.id ? (
                                         <Loader2 className="w-2.5 h-2.5 animate-spin" />
@@ -774,13 +795,24 @@ export function OrderListTable({
                                   <button
                                     type="button"
                                     disabled={updatingId === ord.id}
-                                    onClick={() => handleConfirmOrder(ord, false)}
+                                    onClick={() =>
+                                      handleConfirmOrder(
+                                        ord,
+                                        ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
+                                          ? { convertToCod: true }
+                                          : undefined
+                                      )
+                                    }
                                     className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[10.5px] font-bold shadow-2xs transition-colors cursor-pointer disabled:opacity-50 ${
                                       ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
-                                        ? "border border-emerald-300 dark:border-emerald-800 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                                        ? "border border-amber-300 dark:border-amber-700 bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
                                         : "bg-emerald-600 hover:bg-emerald-700 text-white"
                                     }`}
-                                    title="Customer confirmed order on call — Send to Master Admin for packaging"
+                                    title={
+                                      ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
+                                        ? "Convert unpaid prepaid order to COD and send to Master Admin"
+                                        : "Customer confirmed order on call — Send to Master Admin for packaging"
+                                    }
                                   >
                                     {updatingId === ord.id ? (
                                       <Loader2 className="w-2.5 h-2.5 animate-spin" />
@@ -789,7 +821,7 @@ export function OrderListTable({
                                     )}
                                     <span>
                                       {ord.paymentMethod !== "COD" && ord.paymentStatus !== "PAID"
-                                        ? "Confirm Unpaid"
+                                        ? "Convert COD"
                                         : "Confirm"}
                                     </span>
                                   </button>

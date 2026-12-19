@@ -113,14 +113,18 @@ export function SuperAdminCallQueue({
 
   const handleConfirmOrder = async (
     order: PendingOrderCallItem,
-    markAsPaid = false
+    options?: { markAsPaid?: boolean; convertToCod?: boolean }
   ) => {
+    const markAsPaid = Boolean(options?.markAsPaid);
+    const convertToCod = Boolean(options?.convertToCod);
     try {
       setConfirmingId(order.id);
       const nextNote = appendInternalNote(
         order.internalNotes,
-        markAsPaid
-          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID) by Super Admin"
+        convertToCod
+          ? "CALL_CONFIRMED: Converted to COD by Super Admin"
+          : markAsPaid
+          ? "CALL_CONFIRMED & PAYMENT_VERIFIED (PAID in Super Admin Bank)"
           : "CALL_CONFIRMED: Verified and confirmed via phone call by Super Admin"
       );
 
@@ -131,6 +135,7 @@ export function SuperAdminCallQueue({
           status: "CONFIRMED",
           internalNotes: nextNote,
           ...(markAsPaid ? { markAsPaid: true } : {}),
+          ...(convertToCod ? { convertToCod: true } : {}),
         }),
       });
 
@@ -139,10 +144,12 @@ export function SuperAdminCallQueue({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
-      const willBePaid = markAsPaid || order.paymentStatus === "PAID";
+      const willBePaid = !convertToCod && (markAsPaid || order.paymentStatus === "PAID");
       toast.success(
-        willBePaid
-          ? `Order #${order.orderNumber} marked PAID (Bill: Rs. 0) and sent to Master Admin!`
+        convertToCod
+          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
+          : willBePaid
+          ? `Order #${order.orderNumber} marked PAID in SA Bank (Bill: Rs. 0) and sent to Master Admin!`
           : `Order #${order.orderNumber} confirmed! Sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
       );
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
@@ -611,18 +618,18 @@ export function SuperAdminCallQueue({
                       <button
                         type="button"
                         disabled={isWorking}
-                        onClick={() => handleConfirmOrder(ord, false)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-xs font-medium transition cursor-pointer disabled:opacity-50"
-                        title="Confirm order without marking payment as Paid (bill stays payable)"
+                        onClick={() => handleConfirmOrder(ord, { convertToCod: true })}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/35 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-xs font-medium transition cursor-pointer disabled:opacity-50"
+                        title="Switch this unpaid prepaid order to COD and send to Master Admin to collect cash"
                       >
-                        <span>Confirm Unpaid</span>
+                        <span>Convert to COD</span>
                       </button>
                       <button
                         type="button"
                         disabled={isWorking}
-                        onClick={() => handleConfirmOrder(ord, true)}
+                        onClick={() => handleConfirmOrder(ord, { markAsPaid: true })}
                         className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition shadow-xs cursor-pointer disabled:opacity-50"
-                        title="Verify payment received (sets Bill Due to Rs. 0) and send to Master Admin for dispatch"
+                        title="Verify payment received in Super Admin Bank (sets Bill Due to Rs. 0) and send to Master Admin"
                       >
                         {isWorking ? (
                           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -636,7 +643,7 @@ export function SuperAdminCallQueue({
                     <button
                       type="button"
                       disabled={isWorking}
-                      onClick={() => handleConfirmOrder(ord, false)}
+                      onClick={() => handleConfirmOrder(ord)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition shadow-xs cursor-pointer disabled:opacity-50"
                       title="Confirm order and send to Master Admin for dispatch"
                     >

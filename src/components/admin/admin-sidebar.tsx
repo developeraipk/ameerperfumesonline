@@ -24,6 +24,7 @@ import {
   BadgePercent,
   Share2,
   CalendarDays,
+  Wallet,
   ChevronLeft,
   ChevronRight,
   Truck,
@@ -94,6 +95,7 @@ export function AdminSidebar({ userRole = "SUPER_ADMIN" }: AdminSidebarProps) {
               badgeVariant: "gold",
             },
             { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+            { href: "/admin/team-ledger", label: "Accounts & COD", icon: Wallet },
           ],
         },
         {
