@@ -84,6 +84,12 @@ export interface GenderCollectionsData {
   cards: GenderCardConfig[];
 }
 
+const LEGACY_COLLECTION_UNSPLASH_IDS = [
+  "photo-1523293182086-7651a899d37f",
+  "photo-1588405748880-12d1d2a59f75",
+  "photo-1594035910387-fea47794261f",
+];
+
 export const DEFAULT_GENDER_COLLECTIONS: GenderCollectionsData = {
   sectionTitle: "Men, Women & Unisex",
   sectionSubtitle: "Distinctive Formulations Crafted for Every Character",
@@ -94,8 +100,7 @@ export const DEFAULT_GENDER_COLLECTIONS: GenderCollectionsData = {
       title: "Men's Perfumes",
       subnote: "Aged Agarwood · Leather · Spiced Amber",
       buttonLabel: "Shop Men's Perfumes",
-      imageUrl:
-        "https://images.unsplash.com/photo-1523293182086-7651a899d37f?auto=format&fit=crop&w=1000&q=85",
+      imageUrl: "/images/collections/men.webp",
       href: "/shop?gender=MEN",
     },
     {
@@ -104,8 +109,7 @@ export const DEFAULT_GENDER_COLLECTIONS: GenderCollectionsData = {
       title: "Women's Perfumes",
       subnote: "Taif Rose · White Musk · Bourbon Vanilla",
       buttonLabel: "Shop Women's Perfumes",
-      imageUrl:
-        "https://images.unsplash.com/photo-1588405748880-12d1d2a59f75?auto=format&fit=crop&w=1000&q=85",
+      imageUrl: "/images/collections/women.webp",
       href: "/shop?gender=WOMEN",
     },
     {
@@ -114,12 +118,32 @@ export const DEFAULT_GENDER_COLLECTIONS: GenderCollectionsData = {
       title: "Unisex Perfumes",
       subnote: "Royal Ambergris · Sandalwood · Pure Attars",
       buttonLabel: "Shop Unisex Perfumes",
-      imageUrl:
-        "https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1000&q=85",
+      imageUrl: "/images/collections/unisex.webp",
       href: "/shop?gender=UNISEX",
     },
   ],
 };
+
+/**
+ * Replaces empty values or legacy generic Unsplash placeholder URLs with
+ * Ameer Perfumes' official branded collection images while preserving custom uploads.
+ */
+export function resolveCollectionImageUrl(
+  cardId: string,
+  imageUrl?: string | null
+): string {
+  const defaultCard = DEFAULT_GENDER_COLLECTIONS.cards.find((c) => c.id === cardId);
+  const fallback = defaultCard?.imageUrl || "/images/collections/unisex.webp";
+  const trimmed = (imageUrl || "").trim();
+  if (!trimmed) return fallback;
+  if (
+    trimmed.includes("images.unsplash.com") &&
+    LEGACY_COLLECTION_UNSPLASH_IDS.some((id) => trimmed.includes(id))
+  ) {
+    return fallback;
+  }
+  return trimmed;
+}
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   men: MaleIcon,
@@ -149,7 +173,7 @@ export function CollectionGrid({
       title: customCard.title || defaultCard.title,
       subnote: customCard.subnote || defaultCard.subnote,
       buttonLabel: customCard.buttonLabel || defaultCard.buttonLabel,
-      imageUrl: customCard.imageUrl || defaultCard.imageUrl,
+      imageUrl: resolveCollectionImageUrl(defaultCard.id, customCard.imageUrl),
       href: customCard.href || defaultCard.href,
     };
   });

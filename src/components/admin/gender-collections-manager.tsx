@@ -10,6 +10,7 @@ import {
   GenderCardConfig,
   GenderCollectionsData,
   DEFAULT_GENDER_COLLECTIONS,
+  resolveCollectionImageUrl,
 } from "@/components/storefront/collection-grid";
 import {
   Upload,
@@ -112,11 +113,16 @@ export function GenderCollectionsManager({ initialData }: GenderCollectionsManag
       "Distinctive Formulations Crafted for Every Character"
   );
 
-  // Initialize all 3 cards with fallback to default
+  // Initialize all 3 cards with fallback to default branded images (upgrades legacy Unsplash placeholders)
   const [cards, setCards] = useState<GenderCardConfig[]>(() => {
     return DEFAULT_GENDER_COLLECTIONS.cards.map((defaultCard) => {
       const match = initialData.cards?.find((c) => c.id === defaultCard.id);
-      return match ? { ...defaultCard, ...match } : defaultCard;
+      if (!match) return defaultCard;
+      return {
+        ...defaultCard,
+        ...match,
+        imageUrl: resolveCollectionImageUrl(defaultCard.id, match.imageUrl),
+      };
     });
   });
 
