@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -27,7 +27,7 @@ function sanitizeText(str: string): string {
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
 
     const reviews = await prisma.review.findMany({
       orderBy: { createdAt: "desc" },
@@ -64,7 +64,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
 
     const body = await req.json();
     const parsed = createAdminReviewSchema.safeParse(body);

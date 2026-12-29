@@ -8,7 +8,7 @@ import { MessageSquareQuote } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function AdminTestimonialsPage() {
-  await assertAdminPageAccess(["SUPER_ADMIN", "ADMIN"], "/admin");
+  await assertAdminPageAccess(["SUPER_ADMIN"], "/admin");
 
   const [settings, products, reviews] = await Promise.all([
     getTestimonialsSettingsFresh(),

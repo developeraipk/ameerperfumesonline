@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
 
     const [userCount, productCount, variantCount, orderCount] = await Promise.all([
       prisma.user.count(),

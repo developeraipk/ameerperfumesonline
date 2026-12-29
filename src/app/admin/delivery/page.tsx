@@ -7,7 +7,7 @@ import { Truck } from "lucide-react";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDeliveryPage() {
-  await assertAdminPageAccess(["SUPER_ADMIN", "ADMIN"]);
+  await assertAdminPageAccess(["SUPER_ADMIN"], "/admin");
 
   const data = await AdminService.getStoreSettings();
 

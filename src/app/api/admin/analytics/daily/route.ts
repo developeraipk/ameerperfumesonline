@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
 
     const { searchParams } = new URL(req.url);
     const date = searchParams.get("date") || undefined;

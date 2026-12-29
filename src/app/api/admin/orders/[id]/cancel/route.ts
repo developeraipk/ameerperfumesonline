@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireManagerOrAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -10,7 +10,7 @@ interface RouteParams {
 
 export async function POST(req: NextRequest, { params }: RouteParams) {
   try {
-    const admin = await requireManagerOrAdmin();
+    const admin = await requireSuperAdmin();
     const { id } = await params;
     const body = await req.json();
 

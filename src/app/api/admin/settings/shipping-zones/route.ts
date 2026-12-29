@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
     const zones = await prisma.shippingZone.findMany({
       orderBy: { rate: "asc" },
     });
@@ -22,7 +22,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await req.json();
 
     const { name, regions, rate, freeShippingThreshold, estimatedDays, isActive } = body;

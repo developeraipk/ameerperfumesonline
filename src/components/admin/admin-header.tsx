@@ -51,6 +51,7 @@ const ROUTE_LABELS: Record<string, { label: string; icon: React.ComponentType<{ 
   "/admin/profile": { label: "My Profile", icon: UserCheck },
   "/admin/daily-reports": { label: "Daily Reports", icon: CalendarDays },
   "/admin/team-ledger": { label: "Accounts & COD", icon: Wallet },
+  "/admin/cod-hisab": { label: "My COD Hisab", icon: Wallet },
   "/admin/hero-slides": { label: "Hero Banners", icon: Sliders },
   "/admin/gender-collections": { label: "Gender Collections", icon: Sparkles },
   "/admin/testimonials": { label: "Comments & Reviews", icon: MessageSquareQuote },

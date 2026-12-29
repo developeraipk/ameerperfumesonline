@@ -1077,6 +1077,137 @@ export class AdminService {
   }
 
   /**
+   * Separate COD-only accounting strictly for Master Admin's delivery & cash collection scope.
+   * Never returns PENDING orders or Super Admin online/prepaid PKR totals.
+   */
+  static async getMasterAdminCodHisab(params: {
+    range?: string;
+    startDate?: string;
+    endDate?: string;
+  } = {}) {
+    const { range = "all", startDate, endDate } = params;
+    let gte: Date | undefined;
+    let lte: Date | undefined;
+
+    const now = new Date();
+    const pktToday = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Karachi",
+    }).format(now);
+
+    if (range === "today") {
+      gte = new Date(`${pktToday}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "7d") {
+      const start = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+      const startStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+      }).format(start);
+      gte = new Date(`${startStr}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "30d") {
+      const start = new Date(Date.now() - 29 * 24 * 60 * 60 * 1000);
+      const startStr = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Karachi",
+      }).format(start);
+      gte = new Date(`${startStr}T00:00:00.000+05:00`);
+      lte = new Date(`${pktToday}T23:59:59.999+05:00`);
+    } else if (range === "custom" && startDate && endDate) {
+      gte = new Date(`${startDate}T00:00:00.000+05:00`);
+      lte = new Date(`${endDate}T23:59:59.999+05:00`);
+    }
+
+    const orders = await prisma.order.findMany({
+      where: {
+        status: {
+          notIn: [OrderStatus.PENDING, OrderStatus.CANCELLED, OrderStatus.REFUNDED],
+        },
+        ...(gte && lte ? { createdAt: { gte, lte } } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      include: {
+        user: { select: { name: true, phone: true } },
+        items: { select: { productName: true, variantSize: true, quantity: true } },
+      },
+      take: 500,
+    });
+
+    const serialize = (o: (typeof orders)[number]) => {
+      const shipping = (o.shippingAddress as Record<string, string>) || {};
+      const isCod = o.paymentMethod === PaymentMethod.COD;
+      return {
+        id: o.id,
+        orderNumber: o.orderNumber,
+        createdAt: o.createdAt.toISOString(),
+        status: o.status,
+        paymentMethod: o.paymentMethod,
+        paymentStatus: o.paymentStatus,
+        // Never expose online/prepaid PKR amounts in Master Admin's COD hisab
+        codAmount: isCod ? Number(o.totalAmount) : null,
+        customerName: shipping.fullName || o.user.name || "Customer",
+        city: shipping.city || "",
+        trackingNumber: o.trackingNumber,
+        internalNotes: o.internalNotes,
+        codHandoverStatus: getCodHandoverStatus({
+          paymentMethod: o.paymentMethod,
+          paymentStatus: o.paymentStatus,
+          internalNotes: o.internalNotes,
+        }),
+        itemsSummary: o.items
+          .map((i) => `${i.productName} (${i.variantSize}) x${i.quantity}`)
+          .join(", "),
+      };
+    };
+
+    const rows = orders.map(serialize);
+    const codToCollect = rows.filter(
+      (r) =>
+        r.paymentMethod === PaymentMethod.COD &&
+        r.paymentStatus !== PaymentStatus.PAID &&
+        r.codHandoverStatus !== "COLLECTED_PENDING_SA"
+    );
+    const codSentPendingSa = rows.filter(
+      (r) =>
+        r.paymentMethod === PaymentMethod.COD &&
+        r.paymentStatus !== PaymentStatus.PAID &&
+        r.codHandoverStatus === "COLLECTED_PENDING_SA"
+    );
+    const codVerifiedBySa = rows.filter(
+      (r) => r.paymentMethod === PaymentMethod.COD && r.paymentStatus === PaymentStatus.PAID
+    );
+    const prepaidZeroDue = rows.filter((r) => r.paymentMethod !== PaymentMethod.COD);
+
+    const sumCod = (list: typeof rows) =>
+      list.reduce((acc, r) => acc + (r.codAmount || 0), 0);
+
+    const codToCollectAmount = sumCod(codToCollect);
+    const codSentPendingSaAmount = sumCod(codSentPendingSa);
+    const codVerifiedBySaAmount = sumCod(codVerifiedBySa);
+
+    return {
+      range,
+      summary: {
+        codToCollectAmount,
+        codToCollectCount: codToCollect.length,
+        codSentPendingSaAmount,
+        codSentPendingSaCount: codSentPendingSa.length,
+        codVerifiedBySaAmount,
+        codVerifiedBySaCount: codVerifiedBySa.length,
+        codTotalHandledAmount:
+          codToCollectAmount + codSentPendingSaAmount + codVerifiedBySaAmount,
+        codTotalHandledCount:
+          codToCollect.length + codSentPendingSa.length + codVerifiedBySa.length,
+        prepaidZeroDueCount: prepaidZeroDue.length,
+      },
+      lists: {
+        codToCollect,
+        codSentPendingSa,
+        codVerifiedBySa,
+        prepaidZeroDue,
+      },
+    };
+  }
+
+  /**
    * Updates payment status on an order (e.g. marking COD as PAID, or rejecting invalid proof).
    */
   static async updatePaymentStatus(params: {

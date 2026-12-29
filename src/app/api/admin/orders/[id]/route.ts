@@ -16,9 +16,15 @@ export async function GET(_req: NextRequest, { params }: RouteParams) {
 
     const order = await AdminService.getAdminOrderById(id);
 
-    // Master Admin can only view orders in the confirmed/dispatch pipeline
-    if (admin.role !== "SUPER_ADMIN" && admin.role !== "ADMIN") {
-      const allowed: OrderStatus[] = [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.SHIPPED];
+    // Master Admin (any non-SUPER_ADMIN role) can only view confirmed/dispatched/delivered orders (never PENDING or CANCELLED)
+    if (admin.role !== "SUPER_ADMIN") {
+      const allowed: OrderStatus[] = [
+        OrderStatus.CONFIRMED,
+        OrderStatus.PROCESSING,
+        OrderStatus.SHIPPED,
+        OrderStatus.DELIVERED,
+        OrderStatus.RETURNED,
+      ];
       if (!allowed.includes(order.status)) {
         throw new NotFoundError("Order not found or not accessible in dispatch queue.");
       }

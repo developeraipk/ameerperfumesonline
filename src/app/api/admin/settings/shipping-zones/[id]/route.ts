@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -10,7 +10,7 @@ interface RouteParams {
 
 export async function PATCH(req: NextRequest, { params }: RouteParams) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const { id } = await params;
     const body = await req.json();
 
@@ -46,7 +46,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
 export async function DELETE(req: NextRequest, { params }: RouteParams) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const { id } = await params;
 
     await AdminService.deleteShippingZone(id, admin.id);

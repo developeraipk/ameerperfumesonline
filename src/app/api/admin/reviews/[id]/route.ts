@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { invalidateCatalogCaches } from "@/lib/cache-invalidation";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
@@ -21,7 +21,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
     const { id } = await context.params;
     const body = await req.json();
     const parsed = updateReviewSchema.safeParse(body);
@@ -90,7 +90,7 @@ export async function DELETE(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
     const { id } = await context.params;
 
     const existing = await prisma.review.findUnique({

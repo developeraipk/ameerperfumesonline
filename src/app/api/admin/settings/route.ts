@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { requireAdmin } from "@/lib/auth-utils";
+import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
 import { invalidateStorefrontCaches } from "@/lib/cache-invalidation";
 import { isProtectedSettingKey } from "@/lib/super-admin-security";
@@ -8,7 +8,7 @@ import { AppError } from "@/lib/exceptions";
 
 export async function GET() {
   try {
-    await requireAdmin();
+    await requireSuperAdmin();
     const data = await AdminService.getStoreSettings();
     return apiSuccess(data);
   } catch (error) {
@@ -21,7 +21,7 @@ export async function GET() {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const admin = await requireAdmin();
+    const admin = await requireSuperAdmin();
     const body = await req.json();
 
     const { key, value } = body;

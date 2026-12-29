@@ -73,6 +73,11 @@ export function AdminSidebar({ userRole = "SUPER_ADMIN" }: AdminSidebarProps) {
               badge: "Dispatch",
               badgeVariant: "emerald",
             },
+            {
+              href: "/admin/cod-hisab",
+              label: "My COD Hisab",
+              icon: Wallet,
+            },
           ],
         },
         {

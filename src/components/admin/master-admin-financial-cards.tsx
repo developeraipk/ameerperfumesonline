@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatPKR } from "@/lib/format";
 import { Truck, CheckCircle2, Banknote, HandCoins } from "lucide-react";
 
@@ -59,7 +60,10 @@ export function MasterAdminFinancialCards({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/30 dark:bg-amber-950/15 p-4 sm:p-5 shadow-xs">
+      <Link
+        href="/admin/cod-hisab"
+        className="rounded-2xl border border-amber-200/80 dark:border-amber-500/25 bg-amber-50/30 dark:bg-amber-950/15 p-4 sm:p-5 shadow-xs hover:border-amber-400 transition-colors block"
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-300">
@@ -76,9 +80,12 @@ export function MasterAdminFinancialCards({
             <Banknote className="w-4 h-4" />
           </div>
         </div>
-      </div>
+      </Link>
 
-      <div className="rounded-2xl border border-neutral-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141413] p-4 sm:p-5 shadow-xs">
+      <Link
+        href="/admin/cod-hisab"
+        className="rounded-2xl border border-neutral-200/90 dark:border-white/[0.08] bg-white dark:bg-[#141413] p-4 sm:p-5 shadow-xs hover:border-indigo-400 transition-colors block"
+      >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
@@ -95,7 +102,7 @@ export function MasterAdminFinancialCards({
             <HandCoins className="w-4 h-4" />
           </div>
         </div>
-      </div>
+      </Link>
     </div>
   );
 }
