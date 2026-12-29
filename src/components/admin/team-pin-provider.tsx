@@ -66,6 +66,7 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
   const [loaded, setLoaded] = useState(!isSuperAdmin);
 
   const [promptOptions, setPromptOptions] = useState<PinPromptOptions | null>(null);
+  const [setupRequiredModal, setSetupRequiredModal] = useState<PinPromptOptions | null>(null);
   const [pin, setPin] = useState("");
   const [showPin, setShowPin] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState("");
@@ -85,19 +86,29 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
     []
   );
 
-  const refreshStatus = useCallback(async () => {
-    if (!isSuperAdmin) return;
+  const fetchFreshStatus = useCallback(async () => {
+    if (!isSuperAdmin) return null;
     try {
       const res = await fetch("/api/admin/team-pins/status", { cache: "no-store" });
-      if (!res.ok) return;
+      if (!res.ok) return null;
       const json = await res.json();
       if (json?.success && json?.data) {
         applyStatusPayload(json.data);
+        return json.data as {
+          enabled?: boolean;
+          activeCount?: number;
+          members?: ActiveTeamMemberOption[];
+        };
       }
     } catch {
       // Keep previous status silently on transient errors
     }
+    return null;
   }, [isSuperAdmin, applyStatusPayload]);
+
+  const refreshStatus = useCallback(async () => {
+    await fetchFreshStatus();
+  }, [fetchFreshStatus]);
 
   useEffect(() => {
     if (!isSuperAdmin) return;
@@ -136,12 +147,25 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
   }, []);
 
   const requestPin = useCallback(
-    (options: PinPromptOptions): Promise<PinPromptResult | null> => {
+    async (options: PinPromptOptions): Promise<PinPromptResult | null> => {
       if (!isSuperAdmin) {
-        return Promise.resolve({ teamPin: "" });
+        return { teamPin: "" };
       }
-      if (!enabled) {
-        return Promise.resolve({ teamPin: "" });
+
+      // Avoid race conditions if clicked before initial status load or after member changes
+      let currentEnabled = enabled;
+      let currentMembers = members;
+      if (!loaded) {
+        const fresh = await fetchFreshStatus();
+        if (fresh) {
+          currentEnabled = Boolean(fresh.enabled);
+          currentMembers = Array.isArray(fresh.members) ? fresh.members : [];
+        }
+      }
+
+      if (!currentEnabled || currentMembers.length === 0) {
+        setSetupRequiredModal(options);
+        return null;
       }
 
       // Close any dangling previous prompt defensively
@@ -153,7 +177,7 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
       let remembered = "";
       try {
         const stored = window.localStorage.getItem(LAST_MEMBER_STORAGE_KEY) || "";
-        if (stored && members.some((m) => m.id === stored)) {
+        if (stored && currentMembers.some((m) => m.id === stored)) {
           remembered = stored;
         }
       } catch {
@@ -170,7 +194,7 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
         resolverRef.current = resolve;
       });
     },
-    [isSuperAdmin, enabled, members]
+    [isSuperAdmin, enabled, members, loaded, fetchFreshStatus]
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -202,6 +226,73 @@ export function TeamPinProvider({ isSuperAdmin, children }: TeamPinProviderProps
       value={{ enabled, activeCount, members, loaded, refreshStatus, requestPin }}
     >
       {children}
+
+      {setupRequiredModal && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tpin-setup-required-title"
+          onClick={() => setSetupRequiredModal(null)}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-amber-400/50 bg-white dark:bg-[#141413] shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-neutral-200 dark:border-white/10 bg-amber-500/10 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/35 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+                </div>
+                <div>
+                  <h3
+                    id="tpin-setup-required-title"
+                    className="text-sm font-bold text-neutral-900 dark:text-white"
+                  >
+                    T-PIN Setup Required
+                  </h3>
+                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed">
+                    Action blocked: <strong className="text-neutral-900 dark:text-white">{setupRequiredModal.title}</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSetupRequiredModal(null)}
+                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors shrink-0"
+                aria-label="Close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4 text-xs text-neutral-600 dark:text-neutral-300 leading-relaxed">
+              <p>
+                Security ke liye ab <strong>har order action</strong> (Confirm, Paid &amp; Confirm, Convert to COD, Payment Update, COD Handover, aur Cancel) ke liye <strong>personal T-PIN mandatory</strong> hai — chahe sirf 1 Super Admin ho.
+              </p>
+              <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                Pehle <strong>Settings → Team &amp; T-PIN</strong> mein ja kar apna (aur apni team ka) 4–6 digit T-PIN set karein, phir yeh action dobara try karein.
+              </p>
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSetupRequiredModal(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
+                >
+                  Close
+                </button>
+                <Link
+                  href="/admin/team-pins"
+                  onClick={() => setSetupRequiredModal(null)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition-colors"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Go to Team &amp; T-PIN Setup</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {promptOptions && (
         <div

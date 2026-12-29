@@ -94,10 +94,7 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
 
     const needsTeamPin =
       admin.role === "SUPER_ADMIN" &&
-      (status === OrderStatus.CONFIRMED ||
-        status === OrderStatus.CANCELLED ||
-        markAsPaid === true ||
-        convertToCod === true);
+      (Boolean(status) || markAsPaid === true || convertToCod === true);
 
     let teamActor: TeamPinActor | undefined;
     if (needsTeamPin) {

@@ -166,9 +166,10 @@ export async function getTeamPinStatus() {
 
 /**
  * Verifies a team member's personal T-PIN before executing sensitive Super Admin order actions.
- * - Safe bootstrap: if 0 active team members exist yet, allows the action using the session user
- *   so the owner is never locked out before creating their first T-PIN.
- * - Strict mode: once >= 1 active member exists, a valid matching T-PIN is strictly required.
+ * - Strictly mandatory at ALL times — even when 0 active team members exist.
+ *   If no active team member has been created yet, blocks order actions with 403 TPIN_SETUP_REQUIRED
+ *   so an unattended Super Admin session can never confirm, modify payment, or cancel orders.
+ * - Owner recovery remains safe because /admin/team-pins uses Super Admin OTP device verification.
  */
 export async function verifySuperAdminActionPin(params: {
   pin?: unknown;
@@ -180,12 +181,11 @@ export async function verifySuperAdminActionPin(params: {
   const activeMembers = members.filter((m) => m.isActive);
 
   if (activeMembers.length === 0) {
-    return {
-      id: params.sessionUser.id,
-      name: params.sessionUser.name || params.sessionUser.email,
-      roleTitle: "Super Admin",
-      verifiedViaPin: false,
-    };
+    throw new AppError(
+      "T-PIN is mandatory for all order actions. Please go to Settings → Team & T-PIN and add at least one active team member with a personal 4–6 digit T-PIN first.",
+      "TPIN_SETUP_REQUIRED",
+      403
+    );
   }
 
   const rlKey = `tpin:${params.sessionUser.id}:${params.clientIp || "local"}`;

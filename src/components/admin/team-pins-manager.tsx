@@ -288,12 +288,12 @@ export function TeamPinsManager({
             <h2 className="text-sm font-bold text-neutral-900 dark:text-white">
               {activeCount > 0
                 ? `T-PIN Protection Active (${activeCount} Active Team Member${activeCount > 1 ? "s" : ""})`
-                : "Not Enabled Yet — Add Your First Team Member"}
+                : "T-PIN Required — Order Actions Are Locked Until You Add a T-PIN"}
             </h2>
             <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed">
               {activeCount > 0
                 ? "Har sensitive action (Confirm Order, Paid & Confirm, Convert to COD, Payment Update, COD Received/Return, Cancel) ke liye personal 4–6 digit T-PIN mandatory hai. Har PIN encrypted (bcrypt hash) save hota hai."
-                : "Abhi koi active team member nahi hai isliye actions blocked nahi hain. Pehla team member add karte hi T-PIN har sensitive order action par automatically lag jayega."}
+                : "Security ke liye bina active T-PIN koi bhi order confirm, paid, COD convert, payment update ya cancel nahi ho sakta (chahe sirf 1 Super Admin ho). Neeche form se pehla T-PIN add karein."}
             </p>
           </div>
         </div>

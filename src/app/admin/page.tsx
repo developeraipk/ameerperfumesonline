@@ -301,10 +301,10 @@ export default async function AdminDashboardPage() {
             </div>
             <div>
               <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                Super Admin Team T-PIN abhi active nahi hai
+                T-PIN Setup Mandatory — Order Actions abhi Locked hain
               </p>
               <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                Har team member ka alag record aur personal T-PIN banayein taake confirm, COD convert, payment aur cancel actions mein naam save ho.
+                Security ke liye bina personal T-PIN koi bhi order confirm, paid, COD convert ya cancel nahi hoga. Pehle kam az kam 1 active member + T-PIN set karein.
               </p>
             </div>
           </div>

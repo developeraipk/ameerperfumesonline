@@ -214,13 +214,14 @@ export function OrderDetailManager({
       return;
     }
 
+    const statusChanged = status !== order.status;
     let authPin: { teamPin: string; teamMemberId?: string } = { teamPin: "" };
-    if (isSuperAdmin && status === OrderStatus.CONFIRMED) {
+    if (isSuperAdmin && statusChanged) {
       const resPin = await requestPin({
-        title: `Confirm Order #${order.orderNumber}`,
+        title: `Update Order #${order.orderNumber} → ${status}`,
         description: "Apna personal T-PIN enter karein taake action aap ke naam par record ho.",
         amountLabel: formatPKR(Number(order.totalAmount)),
-        confirmLabel: "Confirm Order",
+        confirmLabel: "Verify & Update",
       });
       if (!resPin) return;
       authPin = resPin;
@@ -232,10 +233,10 @@ export function OrderDetailManager({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          status,
+          ...(statusChanged ? { status } : {}),
           trackingNumber: trackingNumber.trim() || null,
           internalNotes: internalNotes.trim() || null,
-          ...(isSuperAdmin && status === OrderStatus.CONFIRMED ? authPin : {}),
+          ...(isSuperAdmin && statusChanged ? authPin : {}),
         }),
       });
 
@@ -262,6 +263,18 @@ export function OrderDetailManager({
 
   // Master Admin direct status transitions (CONFIRMED -> PROCESSING -> SHIPPED)
   const handleTransitionStatus = async (targetStatus: OrderStatus) => {
+    let authPin: { teamPin: string; teamMemberId?: string } = { teamPin: "" };
+    if (isSuperAdmin) {
+      const resPin = await requestPin({
+        title: `Update Order #${order.orderNumber} → ${targetStatus}`,
+        description: "Apna personal T-PIN enter karein taake action aap ke naam par record ho.",
+        amountLabel: formatPKR(Number(order.totalAmount)),
+        confirmLabel: "Verify & Update",
+      });
+      if (!resPin) return;
+      authPin = resPin;
+    }
+
     try {
       setSavingStatus(true);
       const res = await fetch(`/api/admin/orders/${order.id}`, {
@@ -271,6 +284,7 @@ export function OrderDetailManager({
           status: targetStatus,
           trackingNumber: trackingNumber.trim() || null,
           internalNotes: internalNotes.trim() || null,
+          ...(isSuperAdmin ? authPin : {}),
         }),
       });
 
