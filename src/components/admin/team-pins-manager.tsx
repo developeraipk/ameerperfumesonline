@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -26,6 +26,7 @@ import {
   RotateCcw,
   Users,
   Activity,
+  MailCheck,
 } from "lucide-react";
 
 interface TeamPinsManagerProps {
@@ -88,11 +89,32 @@ export function TeamPinsManager({
   const [showNewPin, setShowNewPin] = useState(false);
   const [creating, setCreating] = useState(false);
 
+  // Create Member Developer-Email OTP state
+  const [createOtpSentTo, setCreateOtpSentTo] = useState<string | null>(null);
+  const [createOtpCode, setCreateOtpCode] = useState("");
+  const [createOtpSending, setCreateOtpSending] = useState(false);
+  const [createOtpCooldown, setCreateOtpCooldown] = useState(0);
+  const [createDevOtp, setCreateDevOtp] = useState<string | null>(null);
+
   // Row states
   const [busyId, setBusyId] = useState<string | null>(null);
   const [resetTargetId, setResetTargetId] = useState<string | null>(null);
   const [resetPinValue, setResetPinValue] = useState("");
+  const [resetOtpSentTo, setResetOtpSentTo] = useState<string | null>(null);
+  const [resetOtpCode, setResetOtpCode] = useState("");
+  const [resetOtpSending, setResetOtpSending] = useState(false);
+  const [resetOtpCooldown, setResetOtpCooldown] = useState(0);
+  const [resetDevOtp, setResetDevOtp] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (createOtpCooldown <= 0 && resetOtpCooldown <= 0) return;
+    const id = setInterval(() => {
+      setCreateOtpCooldown((c) => (c > 0 ? c - 1 : 0));
+      setResetOtpCooldown((c) => (c > 0 ? c - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [createOtpCooldown, resetOtpCooldown]);
 
   // Log filters
   const [memberFilter, setMemberFilter] = useState("ALL");
@@ -138,10 +160,92 @@ export function TeamPinsManager({
     }
   };
 
+  const handleSendCreateOtp = async () => {
+    const cleanName = name.trim();
+    const cleanPin = pin.trim();
+    if (cleanName.length < 2) {
+      toast.error("Pehle team member ka naam likhein.");
+      return;
+    }
+    if (!/^\d{4,6}$/.test(cleanPin)) {
+      toast.error("Pehle valid 4–6 digit T-PIN enter karein.");
+      return;
+    }
+    if (cleanPin !== confirmPin.trim()) {
+      toast.error("T-PIN aur Confirm T-PIN match nahi kar rahe.");
+      return;
+    }
+
+    setCreateOtpSending(true);
+    try {
+      const res = await fetch("/api/admin/team-pins/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: "create",
+          targetName: cleanName,
+          targetRole: roleTitle.trim() || "Super Admin Team",
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        const retry = json?.error?.details?.retryAfterSeconds;
+        if (typeof retry === "number" && retry > 0) setCreateOtpCooldown(retry);
+        toast.error(json?.error?.message || "Developer email par OTP send nahi ho saka.");
+        return;
+      }
+      setCreateOtpSentTo(json.data.sentTo || "developer email");
+      setCreateOtpCooldown(json.data.cooldownSeconds || 60);
+      setCreateDevOtp(json.data.devOtp || null);
+      toast.success(json.data.message || "Approval OTP developer email par send ho gaya!");
+    } catch {
+      toast.error("Network error while sending approval OTP.");
+    } finally {
+      setCreateOtpSending(false);
+    }
+  };
+
+  const handleSendResetOtp = async (member: PublicTeamMember) => {
+    if (!/^\d{4,6}$/.test(resetPinValue.trim())) {
+      toast.error("Pehle naya 4–6 digit T-PIN enter karein.");
+      return;
+    }
+
+    setResetOtpSending(true);
+    try {
+      const res = await fetch("/api/admin/team-pins/otp/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: "reset",
+          targetMemberId: member.id,
+          targetName: member.name,
+          targetRole: member.roleTitle,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        const retry = json?.error?.details?.retryAfterSeconds;
+        if (typeof retry === "number" && retry > 0) setResetOtpCooldown(retry);
+        toast.error(json?.error?.message || "Reset approval OTP send nahi ho saka.");
+        return;
+      }
+      setResetOtpSentTo(json.data.sentTo || "developer email");
+      setResetOtpCooldown(json.data.cooldownSeconds || 60);
+      setResetDevOtp(json.data.devOtp || null);
+      toast.success(json.data.message || "Reset OTP developer email par send ho gaya!");
+    } catch {
+      toast.error("Network error while sending reset OTP.");
+    } finally {
+      setResetOtpSending(false);
+    }
+  };
+
   const handleCreateMember = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanPin = pin.trim();
+    const cleanOtp = createOtpCode.trim();
     if (cleanName.length < 2) {
       toast.error("Member ka naam kam az kam 2 letters ka hona chahiye.");
       return;
@@ -152,6 +256,10 @@ export function TeamPinsManager({
     }
     if (cleanPin !== confirmPin.trim()) {
       toast.error("T-PIN aur Confirm T-PIN match nahi kar rahe.");
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      toast.error("Pehle developer email par OTP mangwayein aur 6-digit code enter karein.");
       return;
     }
 
@@ -165,6 +273,7 @@ export function TeamPinsManager({
           roleTitle: roleTitle.trim() || "Super Admin Team",
           phone: phone.trim() || undefined,
           pin: cleanPin,
+          otpCode: cleanOtp,
         }),
       });
       const json = await res.json();
@@ -177,6 +286,10 @@ export function TeamPinsManager({
       setPhone("");
       setPin("");
       setConfirmPin("");
+      setCreateOtpSentTo(null);
+      setCreateOtpCode("");
+      setCreateOtpCooldown(0);
+      setCreateDevOtp(null);
       await reloadAll();
     } catch {
       toast.error("Network error while creating team member.");
@@ -211,8 +324,13 @@ export function TeamPinsManager({
 
   const handleResetPin = async (member: PublicTeamMember) => {
     const cleanPin = resetPinValue.trim();
+    const cleanOtp = resetOtpCode.trim();
     if (!/^\d{4,6}$/.test(cleanPin)) {
       toast.error("New T-PIN must be 4 to 6 numeric digits.");
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      toast.error("Pehle developer email se 6-digit reset OTP verify karein.");
       return;
     }
 
@@ -221,16 +339,20 @@ export function TeamPinsManager({
       const res = await fetch(`/api/admin/team-pins/${member.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ newPin: cleanPin }),
+        body: JSON.stringify({ newPin: cleanPin, otpCode: cleanOtp }),
       });
       const json = await res.json();
       if (!res.ok || !json?.success) {
         toast.error(json?.error?.message || "Failed to reset T-PIN.");
         return;
       }
-      toast.success(`New T-PIN saved for ${member.name}.`);
+      toast.success(json.data?.message || `New T-PIN saved for ${member.name}.`);
       setResetTargetId(null);
       setResetPinValue("");
+      setResetOtpSentTo(null);
+      setResetOtpCode("");
+      setResetOtpCooldown(0);
+      setResetDevOtp(null);
       await reloadAll();
     } catch {
       toast.error("Network error while resetting T-PIN.");
@@ -418,9 +540,71 @@ export function TeamPinsManager({
             </div>
           </div>
 
+          {/* Step 2: Developer Email OTP Approval */}
+          <div className="rounded-xl border border-amber-300/70 dark:border-amber-500/30 bg-amber-50/60 dark:bg-amber-950/20 p-3 space-y-2.5 text-xs">
+            <div className="flex items-start gap-2">
+              <MailCheck className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-amber-900 dark:text-amber-200 text-[11px]">
+                  Developer Email OTP Verification Required
+                </p>
+                <p className="text-[10.5px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                  {createOtpSentTo
+                    ? `6-digit approval OTP ${createOtpSentTo} par send ho gaya hai.`
+                    : "T-PIN banane ke liye pehle developer email par 6-digit OTP send karein."}
+                </p>
+                {createDevOtp && (
+                  <p className="text-[10px] font-mono font-bold text-amber-700 dark:text-amber-300 mt-1">
+                    Dev Preview OTP: {createDevOtp}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleSendCreateOtp()}
+              disabled={createOtpSending || createOtpCooldown > 0}
+              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-amber-400/70 bg-white dark:bg-neutral-900 hover:bg-amber-100/60 dark:hover:bg-amber-900/30 text-amber-900 dark:text-amber-200 text-[11px] font-bold transition cursor-pointer disabled:opacity-50"
+            >
+              {createOtpSending ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <MailCheck className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {createOtpCooldown > 0
+                  ? `Resend OTP in ${createOtpCooldown}s`
+                  : createOtpSentTo
+                  ? "Resend Approval OTP"
+                  : "Send OTP to Developer Email"}
+              </span>
+            </button>
+
+            {createOtpSentTo && (
+              <div className="space-y-1">
+                <label className="block text-[10.5px] font-semibold text-amber-900 dark:text-amber-200">
+                  Enter 6-Digit Email OTP *
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="123456"
+                  value={createOtpCode}
+                  onChange={(e) =>
+                    setCreateOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  className="w-full px-3 py-2 rounded-lg text-center font-mono text-sm font-bold tracking-[0.35em] bg-white dark:bg-neutral-900 border border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/40"
+                />
+              </div>
+            )}
+          </div>
+
           <button
             type="submit"
-            disabled={creating}
+            disabled={creating || !/^\d{6}$/.test(createOtpCode)}
             className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gold hover:bg-gold-dark text-black text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-50"
           >
             {creating ? (
@@ -428,7 +612,7 @@ export function TeamPinsManager({
             ) : (
               <KeyRound className="w-4 h-4" />
             )}
-            <span>Create Member &amp; T-PIN</span>
+            <span>Verify OTP &amp; Create T-PIN</span>
           </button>
         </form>
 
@@ -509,6 +693,9 @@ export function TeamPinsManager({
                           onClick={() => {
                             setResetTargetId(isResetting ? null : m.id);
                             setResetPinValue("");
+                            setResetOtpSentTo(null);
+                            setResetOtpCode("");
+                            setResetDevOtp(null);
                             setConfirmDeleteId(null);
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gold/35 bg-gold/10 text-gold-dark dark:text-gold text-[11px] font-semibold hover:bg-gold/20 cursor-pointer disabled:opacity-50"
@@ -560,35 +747,88 @@ export function TeamPinsManager({
                       </div>
                     </div>
 
-                    {/* Inline Reset T-PIN Input */}
+                    {/* Inline Reset T-PIN Input + Developer Email OTP */}
                     {isResetting && (
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-neutral-200/70 dark:border-white/10">
-                        <input
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={6}
-                          placeholder="New 4–6 digit T-PIN"
-                          value={resetPinValue}
-                          onChange={(e) =>
-                            setResetPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))
-                          }
-                          className="h-9 px-3 rounded-lg font-mono tracking-[0.25em] text-xs bg-white dark:bg-neutral-900 border border-gold/40 focus:outline-none focus:ring-2 focus:ring-gold/40 w-44"
-                        />
-                        <button
-                          type="button"
-                          disabled={busy || !/^\d{4,6}$/.test(resetPinValue)}
-                          onClick={() => void handleResetPin(m)}
-                          className="h-9 px-3.5 rounded-lg bg-gold hover:bg-gold-dark text-black text-xs font-bold cursor-pointer disabled:opacity-50"
-                        >
-                          {busy ? "Saving..." : "Save New T-PIN"}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setResetTargetId(null)}
-                          className="h-9 px-3 rounded-lg border border-neutral-200 dark:border-white/15 text-xs cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+                      <div className="space-y-2.5 pt-2.5 border-t border-neutral-200/70 dark:border-white/10">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <input
+                            type="password"
+                            inputMode="numeric"
+                            maxLength={6}
+                            placeholder="New 4–6 digit T-PIN"
+                            value={resetPinValue}
+                            onChange={(e) =>
+                              setResetPinValue(e.target.value.replace(/\D/g, "").slice(0, 6))
+                            }
+                            className="h-9 px-3 rounded-lg font-mono tracking-[0.25em] text-xs bg-white dark:bg-neutral-900 border border-gold/40 focus:outline-none focus:ring-2 focus:ring-gold/40 w-44"
+                          />
+                          <button
+                            type="button"
+                            disabled={
+                              resetOtpSending ||
+                              resetOtpCooldown > 0 ||
+                              !/^\d{4,6}$/.test(resetPinValue)
+                            }
+                            onClick={() => void handleSendResetOtp(m)}
+                            className="h-9 px-3 rounded-lg border border-amber-400/70 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs font-bold cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                          >
+                            {resetOtpSending ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <MailCheck className="w-3.5 h-3.5" />
+                            )}
+                            <span>
+                              {resetOtpCooldown > 0
+                                ? `Resend (${resetOtpCooldown}s)`
+                                : resetOtpSentTo
+                                ? "Resend OTP"
+                                : "Send OTP"}
+                            </span>
+                          </button>
+                          {resetOtpSentTo && (
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              placeholder="6-digit OTP"
+                              value={resetOtpCode}
+                              onChange={(e) =>
+                                setResetOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))
+                              }
+                              className="h-9 px-3 rounded-lg font-mono font-bold tracking-[0.25em] text-xs bg-white dark:bg-neutral-900 border border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/40 w-36"
+                            />
+                          )}
+                          <button
+                            type="button"
+                            disabled={
+                              busy ||
+                              !/^\d{4,6}$/.test(resetPinValue) ||
+                              !/^\d{6}$/.test(resetOtpCode)
+                            }
+                            onClick={() => void handleResetPin(m)}
+                            className="h-9 px-3.5 rounded-lg bg-gold hover:bg-gold-dark text-black text-xs font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {busy ? "Saving..." : "Verify & Save PIN"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetTargetId(null);
+                              setResetOtpSentTo(null);
+                              setResetOtpCode("");
+                              setResetDevOtp(null);
+                            }}
+                            className="h-9 px-3 rounded-lg border border-neutral-200 dark:border-white/15 text-xs cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                        {resetOtpSentTo && (
+                          <p className="text-[10.5px] text-amber-800 dark:text-amber-300">
+                            Reset OTP {resetOtpSentTo} par send ho gaya hai.
+                            {resetDevOtp ? ` (Dev Preview OTP: ${resetDevOtp})` : ""}
+                          </p>
+                        )}
                       </div>
                     )}
 
