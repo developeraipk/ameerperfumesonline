@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { AdminHeader } from "@/components/admin/admin-header";
+import { TeamPinProvider } from "@/components/admin/team-pin-provider";
 import {
   getClientIpFromHeaders,
   verifySuperAdminDeviceCookie,
@@ -49,14 +50,16 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans">
-      <AdminSidebar userRole={dbUser.role} />
-      <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
-        <AdminHeader user={dbUser} />
-        <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full max-w-[1600px] mx-auto">
-          {children}
-        </main>
+    <TeamPinProvider isSuperAdmin={dbUser.role === "SUPER_ADMIN"}>
+      <div className="flex h-screen overflow-hidden bg-neutral-50 dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans">
+        <AdminSidebar userRole={dbUser.role} />
+        <div className="flex-1 flex flex-col h-screen overflow-hidden min-w-0">
+          <AdminHeader user={dbUser} />
+          <main className="flex-1 overflow-y-auto p-3 sm:p-5 lg:p-6 w-full max-w-[1600px] mx-auto">
+            {children}
+          </main>
+        </div>
       </div>
-    </div>
+    </TeamPinProvider>
   );
 }

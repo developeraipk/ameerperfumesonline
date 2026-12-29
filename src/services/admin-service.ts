@@ -8,6 +8,7 @@ import {
 } from "@prisma/client";
 import { NotFoundError, BadRequestError, ConflictError, ForbiddenError } from "@/lib/exceptions";
 import { isProtectedSettingKey } from "@/lib/super-admin-security";
+import type { TeamPinActor } from "@/lib/team-pins";
 import {
   COD_COLLECTED_MARKER,
   COD_RECEIVED_MARKER,
@@ -558,6 +559,9 @@ export class AdminService {
     markAsPaid?: boolean;
     convertToCod?: boolean;
     adminId?: string;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
     const {
       orderId,
@@ -568,6 +572,9 @@ export class AdminService {
       markAsPaid,
       convertToCod,
       adminId,
+      teamActor,
+      ipAddress,
+      userAgent,
     } = params;
 
     const order = await prisma.order.findUnique({
@@ -593,23 +600,34 @@ export class AdminService {
       order.paymentStatus !== PaymentStatus.PAID;
 
     let finalInternalNotes = internalNotes !== undefined ? internalNotes : order.internalNotes;
+    const actorSuffix = teamActor ? ` by ${teamActor.name} (${teamActor.roleTitle})` : "";
+    const ts = new Date().toLocaleString("en-PK", {
+      timeZone: "Asia/Karachi",
+      dateStyle: "short",
+      timeStyle: "short",
+    });
     if (shouldConvertToCod) {
-      const ts = new Date().toLocaleString("en-PK", {
-        timeZone: "Asia/Karachi",
-        dateStyle: "short",
-        timeStyle: "short",
-      });
       finalInternalNotes = appendHandoverEventNote(
         finalInternalNotes,
         CONVERTED_TO_COD_MARKER,
-        `Converted from ${order.paymentMethod} to COD on ${ts} PKT`
+        `Converted from ${order.paymentMethod} to COD${actorSuffix} on ${ts} PKT`
       );
+    } else if (teamActor && (shouldMarkPaid || status === OrderStatus.CONFIRMED)) {
+      const actionLabel = shouldMarkPaid ? "Paid & Confirmed" : "Confirmed";
+      const entry = `[TEAM_ACTION]: ${actionLabel}${actorSuffix} on ${ts} PKT`;
+      finalInternalNotes = finalInternalNotes?.trim()
+        ? `${finalInternalNotes.trim()} | ${entry}`
+        : entry;
     }
 
     const dataToUpdate: Prisma.OrderUpdateInput = {};
     if (status !== undefined) dataToUpdate.status = status;
     if (trackingNumber !== undefined) dataToUpdate.trackingNumber = trackingNumber;
-    if (internalNotes !== undefined || shouldConvertToCod) {
+    if (
+      internalNotes !== undefined ||
+      shouldConvertToCod ||
+      (teamActor && (shouldMarkPaid || status === OrderStatus.CONFIRMED))
+    ) {
       dataToUpdate.internalNotes = finalInternalNotes;
     }
     if (shippingAddress !== undefined) {
@@ -658,6 +676,8 @@ export class AdminService {
             : "ORDER_STATUS_UPDATE",
           entityType: "Order",
           entityId: orderId,
+          ipAddress: ipAddress || null,
+          userAgent: userAgent || null,
           previousState: {
             status: order.status,
             paymentMethod: order.paymentMethod,
@@ -666,10 +686,20 @@ export class AdminService {
             ...(shippingAddress ? { shippingAddress: order.shippingAddress } : {}),
           },
           newState: {
+            orderNumber: order.orderNumber,
+            amount: Number(order.totalAmount),
             status: updated.status,
             paymentMethod: updated.paymentMethod,
             paymentStatus: updated.paymentStatus,
             trackingNumber: updated.trackingNumber,
+            ...(teamActor
+              ? {
+                  teamMemberId: teamActor.id,
+                  teamMemberName: teamActor.name,
+                  teamMemberRole: teamActor.roleTitle,
+                  verifiedViaPin: teamActor.verifiedViaPin,
+                }
+              : {}),
             ...(shippingAddress ? { shippingAddress: updated.shippingAddress } : {}),
           },
         },
@@ -757,6 +787,9 @@ export class AdminService {
     note?: string;
     adminId: string;
     adminName?: string | null;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
     const uniqueIds = Array.from(new Set(params.orderIds.filter(Boolean)));
     if (uniqueIds.length === 0) {
@@ -789,10 +822,13 @@ export class AdminService {
       let totalReceived = 0;
 
       for (const order of orders) {
+        const actorDisplay = params.teamActor
+          ? `${params.teamActor.name} (${params.teamActor.roleTitle})`
+          : params.adminName || "Super Admin";
         const nextNotes = appendHandoverEventNote(
           order.internalNotes,
           COD_RECEIVED_MARKER,
-          `Cash received & verified by ${params.adminName || "Super Admin"} on ${ts} PKT${cleanNote}`
+          `Cash received & verified by ${actorDisplay} on ${ts} PKT${cleanNote}`
         );
 
         const updated = await tx.order.update({
@@ -825,12 +861,23 @@ export class AdminService {
             action: "ORDER_COD_RECEIVED_VERIFIED",
             entityType: "Order",
             entityId: order.id,
+            ipAddress: params.ipAddress || null,
+            userAgent: params.userAgent || null,
             previousState: { paymentStatus: order.paymentStatus, status: order.status },
             newState: {
+              orderNumber: order.orderNumber,
               paymentStatus: PaymentStatus.PAID,
               status: updated.status,
               amount: Number(order.totalAmount),
               note: params.note?.trim() || null,
+              ...(params.teamActor
+                ? {
+                    teamMemberId: params.teamActor.id,
+                    teamMemberName: params.teamActor.name,
+                    teamMemberRole: params.teamActor.roleTitle,
+                    verifiedViaPin: params.teamActor.verifiedViaPin,
+                  }
+                : {}),
             },
           },
         });
@@ -856,6 +903,9 @@ export class AdminService {
     reason: string;
     adminId: string;
     adminName?: string | null;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
     const cleanReason = params.reason.trim();
     if (!cleanReason) {
@@ -877,7 +927,7 @@ export class AdminService {
     const nextNotes = appendHandoverEventNote(
       order.internalNotes,
       COD_RETURNED_MARKER,
-      `${cleanReason.slice(0, 140)} (by ${params.adminName || "Super Admin"} on ${ts} PKT)`
+      `${cleanReason.slice(0, 140)} (by ${params.teamActor ? `${params.teamActor.name} (${params.teamActor.roleTitle})` : params.adminName || "Super Admin"} on ${ts} PKT)`
     );
 
     return prisma.$transaction(async (tx) => {
@@ -892,8 +942,22 @@ export class AdminService {
           action: "ORDER_COD_HANDOVER_RETURNED",
           entityType: "Order",
           entityId: order.id,
+          ipAddress: params.ipAddress || null,
+          userAgent: params.userAgent || null,
           previousState: { paymentStatus: order.paymentStatus },
-          newState: { reason: cleanReason, amount: Number(order.totalAmount) },
+          newState: {
+            orderNumber: order.orderNumber,
+            reason: cleanReason,
+            amount: Number(order.totalAmount),
+            ...(params.teamActor
+              ? {
+                  teamMemberId: params.teamActor.id,
+                  teamMemberName: params.teamActor.name,
+                  teamMemberRole: params.teamActor.roleTitle,
+                  verifiedViaPin: params.teamActor.verifiedViaPin,
+                }
+              : {}),
+          },
         },
       });
 
@@ -1215,8 +1279,11 @@ export class AdminService {
     paymentStatus: PaymentStatus;
     reason?: string;
     adminId?: string;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
-    const { orderId, paymentStatus, reason, adminId } = params;
+    const { orderId, paymentStatus, reason, adminId, teamActor, ipAddress, userAgent } = params;
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -1226,12 +1293,18 @@ export class AdminService {
 
     return prisma.$transaction(async (tx) => {
       let updatedInternalNotes = order.internalNotes;
+      const actorTag = teamActor ? ` (by ${teamActor.name})` : "";
       if (reason && reason.trim()) {
         const cleanReason = reason.trim();
         const prefix = paymentStatus === PaymentStatus.FAILED ? "PAYMENT_REJECTED" : "PAYMENT_NOTE";
         updatedInternalNotes = order.internalNotes
-          ? `${order.internalNotes} | [${prefix}]: ${cleanReason}`
-          : `[${prefix}]: ${cleanReason}`;
+          ? `${order.internalNotes} | [${prefix}]: ${cleanReason}${actorTag}`
+          : `[${prefix}]: ${cleanReason}${actorTag}`;
+      } else if (teamActor) {
+        const entry = `[PAYMENT_UPDATE]: ${paymentStatus}${actorTag}`;
+        updatedInternalNotes = order.internalNotes
+          ? `${order.internalNotes} | ${entry}`
+          : entry;
       }
 
       const updatedOrder = await tx.order.update({
@@ -1259,8 +1332,23 @@ export class AdminService {
           action: "ORDER_PAYMENT_UPDATE",
           entityType: "Order",
           entityId: orderId,
+          ipAddress: ipAddress || null,
+          userAgent: userAgent || null,
           previousState: { paymentStatus: order.paymentStatus },
-          newState: { paymentStatus, reason: reason || null },
+          newState: {
+            orderNumber: order.orderNumber,
+            amount: Number(order.totalAmount),
+            paymentStatus,
+            reason: reason || null,
+            ...(teamActor
+              ? {
+                  teamMemberId: teamActor.id,
+                  teamMemberName: teamActor.name,
+                  teamMemberRole: teamActor.roleTitle,
+                  verifiedViaPin: teamActor.verifiedViaPin,
+                }
+              : {}),
+          },
         },
       });
 
@@ -1275,8 +1363,11 @@ export class AdminService {
     orderId: string;
     reason: string;
     adminId?: string;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
-    const { orderId, reason, adminId } = params;
+    const { orderId, reason, adminId, teamActor, ipAddress, userAgent } = params;
 
     const order = await prisma.order.findUnique({
       where: { id: orderId },
@@ -1304,11 +1395,17 @@ export class AdminService {
       }
 
       // 2. Mark order as CANCELLED
+      const actorTag = teamActor ? ` (Cancelled by ${teamActor.name})` : "";
+      const cancelNote = `[CANCELLED]: ${reason}${actorTag}`;
+      const nextNotes = order.internalNotes
+        ? `${order.internalNotes} | ${cancelNote}`
+        : cancelNote;
       const updatedOrder = await tx.order.update({
         where: { id: orderId },
         data: {
           status: OrderStatus.CANCELLED,
           cancellationReason: reason,
+          internalNotes: nextNotes,
         },
       });
 
@@ -1319,8 +1416,24 @@ export class AdminService {
           action: "ORDER_CANCEL",
           entityType: "Order",
           entityId: orderId,
+          ipAddress: ipAddress || null,
+          userAgent: userAgent || null,
           previousState: { status: order.status },
-          newState: { status: OrderStatus.CANCELLED, cancellationReason: reason },
+          newState: {
+            orderNumber: order.orderNumber,
+            amount: Number(order.totalAmount),
+            status: OrderStatus.CANCELLED,
+            cancellationReason: reason,
+            reason,
+            ...(teamActor
+              ? {
+                  teamMemberId: teamActor.id,
+                  teamMemberName: teamActor.name,
+                  teamMemberRole: teamActor.roleTitle,
+                  verifiedViaPin: teamActor.verifiedViaPin,
+                }
+              : {}),
+          },
         },
       });
 

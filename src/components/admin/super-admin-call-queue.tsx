@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
 import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
 import { toast } from "sonner";
 import {
   PhoneCall,
@@ -66,6 +67,7 @@ export function SuperAdminCallQueue({
   initialPendingOrders,
 }: SuperAdminCallQueueProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [orders, setOrders] = useState<PendingOrderCallItem[]>(initialPendingOrders);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [selectedReceiptImage, setSelectedReceiptImage] = useState<string | null>(null);
@@ -117,6 +119,22 @@ export function SuperAdminCallQueue({
   ) => {
     const markAsPaid = Boolean(options?.markAsPaid);
     const convertToCod = Boolean(options?.convertToCod);
+    const authPin = await requestPin({
+      title: convertToCod
+        ? `Convert #${order.orderNumber} to COD`
+        : markAsPaid
+        ? `Paid & Confirm #${order.orderNumber}`
+        : `Confirm Order #${order.orderNumber}`,
+      description: convertToCod
+        ? "Order unpaid prepaid se COD mein shift hoga aur Master Admin ko dispatch ke liye bheja jayega."
+        : markAsPaid
+        ? "Payment verify mark hogi (Bill Due: Rs. 0) aur order Master Admin ko bheja jayega."
+        : "Order confirm karke Master Admin ko dispatch ke liye bheja jayega.",
+      amountLabel: formatPKR(order.totalAmount),
+      confirmLabel: convertToCod ? "Convert to COD" : markAsPaid ? "Verify Paid & Confirm" : "Confirm Order",
+    });
+    if (!authPin) return;
+
     try {
       setConfirmingId(order.id);
       const nextNote = appendInternalNote(
@@ -136,6 +154,7 @@ export function SuperAdminCallQueue({
           internalNotes: nextNote,
           ...(markAsPaid ? { markAsPaid: true } : {}),
           ...(convertToCod ? { convertToCod: true } : {}),
+          ...authPin,
         }),
       });
 
@@ -144,13 +163,14 @@ export function SuperAdminCallQueue({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
+      const actorName = data.data?.actor?.name ? ` (${data.data.actor.name})` : "";
       const willBePaid = !convertToCod && (markAsPaid || order.paymentStatus === "PAID");
       toast.success(
         convertToCod
-          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
+          ? `Order #${order.orderNumber} converted to COD${actorName} & sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
           : willBePaid
-          ? `Order #${order.orderNumber} marked PAID in SA Bank (Bill: Rs. 0) and sent to Master Admin!`
-          : `Order #${order.orderNumber} confirmed! Sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
+          ? `Order #${order.orderNumber} marked PAID${actorName} (Bill: Rs. 0) and sent to Master Admin!`
+          : `Order #${order.orderNumber} confirmed${actorName}! Sent to Master Admin (Collect ${formatPKR(order.totalAmount)}).`
       );
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
       router.refresh();
@@ -211,12 +231,20 @@ export function SuperAdminCallQueue({
     );
     if (!reason?.trim()) return;
 
+    const authPin = await requestPin({
+      title: `Cancel Order #${order.orderNumber}`,
+      description: `Reason: ${reason.trim()}`,
+      amountLabel: formatPKR(order.totalAmount),
+      confirmLabel: "Cancel Order",
+    });
+    if (!authPin) return;
+
     try {
       setConfirmingId(order.id);
       const res = await fetch(`/api/admin/orders/${order.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({ reason: reason.trim(), ...authPin }),
       });
 
       const data = await res.json();
@@ -224,7 +252,8 @@ export function SuperAdminCallQueue({
         throw new Error(data.error?.message || "Failed to cancel order");
       }
 
-      toast.info(`Order #${order.orderNumber} marked Not Confirmed (Cancelled).`);
+      const actorName = data.data?.actor?.name ? ` by ${data.data.actor.name}` : "";
+      toast.info(`Order #${order.orderNumber} cancelled${actorName}.`);
       setOrders((prev) => prev.filter((o) => o.id !== order.id));
       router.refresh();
     } catch (err: unknown) {
@@ -241,6 +270,14 @@ export function SuperAdminCallQueue({
       return;
     }
 
+    const authPin = await requestPin({
+      title: `Reject Payment #${rejectOrderTarget.orderNumber}`,
+      description: `Reason: ${queueRejectReason.trim()}`,
+      amountLabel: formatPKR(rejectOrderTarget.totalAmount),
+      confirmLabel: "Reject Payment",
+    });
+    if (!authPin) return;
+
     try {
       setIsRejectingPayment(true);
       const res = await fetch(`/api/admin/orders/${rejectOrderTarget.id}/payment`, {
@@ -249,6 +286,7 @@ export function SuperAdminCallQueue({
         body: JSON.stringify({
           paymentStatus: "FAILED",
           reason: queueRejectReason.trim(),
+          ...authPin,
         }),
       });
 
@@ -257,7 +295,8 @@ export function SuperAdminCallQueue({
         throw new Error(data.error?.message || "Failed to reject payment");
       }
 
-      toast.warning(`Order #${rejectOrderTarget.orderNumber}: Payment marked as Rejected.`);
+      const actorName = data.data?.actor?.name ? ` by ${data.data.actor.name}` : "";
+      toast.warning(`Order #${rejectOrderTarget.orderNumber}: Payment rejected${actorName}.`);
       const note = `[PAYMENT_REJECTED]: ${queueRejectReason.trim()}`;
       setOrders((prev) =>
         prev.map((o) =>

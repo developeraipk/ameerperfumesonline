@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
+import { getClientIpFromHeaders } from "@/lib/super-admin-security";
+import { verifySuperAdminActionPin } from "@/lib/team-pins";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 
@@ -15,6 +17,15 @@ export async function POST(req: NextRequest) {
     const admin = await requireSuperAdmin();
     const body = await req.json();
     const action = body?.action === "return" ? "return" : "confirm";
+    const clientIp = getClientIpFromHeaders(req.headers);
+    const userAgent = req.headers.get("user-agent") || undefined;
+
+    const teamActor = await verifySuperAdminActionPin({
+      pin: body?.teamPin,
+      memberId: body?.teamMemberId,
+      sessionUser: admin,
+      clientIp,
+    });
 
     if (action === "return") {
       const orderId = typeof body?.orderId === "string" ? body.orderId : "";
@@ -28,11 +39,15 @@ export async function POST(req: NextRequest) {
         reason,
         adminId: admin.id,
         adminName: admin.name || admin.email,
+        teamActor,
+        ipAddress: clientIp,
+        userAgent,
       });
 
       return apiSuccess({
         order: updated,
-        message: `Order #${updated.orderNumber} returned to Master Admin for COD follow-up.`,
+        actor: teamActor,
+        message: `Order #${updated.orderNumber} returned to Master Admin by ${teamActor.name}.`,
       });
     }
 
@@ -49,11 +64,15 @@ export async function POST(req: NextRequest) {
       note,
       adminId: admin.id,
       adminName: admin.name || admin.email,
+      teamActor,
+      ipAddress: clientIp,
+      userAgent,
     });
 
     return apiSuccess({
       ...result,
-      message: `${result.count} COD order${result.count === 1 ? "" : "s"} verified as cash received (PAID).`,
+      actor: teamActor,
+      message: `${result.count} COD order${result.count === 1 ? "" : "s"} verified as cash received (PAID) by ${teamActor.name}.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

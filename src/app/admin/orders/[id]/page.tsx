@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
+import { getOrderTeamActionTrail } from "@/lib/team-pins";
 import { OrderDetailManager } from "@/components/admin/order-detail-manager";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -39,6 +40,9 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
   if (userRole !== "SUPER_ADMIN" && !allowedMasterAdminStatuses.includes(order.status)) {
     notFound();
   }
+
+  const actionTrail =
+    userRole === "SUPER_ADMIN" ? await getOrderTeamActionTrail(id) : [];
 
   const formattedOrder = {
     id: order.id,
@@ -106,7 +110,11 @@ export default async function AdminOrderDetailPage({ params }: AdminOrderDetailP
         </span>
       </div>
 
-      <OrderDetailManager order={formattedOrder} userRole={userRole} />
+      <OrderDetailManager
+        order={formattedOrder}
+        userRole={userRole}
+        actionTrail={actionTrail}
+      />
     </div>
   );
 }

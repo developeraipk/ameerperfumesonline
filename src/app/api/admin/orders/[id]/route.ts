@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { requireStaff, requireOrderAdminOrAbove } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
+import { getClientIpFromHeaders } from "@/lib/super-admin-security";
+import { verifySuperAdminActionPin, type TeamPinActor } from "@/lib/team-pins";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError, ForbiddenError, NotFoundError } from "@/lib/exceptions";
 import { OrderStatus } from "@prisma/client";
@@ -45,7 +47,16 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
     const { id } = await params;
     const body = await req.json();
 
-    const { status, trackingNumber, internalNotes, shippingAddress, markAsPaid, convertToCod } = body;
+    const {
+      status,
+      trackingNumber,
+      internalNotes,
+      shippingAddress,
+      markAsPaid,
+      convertToCod,
+      teamPin,
+      teamMemberId,
+    } = body;
 
     if ((markAsPaid === true || convertToCod === true) && admin.role !== "SUPER_ADMIN") {
       throw new ForbiddenError(
@@ -78,6 +89,26 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       }
     }
 
+    const clientIp = getClientIpFromHeaders(req.headers);
+    const userAgent = req.headers.get("user-agent") || undefined;
+
+    const needsTeamPin =
+      admin.role === "SUPER_ADMIN" &&
+      (status === OrderStatus.CONFIRMED ||
+        status === OrderStatus.CANCELLED ||
+        markAsPaid === true ||
+        convertToCod === true);
+
+    let teamActor: TeamPinActor | undefined;
+    if (needsTeamPin) {
+      teamActor = await verifySuperAdminActionPin({
+        pin: teamPin,
+        memberId: teamMemberId,
+        sessionUser: admin,
+        clientIp,
+      });
+    }
+
     const updated = await AdminService.updateOrderStatus({
       orderId: id,
       status: status ? (status as OrderStatus) : undefined,
@@ -87,17 +118,23 @@ export async function PATCH(req: NextRequest, { params }: RouteParams) {
       markAsPaid: markAsPaid === true && admin.role === "SUPER_ADMIN",
       convertToCod: convertToCod === true && admin.role === "SUPER_ADMIN",
       adminId: admin.id,
+      teamActor,
+      ipAddress: clientIp,
+      userAgent,
     });
+
+    const byLabel = teamActor ? ` by ${teamActor.name}` : "";
 
     return apiSuccess({
       order: updated,
+      ...(teamActor ? { actor: teamActor } : {}),
       message: shippingAddress
         ? "Delivery address and recipient details updated successfully."
         : convertToCod === true
-        ? `Order #${updated.orderNumber} converted to COD and transitioned to ${updated.status}.`
+        ? `Order #${updated.orderNumber} converted to COD${byLabel} and transitioned to ${updated.status}.`
         : markAsPaid === true
-        ? `Order #${updated.orderNumber} marked Paid (Rs. 0 due) and transitioned to ${updated.status}.`
-        : `Order status transitioned to ${updated.status}.`,
+        ? `Order #${updated.orderNumber} marked Paid (Rs. 0 due)${byLabel} and transitioned to ${updated.status}.`
+        : `Order status transitioned to ${updated.status}${byLabel}.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

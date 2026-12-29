@@ -29,6 +29,7 @@ import {
   ChevronRight,
   Truck,
   Sparkles,
+  KeyRound,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 
@@ -132,6 +133,7 @@ export function AdminSidebar({ userRole = "SUPER_ADMIN" }: AdminSidebarProps) {
         {
           title: "Settings",
           items: [
+            { href: "/admin/team-pins", label: "Team & T-PIN", icon: KeyRound },
             { href: "/admin/access-logs", label: "Admin Access", icon: ShieldAlert },
             { href: "/admin/profile", label: "My Profile", icon: UserCheck },
             { href: "/admin/settings", label: "Store Settings", icon: Settings },

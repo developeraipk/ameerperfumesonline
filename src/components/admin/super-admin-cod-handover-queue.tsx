@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
 import { extractCodHandoverNote } from "@/lib/order-billing";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
 import { toast } from "sonner";
 import {
   HandCoins,
@@ -34,6 +35,7 @@ export function SuperAdminCodHandoverQueue({
   initialOrders,
 }: SuperAdminCodHandoverQueueProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [orders, setOrders] = useState<CodHandoverOrderItem[]>(initialOrders);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -56,6 +58,19 @@ export function SuperAdminCodHandoverQueue({
   const handleConfirm = async (orderIds: string[]) => {
     if (orderIds.length === 0) return;
     const isBatch = orderIds.length > 1;
+    const totalVal = orders
+      .filter((o) => orderIds.includes(o.id))
+      .reduce((acc, o) => acc + o.totalAmount, 0);
+    const authPin = await requestPin({
+      title: isBatch
+        ? `Confirm ${orderIds.length} COD Handovers Received`
+        : "Confirm COD Cash Received",
+      description: "Master Admin se COD cash wasool karke record mein PAID mark karein.",
+      amountLabel: formatPKR(totalVal),
+      confirmLabel: "Verify Cash Received",
+    });
+    if (!authPin) return;
+
     if (isBatch) setBatchBusy(true);
     else setBusyId(orderIds[0]);
 
@@ -63,7 +78,7 @@ export function SuperAdminCodHandoverQueue({
       const res = await fetch("/api/admin/cod-handover/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "confirm", orderIds }),
+        body: JSON.stringify({ action: "confirm", orderIds, ...authPin }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -92,6 +107,14 @@ export function SuperAdminCodHandoverQueue({
     );
     if (!reason?.trim()) return;
 
+    const authPin = await requestPin({
+      title: `Return COD Handover #${order.orderNumber}`,
+      description: `Reason: ${reason.trim()}`,
+      amountLabel: formatPKR(order.totalAmount),
+      confirmLabel: "Return to Master",
+    });
+    if (!authPin) return;
+
     setBusyId(order.id);
     try {
       const res = await fetch("/api/admin/cod-handover/confirm", {
@@ -101,6 +124,7 @@ export function SuperAdminCodHandoverQueue({
           action: "return",
           orderId: order.id,
           reason: reason.trim(),
+          ...authPin,
         }),
       });
       const json = await res.json().catch(() => null);

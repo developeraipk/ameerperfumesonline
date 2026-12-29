@@ -6,6 +6,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
 import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
+import type { TeamActionLogEntry } from "@/lib/team-pins";
 import { toast } from "sonner";
 import {
   Printer,
@@ -33,6 +35,7 @@ import {
   SlidersHorizontal,
   HandCoins,
   RotateCcw,
+  KeyRound,
 } from "lucide-react";
 import { OrderStatus, PaymentStatus, PaymentMethod } from "@prisma/client";
 import { pakistaniProvinces } from "@/lib/validations/checkout";
@@ -85,10 +88,16 @@ interface OrderDetailProps {
     } | null;
   };
   userRole?: string;
+  actionTrail?: TeamActionLogEntry[];
 }
 
-export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetailProps) {
+export function OrderDetailManager({
+  order: initialOrder,
+  userRole,
+  actionTrail = [],
+}: OrderDetailProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [order, setOrder] = useState(initialOrder);
 
   // Status transition state
@@ -205,6 +214,18 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
       return;
     }
 
+    let authPin: { teamPin: string; teamMemberId?: string } = { teamPin: "" };
+    if (isSuperAdmin && status === OrderStatus.CONFIRMED) {
+      const resPin = await requestPin({
+        title: `Confirm Order #${order.orderNumber}`,
+        description: "Apna personal T-PIN enter karein taake action aap ke naam par record ho.",
+        amountLabel: formatPKR(Number(order.totalAmount)),
+        confirmLabel: "Confirm Order",
+      });
+      if (!resPin) return;
+      authPin = resPin;
+    }
+
     try {
       setSavingStatus(true);
       const res = await fetch(`/api/admin/orders/${order.id}`, {
@@ -214,6 +235,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
           status,
           trackingNumber: trackingNumber.trim() || null,
           internalNotes: internalNotes.trim() || null,
+          ...(isSuperAdmin && status === OrderStatus.CONFIRMED ? authPin : {}),
         }),
       });
 
@@ -287,6 +309,22 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
   }) => {
     const markAsPaid = Boolean(options?.markAsPaid);
     const convertToCod = Boolean(options?.convertToCod);
+    const authPin = await requestPin({
+      title: convertToCod
+        ? `Convert #${order.orderNumber} to COD`
+        : markAsPaid
+        ? `Paid & Confirm #${order.orderNumber}`
+        : `Confirm Order #${order.orderNumber}`,
+      description: convertToCod
+        ? "Order COD mein shift hoga aur Master Admin ko dispatch ke liye bheja jayega."
+        : markAsPaid
+        ? "Payment verify mark hogi (Bill Due: Rs. 0) aur order Master Admin ko bheja jayega."
+        : "Order confirm karke Master Admin ko bheja jayega.",
+      amountLabel: formatPKR(Number(order.totalAmount)),
+      confirmLabel: convertToCod ? "Convert to COD" : markAsPaid ? "Verify Paid & Confirm" : "Confirm Order",
+    });
+    if (!authPin) return;
+
     try {
       setSavingStatus(true);
       const updatedNotes = appendInternalNote(
@@ -306,6 +344,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
           internalNotes: updatedNotes,
           ...(markAsPaid ? { markAsPaid: true } : {}),
           ...(convertToCod ? { convertToCod: true } : {}),
+          ...authPin,
         }),
       });
 
@@ -314,13 +353,14 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
+      const actorName = data.data?.actor?.name ? ` (${data.data.actor.name})` : "";
       const willBePaid = !convertToCod && (markAsPaid || paymentStatus === PaymentStatus.PAID);
       toast.success(
         convertToCod
-          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin.`
+          ? `Order #${order.orderNumber} converted to COD${actorName} & sent to Master Admin.`
           : willBePaid
-          ? `Order #${order.orderNumber} marked PAID in SA Bank (Bill: Rs. 0) and confirmed!`
-          : `Order #${order.orderNumber} confirmed via customer phone verification.`
+          ? `Order #${order.orderNumber} marked PAID${actorName} (Bill: Rs. 0) and confirmed!`
+          : `Order #${order.orderNumber} confirmed${actorName} via customer phone verification.`
       );
       setStatus("CONFIRMED");
       setInternalNotes(updatedNotes);
@@ -392,6 +432,17 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
       if (!input?.trim()) return;
       reason = input.trim();
     }
+    const authPin = await requestPin({
+      title:
+        action === "confirm"
+          ? `Confirm COD Received #${order.orderNumber}`
+          : `Return COD Handover #${order.orderNumber}`,
+      description: action === "return" ? `Reason: ${reason}` : "COD cash receipt verify karke PAID mark karein.",
+      amountLabel: formatPKR(Number(order.totalAmount)),
+      confirmLabel: action === "confirm" ? "Verify Cash Received" : "Return Handover",
+    });
+    if (!authPin) return;
+
     try {
       setSavingPayment(true);
       const res = await fetch("/api/admin/cod-handover/confirm", {
@@ -399,8 +450,8 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           action === "confirm"
-            ? { action: "confirm", orderIds: [order.id] }
-            : { action: "return", orderId: order.id, reason }
+            ? { action: "confirm", orderIds: [order.id], ...authPin }
+            : { action: "return", orderId: order.id, reason, ...authPin }
         ),
       });
       const data = await res.json();
@@ -464,12 +515,20 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
 
   // Update Payment Status
   const handleUpdatePayment = async (newPaymentStatus: PaymentStatus) => {
+    const authPin = await requestPin({
+      title: `Update Payment #${order.orderNumber}`,
+      description: `Payment status ko "${newPaymentStatus}" mark karne ke liye T-PIN enter karein.`,
+      amountLabel: formatPKR(Number(order.totalAmount)),
+      confirmLabel: `Mark ${newPaymentStatus}`,
+    });
+    if (!authPin) return;
+
     try {
       setSavingPayment(true);
       const res = await fetch(`/api/admin/orders/${order.id}/payment`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ paymentStatus: newPaymentStatus }),
+        body: JSON.stringify({ paymentStatus: newPaymentStatus, ...authPin }),
       });
 
       const data = await res.json();
@@ -477,7 +536,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         throw new Error(data.error?.message || "Failed to update payment status");
       }
 
-      toast.success(data.message || `Payment marked as ${newPaymentStatus}`);
+      toast.success(data.data?.message || data.message || `Payment marked as ${newPaymentStatus}`);
       setPaymentStatus(newPaymentStatus);
       setOrder((prev) => ({ ...prev, paymentStatus: newPaymentStatus }));
       router.refresh();
@@ -496,6 +555,14 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
       return;
     }
 
+    const authPin = await requestPin({
+      title: `Reject Payment #${order.orderNumber}`,
+      description: `Reason: ${rejectReason.trim()}`,
+      amountLabel: formatPKR(Number(order.totalAmount)),
+      confirmLabel: "Reject Payment",
+    });
+    if (!authPin) return;
+
     try {
       setRejectingPayment(true);
       const res = await fetch(`/api/admin/orders/${order.id}/payment`, {
@@ -504,6 +571,7 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
         body: JSON.stringify({
           paymentStatus: PaymentStatus.FAILED,
           reason: rejectReason.trim(),
+          ...authPin,
         }),
       });
 
@@ -542,12 +610,20 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
     );
     if (!reason?.trim()) return;
 
+    const authPin = await requestPin({
+      title: `Cancel Order #${order.orderNumber}`,
+      description: `Reason: ${reason.trim()}`,
+      amountLabel: formatPKR(Number(order.totalAmount)),
+      confirmLabel: "Cancel Order",
+    });
+    if (!authPin) return;
+
     try {
       setCancelling(true);
       const res = await fetch(`/api/admin/orders/${order.id}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({ reason: reason.trim(), ...authPin }),
       });
 
       const data = await res.json();
@@ -1768,6 +1844,79 @@ export function OrderDetailManager({ order: initialOrder, userRole }: OrderDetai
           </div>
         </div>
       </div>
+
+      {/* Super Admin Team Action & T-PIN Audit Trail */}
+      {isSuperAdmin && (
+        <div className="bg-white dark:bg-[#141413] border border-neutral-200/90 dark:border-white/[0.08] rounded-2xl p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-xl bg-gold/15 border border-gold/30 flex items-center justify-center text-gold-dark dark:text-gold">
+                <KeyRound className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-neutral-900 dark:text-neutral-100">
+                  Team Action Trail (T-PIN Audit)
+                </h3>
+                <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  Kis team member ne is order par confirm, payment, COD ya cancel action kiya.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/admin/team-pins"
+              className="text-[11px] font-semibold text-gold-dark dark:text-gold hover:underline"
+            >
+              Manage Team &amp; Logs &rarr;
+            </Link>
+          </div>
+
+          {actionTrail.length === 0 ? (
+            <p className="text-xs text-neutral-400 py-3">
+              Is order par abhi tak koi audit action record nahi hua.
+            </p>
+          ) : (
+            <div className="divide-y divide-neutral-100 dark:divide-white/[0.06] border border-neutral-200/70 dark:border-white/[0.06] rounded-xl overflow-hidden">
+              {actionTrail.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs bg-neutral-50/40 dark:bg-white/[0.01]"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="font-bold text-neutral-900 dark:text-neutral-100">
+                        {entry.teamMemberName}
+                      </span>
+                      {entry.teamMemberRole && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-200/70 dark:bg-white/10 text-neutral-600 dark:text-neutral-300 font-medium">
+                          {entry.teamMemberRole}
+                        </span>
+                      )}
+                      {entry.verifiedViaPin && (
+                        <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-bold">
+                          <ShieldCheck className="w-2.5 h-2.5" />
+                          <span>T-PIN Verified</span>
+                        </span>
+                      )}
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gold/12 text-gold-dark dark:text-gold font-semibold">
+                        {entry.action.replace(/^ORDER_/, "").replace(/_/g, " ")}
+                      </span>
+                    </div>
+                    {entry.note && (
+                      <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
+                        {entry.note}
+                      </p>
+                    )}
+                  </div>
+                  <div className="text-[11px] text-neutral-400 shrink-0 tabular-nums">
+                    {formatDate(entry.createdAt)}
+                    {entry.ipAddress ? ` · ${entry.ipAddress}` : ""}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Receipt Image Inspection Modal */}
       {receiptModalUrl && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { assertAdminPageAccess } from "@/lib/auth-utils";
 import { prisma } from "@/lib/prisma";
 import { AdminService } from "@/services/admin-service";
+import { getTeamPinStatus } from "@/lib/team-pins";
 import {
   Package,
   ShoppingBag,
@@ -15,6 +16,7 @@ import {
   Tag,
   Settings,
   Sliders,
+  KeyRound,
 } from "lucide-react";
 import { OrderStatus } from "@prisma/client";
 import { MasterAdminDispatchWorkbench } from "@/components/admin/master-admin-dispatch-workbench";
@@ -35,7 +37,7 @@ export default async function AdminDashboardPage() {
   const isSuperAdmin = userRole === "SUPER_ADMIN";
 
   // Fetch comprehensive metrics, Master Admin dispatch queue, Super Admin call queue & COD handover queue
-  const [dashboardData, dispatchQueueOrders, pendingCallOrders, codHandoverOrders] = await Promise.all([
+  const [dashboardData, dispatchQueueOrders, pendingCallOrders, codHandoverOrders, teamPinStatus] = await Promise.all([
     AdminService.getDashboardMetrics(),
     !isSuperAdmin
       ? prisma.order.findMany({
@@ -95,6 +97,7 @@ export default async function AdminDashboardPage() {
         })
       : Promise.resolve([]),
     isSuperAdmin ? AdminService.getCodPendingHandoverOrders() : Promise.resolve([]),
+    isSuperAdmin ? getTeamPinStatus() : Promise.resolve({ enabled: false, activeCount: 0, totalCount: 0, members: [] }),
   ]);
 
   const { financials, counts, recentOrders } = dashboardData;
@@ -288,6 +291,32 @@ export default async function AdminDashboardPage() {
 
       {/* ── Financial KPIs (Super Admin Full 2-Team Record) ───────── */}
       <AdminFinancialCards financials={financials} />
+
+      {/* ── Team T-PIN Setup Reminder (shown until first member added) ─ */}
+      {!teamPinStatus.enabled && (
+        <div className="rounded-2xl border border-amber-300/80 dark:border-amber-500/35 bg-amber-50/70 dark:bg-amber-950/25 px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
+              <KeyRound className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                Super Admin Team T-PIN abhi active nahi hai
+              </p>
+              <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80 mt-0.5">
+                Har team member ka alag record aur personal T-PIN banayein taake confirm, COD convert, payment aur cancel actions mein naam save ho.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/team-pins"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition-colors self-start sm:self-auto"
+          >
+            <span>Setup Team T-PINs</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+      )}
 
       {/* ── COD Cash Handover Queue (Submitted by Master Admin) ───── */}
       <SuperAdminCodHandoverQueue

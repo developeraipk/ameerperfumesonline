@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
 import { appendInternalNote, getOrderBillingSummary } from "@/lib/order-billing";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
 import { toast } from "sonner";
 import {
   Search,
@@ -75,6 +76,7 @@ export function OrderListTable({
   initialPaymentFilter,
 }: OrderListTableProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [orders, setOrders] = useState(initialOrders);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(initialStatusFilter || "ALL");
@@ -150,6 +152,22 @@ export function OrderListTable({
   ) => {
     const markAsPaid = Boolean(options?.markAsPaid);
     const convertToCod = Boolean(options?.convertToCod);
+    let authPin: { teamPin: string; teamMemberId?: string } = { teamPin: "" };
+    if (userRole === "SUPER_ADMIN") {
+      const resPin = await requestPin({
+        title: convertToCod
+          ? `Convert #${order.orderNumber} to COD`
+          : markAsPaid
+          ? `Paid & Confirm #${order.orderNumber}`
+          : `Confirm Order #${order.orderNumber}`,
+        description: "Apna personal T-PIN enter karein taake action aap ke naam par record ho.",
+        amountLabel: formatPKR(Number(order.totalAmount)),
+        confirmLabel: convertToCod ? "Convert to COD" : markAsPaid ? "Paid & Confirm" : "Confirm Order",
+      });
+      if (!resPin) return;
+      authPin = resPin;
+    }
+
     try {
       setUpdatingId(order.id);
       const nextNotes = appendInternalNote(
@@ -169,6 +187,7 @@ export function OrderListTable({
           internalNotes: nextNotes,
           ...(markAsPaid ? { markAsPaid: true } : {}),
           ...(convertToCod ? { convertToCod: true } : {}),
+          ...(userRole === "SUPER_ADMIN" ? authPin : {}),
         }),
       });
 
@@ -177,13 +196,14 @@ export function OrderListTable({
         throw new Error(data.error?.message || "Failed to confirm order");
       }
 
+      const actorName = data.data?.actor?.name ? ` (${data.data.actor.name})` : "";
       const willBePaid = !convertToCod && (markAsPaid || order.paymentStatus === PaymentStatus.PAID);
       toast.success(
         convertToCod
-          ? `Order #${order.orderNumber} converted to COD & sent to Master Admin!`
+          ? `Order #${order.orderNumber} converted to COD${actorName} & sent to Master Admin!`
           : willBePaid
-          ? `Order #${order.orderNumber} marked PAID in SA Bank (Rs. 0 due) and sent to Master Admin!`
-          : `Order #${order.orderNumber} confirmed! Sent to Master Admin for packaging.`
+          ? `Order #${order.orderNumber} marked PAID${actorName} (Rs. 0 due) and sent to Master Admin!`
+          : `Order #${order.orderNumber} confirmed${actorName}! Sent to Master Admin for packaging.`
       );
       setOrders((prev) =>
         prev.map((o) =>
@@ -218,12 +238,23 @@ export function OrderListTable({
     );
     if (!reason?.trim()) return;
 
+    let authPin: { teamPin: string; teamMemberId?: string } = { teamPin: "" };
+    if (userRole === "SUPER_ADMIN") {
+      const resPin = await requestPin({
+        title: `Cancel Order #${orderNumber}`,
+        description: `Reason: ${reason.trim()}`,
+        confirmLabel: "Cancel Order",
+      });
+      if (!resPin) return;
+      authPin = resPin;
+    }
+
     try {
       setUpdatingId(orderId);
       const res = await fetch(`/api/admin/orders/${orderId}/cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reason: reason.trim() }),
+        body: JSON.stringify({ reason: reason.trim(), ...(userRole === "SUPER_ADMIN" ? authPin : {}) }),
       });
 
       const data = await res.json();
@@ -231,7 +262,8 @@ export function OrderListTable({
         throw new Error(data.error?.message || "Failed to cancel order");
       }
 
-      toast.info(`Order #${orderNumber} marked Not Confirmed (Cancelled).`);
+      const actorName = data.data?.actor?.name ? ` by ${data.data.actor.name}` : "";
+      toast.info(`Order #${orderNumber} cancelled${actorName}.`);
       setOrders((prev) =>
         prev.map((o) => (o.id === orderId ? { ...o, status: OrderStatus.CANCELLED } : o))
       );

@@ -27,6 +27,7 @@ import {
   Share2,
   Truck,
   Sparkles,
+  KeyRound,
 } from "lucide-react";
 import { Role } from "@prisma/client";
 
@@ -47,6 +48,7 @@ const ROUTE_LABELS: Record<string, { label: string; icon: React.ComponentType<{ 
   "/admin/settings": { label: "Store Settings", icon: Settings },
   "/admin/coupons": { label: "Coupons", icon: Tag },
   "/admin/delivery": { label: "Delivery Pricing", icon: Truck },
+  "/admin/team-pins": { label: "Team & T-PIN", icon: KeyRound },
   "/admin/access-logs": { label: "Admin Access", icon: ShieldAlert },
   "/admin/profile": { label: "My Profile", icon: UserCheck },
   "/admin/daily-reports": { label: "Daily Reports", icon: CalendarDays },

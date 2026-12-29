@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPKR, formatDate } from "@/lib/format";
 import { extractCodHandoverNote } from "@/lib/order-billing";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
 import { toast } from "sonner";
 import {
   CheckCircle2,
@@ -80,6 +81,7 @@ interface TeamLedgerViewProps {
 
 export function TeamLedgerView({ initialData }: TeamLedgerViewProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [data, setData] = useState<TeamLedgerData>(initialData);
   const [range, setRange] = useState(initialData.range || "all");
   const [startDate, setStartDate] = useState("");
@@ -126,6 +128,20 @@ export function TeamLedgerView({ initialData }: TeamLedgerViewProps) {
 
   const handleConfirmCod = async (orderIds: string[]) => {
     if (orderIds.length === 0) return;
+    const totalVal = lists.codPendingHandover
+      .filter((r) => orderIds.includes(r.id))
+      .reduce((acc, r) => acc + r.totalAmount, 0);
+    const authPin = await requestPin({
+      title:
+        orderIds.length > 1
+          ? `Confirm ${orderIds.length} COD Receipts`
+          : "Confirm COD Cash Received",
+      description: "Master Admin se COD cash wasool karke record mein PAID finalize karein.",
+      amountLabel: formatPKR(totalVal),
+      confirmLabel: "Verify Cash Received",
+    });
+    if (!authPin) return;
+
     if (orderIds.length > 1) setBatchBusy(true);
     else setBusyId(orderIds[0]);
 
@@ -133,7 +149,7 @@ export function TeamLedgerView({ initialData }: TeamLedgerViewProps) {
       const res = await fetch("/api/admin/cod-handover/confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "confirm", orderIds }),
+        body: JSON.stringify({ action: "confirm", orderIds, ...authPin }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -157,6 +173,14 @@ export function TeamLedgerView({ initialData }: TeamLedgerViewProps) {
       "Cash not received yet"
     );
     if (!reason?.trim()) return;
+    const authPin = await requestPin({
+      title: `Return COD Handover #${row.orderNumber}`,
+      description: `Reason: ${reason.trim()}`,
+      amountLabel: formatPKR(row.totalAmount),
+      confirmLabel: "Return to Master",
+    });
+    if (!authPin) return;
+
     setBusyId(row.id);
     try {
       const res = await fetch("/api/admin/cod-handover/confirm", {
@@ -166,6 +190,7 @@ export function TeamLedgerView({ initialData }: TeamLedgerViewProps) {
           action: "return",
           orderId: row.id,
           reason: reason.trim(),
+          ...authPin,
         }),
       });
       const json = await res.json().catch(() => null);
