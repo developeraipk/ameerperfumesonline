@@ -9,7 +9,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminSettingsPage() {
   await assertAdminPageAccess();
 
-  const data = await AdminService.getStoreSettings();
+  const data = await AdminService.getStoreSettings({ includeZones: false });
+  const initialSettings = data.settings.map((s) => ({
+    id: s.id,
+    key: s.key,
+    value: s.value,
+    description: s.description,
+  }));
 
   return (
     <div className="space-y-6">
@@ -18,9 +24,7 @@ export default async function AdminSettingsPage() {
         description="Configure advance payment accounts, mobile wallets, and boutique contact information."
         icon={Settings}
       />
-      <SettingsManager
-        initialSettings={data.settings}
-      />
+      <SettingsManager initialSettings={initialSettings} />
     </div>
   );
 }

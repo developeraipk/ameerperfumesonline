@@ -1753,21 +1753,21 @@ export class AdminService {
   // ---------------------------------------------------------------------------
 
   /**
-   * Fetches all non-protected store settings and shipping zones.
+   * Fetches all non-protected store settings and optional shipping zones.
+   * Filters protected `super_admin_*` keys in memory to avoid Prisma/MariaDB LIKE/startsWith crashes.
    */
-  static async getStoreSettings() {
-    const [settings, shippingZones] = await Promise.all([
+  static async getStoreSettings(options?: { includeZones?: boolean }) {
+    const includeZones = options?.includeZones !== false;
+    const [allSettings, shippingZones] = await Promise.all([
       prisma.storeSetting.findMany({
-        where: {
-          NOT: {
-            key: { startsWith: "super_admin_" },
-          },
-        },
         orderBy: { key: "asc" },
       }),
-      prisma.shippingZone.findMany({ orderBy: { rate: "asc" } }),
+      includeZones
+        ? prisma.shippingZone.findMany({ orderBy: { rate: "asc" } })
+        : Promise.resolve([]),
     ]);
 
+    const settings = allSettings.filter((s) => !isProtectedSettingKey(s.key));
     return { settings, shippingZones };
   }
 
