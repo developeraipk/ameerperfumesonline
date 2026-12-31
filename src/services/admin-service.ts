@@ -1774,7 +1774,17 @@ export class AdminService {
   /**
    * Updates or upserts a store setting key.
    */
-  static async updateStoreSetting(key: string, value: string, adminId?: string) {
+  static async updateStoreSetting(
+    key: string,
+    value: string,
+    adminId?: string,
+    meta?: {
+      otpApproved?: boolean;
+      teamActor?: TeamPinActor;
+      ipAddress?: string;
+      userAgent?: string;
+    }
+  ) {
     if (isProtectedSettingKey(key)) {
       throw new ForbiddenError("This security setting cannot be modified here.");
     }
@@ -1793,8 +1803,22 @@ export class AdminService {
         action: "SETTING_UPDATE",
         entityType: "StoreSetting",
         entityId: updated.id,
+        ipAddress: meta?.ipAddress || null,
+        userAgent: meta?.userAgent?.slice(0, 500) || null,
         previousState: { key, value: existing?.value },
-        newState: { key, value },
+        newState: {
+          key,
+          value,
+          ...(meta?.otpApproved ? { otpApproved: true } : {}),
+          ...(meta?.teamActor
+            ? {
+                teamMemberId: meta.teamActor.id,
+                teamMemberName: meta.teamActor.name,
+                teamMemberRole: meta.teamActor.roleTitle,
+                verifiedViaPin: meta.teamActor.verifiedViaPin,
+              }
+            : {}),
+        },
       },
     });
 
@@ -1813,8 +1837,23 @@ export class AdminService {
     estimatedDays?: string;
     isActive?: boolean;
     adminId?: string;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
-    const { zoneId, name, regions, rate, freeShippingThreshold, estimatedDays, isActive, adminId } = params;
+    const {
+      zoneId,
+      name,
+      regions,
+      rate,
+      freeShippingThreshold,
+      estimatedDays,
+      isActive,
+      adminId,
+      teamActor,
+      ipAddress,
+      userAgent,
+    } = params;
 
     const zone = await prisma.shippingZone.findUnique({ where: { id: zoneId } });
     if (!zone) throw new NotFoundError("Shipping zone not found.");
@@ -1842,8 +1881,23 @@ export class AdminService {
         action: "SHIPPING_ZONE_UPDATE",
         entityType: "ShippingZone",
         entityId: zoneId,
+        ipAddress: ipAddress || null,
+        userAgent: userAgent?.slice(0, 500) || null,
         previousState: { rate: zone.rate, name: zone.name, regions: zone.regions, isActive: zone.isActive },
-        newState: { rate: updated.rate, name: updated.name, regions: updated.regions, isActive: updated.isActive },
+        newState: {
+          rate: updated.rate,
+          name: updated.name,
+          regions: updated.regions,
+          isActive: updated.isActive,
+          ...(teamActor
+            ? {
+                teamMemberId: teamActor.id,
+                teamMemberName: teamActor.name,
+                teamMemberRole: teamActor.roleTitle,
+                verifiedViaPin: teamActor.verifiedViaPin,
+              }
+            : {}),
+        },
       },
     });
 
@@ -1861,8 +1915,22 @@ export class AdminService {
     estimatedDays?: string;
     isActive?: boolean;
     adminId?: string;
+    teamActor?: TeamPinActor;
+    ipAddress?: string;
+    userAgent?: string;
   }) {
-    const { name, regions, rate, freeShippingThreshold, estimatedDays = "2-4 Business Days", isActive = true, adminId } = params;
+    const {
+      name,
+      regions,
+      rate,
+      freeShippingThreshold,
+      estimatedDays = "2-4 Business Days",
+      isActive = true,
+      adminId,
+      teamActor,
+      ipAddress,
+      userAgent,
+    } = params;
 
     const created = await prisma.shippingZone.create({
       data: {
@@ -1881,7 +1949,21 @@ export class AdminService {
         action: "SHIPPING_ZONE_CREATE",
         entityType: "ShippingZone",
         entityId: created.id,
-        newState: { name: created.name, rate: created.rate, regions: created.regions },
+        ipAddress: ipAddress || null,
+        userAgent: userAgent?.slice(0, 500) || null,
+        newState: {
+          name: created.name,
+          rate: created.rate,
+          regions: created.regions,
+          ...(teamActor
+            ? {
+                teamMemberId: teamActor.id,
+                teamMemberName: teamActor.name,
+                teamMemberRole: teamActor.roleTitle,
+                verifiedViaPin: teamActor.verifiedViaPin,
+              }
+            : {}),
+        },
       },
     });
 
@@ -1891,7 +1973,15 @@ export class AdminService {
   /**
    * Deletes a shipping zone.
    */
-  static async deleteShippingZone(zoneId: string, adminId?: string) {
+  static async deleteShippingZone(
+    zoneId: string,
+    adminId?: string,
+    meta?: {
+      teamActor?: TeamPinActor;
+      ipAddress?: string;
+      userAgent?: string;
+    }
+  ) {
     const zone = await prisma.shippingZone.findUnique({ where: { id: zoneId } });
     if (!zone) throw new NotFoundError("Shipping zone not found.");
 
@@ -1903,7 +1993,21 @@ export class AdminService {
         action: "SHIPPING_ZONE_DELETE",
         entityType: "ShippingZone",
         entityId: zoneId,
-        previousState: { name: zone.name, rate: zone.rate, regions: zone.regions },
+        ipAddress: meta?.ipAddress || null,
+        userAgent: meta?.userAgent?.slice(0, 500) || null,
+        previousState: {
+          name: zone.name,
+          rate: zone.rate,
+          regions: zone.regions,
+          ...(meta?.teamActor
+            ? {
+                teamMemberId: meta.teamActor.id,
+                teamMemberName: meta.teamActor.name,
+                teamMemberRole: meta.teamActor.roleTitle,
+                verifiedViaPin: meta.teamActor.verifiedViaPin,
+              }
+            : {}),
+        },
       },
     });
 

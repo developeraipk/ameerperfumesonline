@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { requireSuperAdmin } from "@/lib/auth-utils";
 import { AdminService } from "@/services/admin-service";
+import { getClientIpFromHeaders } from "@/lib/super-admin-security";
+import { verifySuperAdminActionPin } from "@/lib/team-pins";
 import { apiSuccess, apiError } from "@/lib/api-response";
 import { AppError } from "@/lib/exceptions";
 import { prisma } from "@/lib/prisma";
@@ -25,11 +27,30 @@ export async function POST(req: NextRequest) {
     const admin = await requireSuperAdmin();
     const body = await req.json();
 
-    const { name, regions, rate, freeShippingThreshold, estimatedDays, isActive } = body;
+    const {
+      name,
+      regions,
+      rate,
+      freeShippingThreshold,
+      estimatedDays,
+      isActive,
+      teamPin,
+      teamMemberId,
+    } = body;
 
     if (!name || !regions || rate === undefined) {
       return apiError("Name, regions, and courier rate are required.", "BAD_REQUEST", 400);
     }
+
+    const ipAddress = getClientIpFromHeaders(req.headers);
+    const userAgent = req.headers.get("user-agent") || undefined;
+
+    const teamActor = await verifySuperAdminActionPin({
+      pin: teamPin,
+      memberId: teamMemberId,
+      sessionUser: admin,
+      clientIp: ipAddress,
+    });
 
     const created = await AdminService.createShippingZone({
       name,
@@ -42,11 +63,15 @@ export async function POST(req: NextRequest) {
       estimatedDays: estimatedDays || "2-4 Business Days",
       isActive: isActive !== undefined ? Boolean(isActive) : true,
       adminId: admin.id,
+      teamActor,
+      ipAddress,
+      userAgent,
     });
 
     return apiSuccess({
       zone: created,
-      message: `Shipping zone "${created.name}" created successfully.`,
+      actor: teamActor,
+      message: `Shipping zone "${created.name}" created by ${teamActor.name}.`,
     });
   } catch (error) {
     if (error instanceof AppError) {

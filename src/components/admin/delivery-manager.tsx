@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTeamPin } from "@/components/admin/team-pin-provider";
 import { toast } from "sonner";
 import {
   Truck,
@@ -41,6 +42,7 @@ export function DeliveryManager({
   initialZones,
 }: DeliveryManagerProps) {
   const router = useRouter();
+  const { requestPin } = useTeamPin();
   const [settings] = useState<SettingItem[]>(initialSettings);
   const [zones, setZones] = useState<ShippingZoneItem[]>(initialZones);
 
@@ -93,46 +95,52 @@ export function DeliveryManager({
   >({});
   const [savingKey, setSavingKey] = useState<string | null>(null);
 
-  // Save Nationwide Free Delivery Campaign settings as a batch
+  // Save Nationwide Free Delivery Campaign settings as a single atomic T-PIN protected batch
   const handleSaveFreeDeliveryCampaign = async () => {
+    const authPin = await requestPin({
+      title: "Update Free Delivery Campaign",
+      description: freeDeliveryEnabled
+        ? "Nationwide free delivery campaign ON/update karne ke liye personal T-PIN enter karein."
+        : "Free delivery campaign OFF/update karne ke liye personal T-PIN enter karein.",
+      confirmLabel: "Verify & Save Campaign",
+    });
+    if (!authPin) return;
+
     try {
       setSavingFreeDelivery(true);
-      await Promise.all([
-        fetch("/api/admin/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            key: "free_delivery_nationwide_enabled",
-            value: freeDeliveryEnabled ? "true" : "false",
-          }),
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          updates: [
+            {
+              key: "free_delivery_nationwide_enabled",
+              value: freeDeliveryEnabled ? "true" : "false",
+            },
+            {
+              key: "free_delivery_nationwide_start_date",
+              value: freeDeliveryFrom,
+            },
+            {
+              key: "free_delivery_nationwide_end_date",
+              value: freeDeliveryTo,
+            },
+            {
+              key: "free_delivery_nationwide_label",
+              value: freeDeliveryLabel,
+            },
+          ],
+          ...authPin,
         }),
-        fetch("/api/admin/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            key: "free_delivery_nationwide_start_date",
-            value: freeDeliveryFrom,
-          }),
-        }),
-        fetch("/api/admin/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            key: "free_delivery_nationwide_end_date",
-            value: freeDeliveryTo,
-          }),
-        }),
-        fetch("/api/admin/settings", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            key: "free_delivery_nationwide_label",
-            value: freeDeliveryLabel,
-          }),
-        }),
-      ]);
+      });
 
-      toast.success("Nationwide Free Delivery Campaign settings updated!");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to update campaign");
+      }
+
+      const actorName = data?.data?.actor?.name ? ` (${data.data.actor.name})` : "";
+      toast.success(`Nationwide Free Delivery Campaign updated${actorName}!`);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to update campaign";
@@ -142,8 +150,16 @@ export function DeliveryManager({
     }
   };
 
-  // Save Free Shipping Threshold
+  // Save Free Shipping Threshold (T-PIN protected)
   const handleSaveThreshold = async () => {
+    const authPin = await requestPin({
+      title: "Update Free Shipping Threshold",
+      description: `Minimum order value Rs. ${freeShippingThreshold} set karne ke liye personal T-PIN enter karein.`,
+      amountLabel: `Rs. ${freeShippingThreshold}`,
+      confirmLabel: "Verify & Save Threshold",
+    });
+    if (!authPin) return;
+
     try {
       setSavingThreshold(true);
       const res = await fetch("/api/admin/settings", {
@@ -152,10 +168,15 @@ export function DeliveryManager({
         body: JSON.stringify({
           key: "free_shipping_threshold",
           value: freeShippingThreshold,
+          ...authPin,
         }),
       });
-      if (!res.ok) throw new Error("Failed to save threshold");
-      toast.success("Free shipping order threshold updated!");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to save threshold");
+      }
+      const actorName = data?.data?.actor?.name ? ` (${data.data.actor.name})` : "";
+      toast.success(`Free shipping order threshold updated${actorName}!`);
       router.refresh();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to save setting";
@@ -208,6 +229,14 @@ export function DeliveryManager({
     const edit = zoneEdits[zoneId];
     if (!edit) return;
 
+    const authPin = await requestPin({
+      title: `Update Delivery Rate: ${edit.name}`,
+      description: "Shipping zone rates ya details update karne ke liye personal T-PIN enter karein.",
+      amountLabel: `Rs. ${edit.rate}`,
+      confirmLabel: "Verify & Save Rate",
+    });
+    if (!authPin) return;
+
     try {
       setSavingKey(`zone_${zoneId}`);
       const res = await fetch(`/api/admin/settings/shipping-zones/${zoneId}`, {
@@ -220,15 +249,17 @@ export function DeliveryManager({
           freeShippingThreshold: edit.freeShippingThreshold,
           estimatedDays: edit.estimatedDays,
           isActive: edit.isActive,
+          ...authPin,
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || "Failed to update zone");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to update zone");
       }
 
-      toast.success(`Updated shipping rate for ${edit.name}.`);
+      const actorName = data?.data?.actor?.name ? ` (${data.data.actor.name})` : "";
+      toast.success(`Updated shipping rate for ${edit.name}${actorName}.`);
       setZones((prev) =>
         prev.map((z) =>
           z.id === zoneId
@@ -258,17 +289,27 @@ export function DeliveryManager({
       return;
     }
 
+    const authPin = await requestPin({
+      title: `Delete Delivery Zone: ${zoneName}`,
+      description: "Shipping zone delete karne ke liye personal T-PIN enter karein.",
+      confirmLabel: "Verify & Delete",
+    });
+    if (!authPin) return;
+
     try {
       const res = await fetch(`/api/admin/settings/shipping-zones/${zoneId}`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(authPin),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || "Failed to delete zone");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to delete zone");
       }
 
-      toast.success(`Deleted shipping zone "${zoneName}".`);
+      const actorName = data?.data?.actor?.name ? ` (${data.data.actor.name})` : "";
+      toast.success(`Deleted shipping zone "${zoneName}"${actorName}.`);
       setZones((prev) => prev.filter((z) => z.id !== zoneId));
       router.refresh();
     } catch (err: unknown) {
@@ -284,6 +325,14 @@ export function DeliveryManager({
       return;
     }
 
+    const authPin = await requestPin({
+      title: `Create Delivery Zone: ${newZoneName.trim()}`,
+      description: "Naya shipping zone aur courier rate add karne ke liye personal T-PIN enter karein.",
+      amountLabel: `Rs. ${newZoneRate}`,
+      confirmLabel: "Verify & Create Zone",
+    });
+    if (!authPin) return;
+
     try {
       setSubmittingNewZone(true);
       const res = await fetch("/api/admin/settings/shipping-zones", {
@@ -296,16 +345,21 @@ export function DeliveryManager({
           freeShippingThreshold: newZoneThreshold ? parseFloat(newZoneThreshold) : null,
           estimatedDays: newZoneDays,
           isActive: true,
+          ...authPin,
         }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error?.message || "Failed to create shipping zone");
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error?.message || "Failed to create shipping zone");
       }
 
-      toast.success(`Shipping zone "${newZoneName}" created.`);
-      setZones((prev) => [...prev, data.data]);
+      const actorName = data?.data?.actor?.name ? ` (${data.data.actor.name})` : "";
+      const createdZone = data?.data?.zone || data?.data;
+      toast.success(`Shipping zone "${newZoneName}" created${actorName}.`);
+      if (createdZone?.id) {
+        setZones((prev) => [...prev, createdZone]);
+      }
       setNewZoneName("");
       setNewZoneRegions("");
       setNewZoneRate("");

@@ -981,3 +981,145 @@ export async function sendTeamPinApprovalOtpEmail({
     devOtpForLog: otp,
   });
 }
+
+export interface SendBankSettingsApprovalOtpOptions {
+  to: string;
+  requestedByName?: string | null;
+  requestedByEmail: string;
+  changes: { label: string; oldValue: string; newValue: string }[];
+  deviceLabel: string;
+  ipAddress: string;
+  otp: string;
+  requestedAt?: Date;
+}
+
+/**
+ * Sends a 6-digit approval OTP to the developer/owner alert email before updating
+ * Bank Transfer, JazzCash, or Easypaisa receiver accounts in Store Settings.
+ */
+export async function sendBankSettingsApprovalOtpEmail({
+  to,
+  requestedByName,
+  requestedByEmail,
+  changes,
+  deviceLabel,
+  ipAddress,
+  otp,
+  requestedAt = new Date(),
+}: SendBankSettingsApprovalOtpOptions): Promise<EmailSendResult> {
+  const config = getSmtpConfig();
+  const subject = "Ameer Perfumes — OTP to Change Bank / Wallet Account Details";
+  const formattedTime = new Intl.DateTimeFormat("en-PK", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Karachi",
+  }).format(requestedAt);
+
+  const safeRequestedByName = escapeHtml(requestedByName?.trim() || "Super Admin");
+  const safeRequestedByEmail = escapeHtml(requestedByEmail);
+  const safeDevice = escapeHtml(deviceLabel || "Unknown Device");
+  const safeIp = escapeHtml(ipAddress || "Unknown");
+  const safeOtp = escapeHtml(otp);
+  const safeTime = escapeHtml(`${formattedTime} PKT`);
+  const safeSender = escapeHtml(config.user);
+  const storeUrl =
+    cleanEnvValue(process.env.NEXT_PUBLIC_APP_URL) || "https://ameerperfumespk.com";
+  const logoUrl = `${storeUrl}/images/logo.png`;
+
+  const changeRowsHtml = changes
+    .map(
+      (c) => `
+        <tr>
+          <td style="padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.06);color:#e5e5e5;font-weight:600;vertical-align:top;">${escapeHtml(c.label)}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.06);color:#a8a29e;vertical-align:top;word-break:break-word;">${escapeHtml(c.oldValue)}</td>
+          <td style="padding:8px 10px;border-bottom:1px solid rgba(255,255,255,0.06);color:#fbbf24;font-weight:600;vertical-align:top;word-break:break-word;">${escapeHtml(c.newValue)}</td>
+        </tr>`
+    )
+    .join("");
+
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#080808;color:#e5e5e5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <div style="width:100%;background-color:#080808;padding:36px 12px;">
+    <div style="max-width:600px;margin:0 auto;background-color:#121211;border:1px solid rgba(245,158,11,0.45);border-radius:18px;overflow:hidden;">
+      <div style="background:linear-gradient(180deg,#20170c 0%,#121211 100%);padding:28px 24px 18px;text-align:center;border-bottom:1px solid rgba(245,158,11,0.22);">
+        <img src="${logoUrl}" alt="Ameer Perfumes" style="height:40px;width:auto;margin:0 auto 12px;display:block;" />
+        <span style="display:inline-block;padding:4px 12px;border-radius:999px;border:1px solid rgba(239,68,68,0.45);background:rgba(239,68,68,0.12);color:#fca5a5;font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:700;">
+          Payment Account Change Alert
+        </span>
+      </div>
+      <div style="padding:28px 24px;text-align:center;">
+        <h2 style="font-size:20px;font-weight:600;color:#ffffff;margin:0 0 10px;">Approve Bank / Wallet Update</h2>
+        <p style="font-size:13.5px;color:#b8b8b2;line-height:1.6;margin:0 0 20px;">
+          Someone requested to update receiver payment account details in <strong>Store Settings</strong>. Review the changes carefully before sharing this code.
+        </p>
+        <div style="background:#181816;border:1px solid rgba(201,169,110,0.45);border-radius:14px;padding:20px 16px;margin:0 auto 20px;">
+          <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#c9a96e;font-weight:700;margin-bottom:8px;">Approval OTP Code</div>
+          <div style="font-size:34px;font-weight:700;letter-spacing:0.28em;color:#ffffff;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;padding-left:0.28em;">${safeOtp}</div>
+          <div style="font-size:12px;color:#a8a29e;margin-top:10px;">Valid for 10 minutes &middot; Single use</div>
+        </div>
+        <table style="width:100%;border-collapse:collapse;text-align:left;background:#171715;border:1px solid rgba(255,255,255,0.08);border-radius:10px;overflow:hidden;font-size:12px;margin-bottom:18px;">
+          <thead>
+            <tr style="background:rgba(255,255,255,0.04);">
+              <th style="padding:8px 10px;color:#a8a29e;font-size:10px;text-transform:uppercase;">Field</th>
+              <th style="padding:8px 10px;color:#a8a29e;font-size:10px;text-transform:uppercase;">Old Value</th>
+              <th style="padding:8px 10px;color:#fbbf24;font-size:10px;text-transform:uppercase;">New Value</th>
+            </tr>
+          </thead>
+          <tbody>${changeRowsHtml}</tbody>
+        </table>
+        <div style="text-align:left;background:#171715;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;font-size:12px;color:#a8a29e;line-height:1.75;">
+          <div><strong style="color:#e5e5e5;">Requested By:</strong> ${safeRequestedByName} (${safeRequestedByEmail})</div>
+          <div><strong style="color:#e5e5e5;">Device:</strong> ${safeDevice}</div>
+          <div><strong style="color:#e5e5e5;">IP Address:</strong> ${safeIp}</div>
+          <div><strong style="color:#e5e5e5;">Time:</strong> ${safeTime}</div>
+        </div>
+        <p style="font-size:12px;color:#fca5a5;line-height:1.6;margin:18px 0 0;">
+          If you did NOT authorize this bank/wallet change, do <strong>not</strong> share this OTP and revoke unknown devices under <strong>Admin Access</strong> immediately.
+        </p>
+      </div>
+      <div style="padding:14px 24px;border-top:1px solid rgba(255,255,255,0.06);text-align:center;font-size:11px;color:#737373;">
+        Sent from ${safeSender} &middot; Ameer Perfumes Security
+      </div>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const changeLines = changes.map(
+    (c) => `- ${c.label}: "${c.oldValue}" -> "${c.newValue}"`
+  );
+
+  const text = [
+    "Ameer Perfumes — Payment Account Change Approval",
+    "",
+    "Someone requested to update Bank / JazzCash / Easypaisa details in Store Settings.",
+    "",
+    `Approval OTP Code: ${otp}`,
+    "Valid for: 10 minutes (single use)",
+    "",
+    "Requested Changes:",
+    ...changeLines,
+    "",
+    `Requested By: ${requestedByName || "Super Admin"} (${requestedByEmail})`,
+    `Device / Browser: ${deviceLabel}`,
+    `IP Address: ${ipAddress}`,
+    `Request Time: ${formattedTime} PKT`,
+    "",
+    "Do NOT share this OTP if you did not authorize these payment account changes.",
+  ].join("\n");
+
+  return sendSmtpEmail({
+    to,
+    subject,
+    text,
+    html,
+    logLabel: "BANK SETTINGS APPROVAL OTP",
+    devOtpForLog: otp,
+  });
+}
