@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
-export const revalidate = 300; // Cache public settings for 5 minutes
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
@@ -23,6 +23,8 @@ export async function GET() {
             "free_delivery_nationwide_label",
             "contact_phone",
             "contact_email",
+            "contact_address",
+            "support_hours",
           ],
         },
       },
@@ -74,7 +76,7 @@ export async function GET() {
       },
       {
         headers: {
-          "Cache-Control": "public, s-maxage=300, stale-while-revalidate=1200",
+          "Cache-Control": "no-store, no-cache, must-revalidate, max-age=0",
         },
       }
     );

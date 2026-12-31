@@ -36,6 +36,11 @@ export function invalidateStorefrontCaches(key: string) {
     revalidatePath("/products/[slug]", "page");
     revalidatePath("/checkout/confirmation");
   }
+  revalidatePath("/", "layout");
   revalidatePath("/");
+  revalidatePath("/contact");
+  revalidatePath("/about");
+  revalidatePath("/checkout");
+  revalidatePath("/checkout/confirmation");
   revalidatePath("/api/settings/public");
 }

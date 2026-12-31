@@ -115,7 +115,7 @@ export default function CheckoutPage() {
   });
 
   useEffect(() => {
-    fetch("/api/settings/public")
+    fetch("/api/settings/public", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && data.data) {
