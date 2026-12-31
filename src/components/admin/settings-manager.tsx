@@ -49,9 +49,9 @@ interface SettingsManagerProps {
 }
 
 interface PendingBankSave {
-  batchId: string;
+  sectionId: string;
   label: string;
-  updates: { key: string; value: string }[];
+  changes: { key: string; oldValue: string; value: string }[];
 }
 
 const KEY_LABELS: Record<string, string> = {
@@ -78,37 +78,11 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
   const router = useRouter();
   const [settings, setSettings] = useState(initialSettings);
 
-  // Use explicit key lookup so cleared values are preserved instead of falling back
+  // Explicit key lookup so cleared values are preserved instead of falling back
   const getSettingVal = (key: string, fallback = "") => {
     const found = settings.find((s) => s.key === key);
     return found !== undefined ? found.value : fallback;
   };
-
-  // Store Contact & Operating Information
-  const [contactPhone, setContactPhone] = useState(
-    getSettingVal("contact_phone", "+92 310 0988522")
-  );
-  const [contactEmail, setContactEmail] = useState(
-    getSettingVal("contact_email", "official@ameerperfumespk.com")
-  );
-  const [contactAddress, setContactAddress] = useState(
-    getSettingVal(
-      "contact_address",
-      "Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan"
-    )
-  );
-  const [supportHours, setSupportHours] = useState(
-    getSettingVal(
-      "support_hours",
-      "Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)"
-    )
-  );
-  const [announcementText, setAnnouncementText] = useState(
-    getSettingVal(
-      "announcement_bar_text",
-      "Complimentary Royal Delivery Across Pakistan on Orders Exceeding Rs. 10,000"
-    )
-  );
 
   // Bank Transfer Accounts
   const [bankName, setBankName] = useState(
@@ -138,8 +112,34 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
     getSettingVal("easypaisa_account_title", "Taimur Khan")
   );
 
-  const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [savedKey, setSavedKey] = useState<string | null>(null);
+  // Store Contact & Operating Information
+  const [contactPhone, setContactPhone] = useState(
+    getSettingVal("contact_phone", "+92 310 0988522")
+  );
+  const [contactEmail, setContactEmail] = useState(
+    getSettingVal("contact_email", "official@ameerperfumespk.com")
+  );
+  const [contactAddress, setContactAddress] = useState(
+    getSettingVal(
+      "contact_address",
+      "Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan"
+    )
+  );
+  const [supportHours, setSupportHours] = useState(
+    getSettingVal(
+      "support_hours",
+      "Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)"
+    )
+  );
+  const [announcementText, setAnnouncementText] = useState(
+    getSettingVal(
+      "announcement_bar_text",
+      "Complimentary Royal Delivery Across Pakistan on Orders Exceeding Rs. 10,000"
+    )
+  );
+
+  const [savingSection, setSavingSection] = useState<string | null>(null);
+  const [savedSection, setSavedSection] = useState<string | null>(null);
   const [lastError, setLastError] = useState<string | null>(null);
 
   // Developer Email OTP Approval Modal State (for Bank / JazzCash / Easypaisa updates)
@@ -174,57 +174,128 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
     });
   };
 
-  const markSaved = (id: string) => {
-    setSavedKey(id);
+  const getChangedFields = (
+    fields: { key: string; value: string; fallback: string }[]
+  ) => {
+    return fields
+      .map((f) => {
+        const existing = settings.find((s) => s.key === f.key);
+        const currentStored = existing !== undefined ? existing.value : f.fallback;
+        return {
+          key: f.key,
+          oldValue: currentStored,
+          value: f.value,
+          changed: existing === undefined || currentStored !== f.value,
+        };
+      })
+      .filter((f) => f.changed)
+      .map(({ key, oldValue, value }) => ({ key, oldValue, value }));
+  };
+
+  const markSaved = (sectionId: string) => {
+    setSavedSection(sectionId);
     setTimeout(() => {
-      setSavedKey((cur) => (cur === id ? null : cur));
-    }, 2000);
+      setSavedSection((cur) => (cur === sectionId ? null : cur));
+    }, 2200);
   };
 
-  const openBankOtpModal = (batchId: string, updates: { key: string; value: string }[], label: string) => {
-    setLastError(null);
-    setOtpError(null);
-    setOtpCode("");
-    setOtpSentTo(null);
-    setDevOtpPreview(null);
-    setPendingBankSave({ batchId, label, updates });
-  };
+  const bankChanges = getChangedFields([
+    { key: "bank_name", value: bankName, fallback: "Meezan Bank" },
+    {
+      key: "bank_account_title",
+      value: bankTitle,
+      fallback: "Ameer Perfumes (Pvt) Ltd",
+    },
+    {
+      key: "bank_account_number",
+      value: bankNumber,
+      fallback: "0102-0105829101",
+    },
+    {
+      key: "bank_iban",
+      value: bankIban,
+      fallback: "PK36 MEZN 0001 0201 0582 9101",
+    },
+  ]);
 
-  const closeBankOtpModal = () => {
-    if (savingKey) return;
-    setPendingBankSave(null);
-    setOtpError(null);
-    setOtpCode("");
-  };
+  const jazzcashChanges = getChangedFields([
+    {
+      key: "jazzcash_account_number",
+      value: jazzcashNumber,
+      fallback: "03328847147",
+    },
+    {
+      key: "jazzcash_account_title",
+      value: jazzcashTitle,
+      fallback: "Muhammad hassan",
+    },
+  ]);
 
-  const executeSettingsSave = async (
-    batchId: string,
+  const easypaisaChanges = getChangedFields([
+    {
+      key: "easypaisa_account_number",
+      value: easypaisaNumber,
+      fallback: "03299969277",
+    },
+    {
+      key: "easypaisa_account_title",
+      value: easypaisaTitle,
+      fallback: "Taimur Khan",
+    },
+  ]);
+
+  const infoChanges = getChangedFields([
+    { key: "contact_phone", value: contactPhone, fallback: "+92 310 0988522" },
+    {
+      key: "contact_email",
+      value: contactEmail,
+      fallback: "official@ameerperfumespk.com",
+    },
+    {
+      key: "contact_address",
+      value: contactAddress,
+      fallback: "Kohat Road, Near Sports Complex, Bannu, KPK, Pakistan",
+    },
+    {
+      key: "support_hours",
+      value: supportHours,
+      fallback: "Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)",
+    },
+    {
+      key: "announcement_bar_text",
+      value: announcementText,
+      fallback:
+        "Complimentary Royal Delivery Across Pakistan on Orders Exceeding Rs. 10,000",
+    },
+  ]);
+
+  const executeSave = async (
+    sectionId: string,
     updates: { key: string; value: string }[],
     label: string,
-    extraBody?: Record<string, unknown>
+    otp?: string
   ): Promise<boolean> => {
     setLastError(null);
     try {
-      setSavingKey(batchId);
+      setSavingSection(sectionId);
       const res = await fetch("/api/admin/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(
-          updates.length === 1
-            ? { key: updates[0].key, value: updates[0].value, ...extraBody }
-            : { updates, ...extraBody }
-        ),
+        body: JSON.stringify({
+          updates,
+          ...(otp ? { otpCode: otp } : {}),
+        }),
       });
 
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.success) {
-        const msg =
-          data?.error?.message || `Failed to save ${label} (HTTP ${res.status})`;
-        throw new Error(msg);
+        throw new Error(
+          data?.error?.message || `Failed to save ${label} (HTTP ${res.status})`
+        );
       }
 
       upsertLocalSettings(updates);
-      markSaved(batchId);
+      markSaved(sectionId);
       toast.success(`${label} saved & updated live.`);
       router.refresh();
       return true;
@@ -238,41 +309,44 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
       toast.error(msg);
       return false;
     } finally {
-      setSavingKey(null);
+      setSavingSection(null);
     }
   };
 
-  const handleSaveSetting = async (key: string, value: string, label?: string) => {
-    if (isPaymentKey(key)) {
-      openBankOtpModal(key, [{ key, value }], label || KEY_LABELS[key] || key);
-      return;
-    }
-    await executeSettingsSave(key, [{ key, value }], label || key);
-  };
-
-  const handleSaveBatch = async (
-    batchId: string,
-    updates: { key: string; value: string }[],
+  const requestBankOtpSave = (
+    sectionId: string,
+    changes: { key: string; oldValue: string; value: string }[],
     label: string
   ) => {
-    if (updates.some((u) => isPaymentKey(u.key))) {
-      openBankOtpModal(batchId, updates, label);
+    if (changes.length === 0) {
+      toast.info(`No changes to save in ${label}.`);
       return;
     }
-    await executeSettingsSave(batchId, updates, label);
+    setLastError(null);
+    setOtpError(null);
+    setOtpCode("");
+    setOtpSentTo(null);
+    setDevOtpPreview(null);
+    setPendingBankSave({ sectionId, label, changes });
   };
 
-  const handleSaveAll = async () => {
-    const changed = allUpdates.filter((u) => {
-      const existing = settings.find((s) => s.key === u.key);
-      return existing === undefined || existing.value !== u.value;
-    });
-    const toSave = changed.length > 0 ? changed : infoUpdates;
-    if (toSave.some((u) => isPaymentKey(u.key))) {
-      openBankOtpModal("ALL", toSave, "All store settings");
+  const closeBankOtpModal = () => {
+    if (savingSection) return;
+    setPendingBankSave(null);
+    setOtpError(null);
+    setOtpCode("");
+  };
+
+  const handleSaveInfo = async () => {
+    if (infoChanges.length === 0) {
+      toast.info("No changes to save in Boutique Information.");
       return;
     }
-    await executeSettingsSave("ALL", toSave, "Store settings");
+    await executeSave(
+      "INFO",
+      infoChanges.map(({ key, value }) => ({ key, value })),
+      "Boutique information"
+    );
   };
 
   const handleSendBankOtp = async () => {
@@ -280,13 +354,15 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
     setOtpError(null);
     setOtpSending(true);
     try {
-      const paymentChanges = pendingBankSave.updates.filter((u) =>
+      const paymentChanges = pendingBankSave.changes.filter((u) =>
         isPaymentKey(u.key)
       );
       const res = await fetch("/api/admin/settings/bank-otp/send", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ changes: paymentChanges }),
+        body: JSON.stringify({
+          changes: paymentChanges.map(({ key, value }) => ({ key, value })),
+        }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.success) {
@@ -320,11 +396,11 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
       return;
     }
     setOtpError(null);
-    const ok = await executeSettingsSave(
-      pendingBankSave.batchId,
-      pendingBankSave.updates,
+    const ok = await executeSave(
+      pendingBankSave.sectionId,
+      pendingBankSave.changes.map(({ key, value }) => ({ key, value })),
       pendingBankSave.label,
-      { otpCode: cleanOtp }
+      cleanOtp
     );
     if (ok) {
       setPendingBankSave(null);
@@ -334,68 +410,25 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
     }
   };
 
-  const bankUpdates = [
-    { key: "bank_name", value: bankName },
-    { key: "bank_account_title", value: bankTitle },
-    { key: "bank_account_number", value: bankNumber },
-    { key: "bank_iban", value: bankIban },
-  ];
-
-  const jazzcashUpdates = [
-    { key: "jazzcash_account_number", value: jazzcashNumber },
-    { key: "jazzcash_account_title", value: jazzcashTitle },
-  ];
-
-  const easypaisaUpdates = [
-    { key: "easypaisa_account_number", value: easypaisaNumber },
-    { key: "easypaisa_account_title", value: easypaisaTitle },
-  ];
-
-  const infoUpdates = [
-    { key: "contact_phone", value: contactPhone },
-    { key: "contact_email", value: contactEmail },
-    { key: "contact_address", value: contactAddress },
-    { key: "support_hours", value: supportHours },
-    { key: "announcement_bar_text", value: announcementText },
-  ];
-
-  const allUpdates = [
-    ...bankUpdates,
-    ...jazzcashUpdates,
-    ...easypaisaUpdates,
-    ...infoUpdates,
-  ];
-
-  const isBusy = savingKey !== null;
-
-  const renderSaveIcon = (id: string) => {
-    if (savingKey === id) return <Loader2 className="w-3.5 h-3.5 animate-spin" />;
-    if (savedKey === id) return <Check className="w-3.5 h-3.5 text-emerald-600" />;
-    return "Save";
-  };
+  const isBusy = savingSection !== null;
 
   return (
     <div className="space-y-6">
-      {/* Top Save All Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 px-4 py-3 shadow-xs">
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
-          Bank/Wallet changes require <strong>developer email OTP</strong>. Delivery pricing changes require <strong>team T-PIN</strong>.
-        </p>
-        <button
-          type="button"
-          disabled={isBusy}
-          onClick={() => void handleSaveAll()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-neutral-900 text-white dark:bg-gold dark:text-black hover:opacity-90 transition cursor-pointer disabled:opacity-50"
-        >
-          {savingKey === "ALL" ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : savedKey === "ALL" ? (
-            <Check className="w-3.5 h-3.5" />
-          ) : (
-            <Save className="w-3.5 h-3.5" />
-          )}
-          <span>{savingKey === "ALL" ? "Saving..." : "Save All Changes"}</span>
-        </button>
+      {/* Compact Security Policy Notice */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-white/[0.02] px-4 py-3 text-xs text-neutral-600 dark:text-neutral-400">
+        <span className="inline-flex items-center gap-1.5">
+          <MailCheck className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>
+            Bank / Wallet changes require <strong className="text-neutral-900 dark:text-white">Developer Email OTP</strong>
+          </span>
+        </span>
+        <span className="hidden sm:inline text-neutral-300 dark:text-neutral-700">|</span>
+        <span className="inline-flex items-center gap-1.5">
+          <ShieldCheck className="w-3.5 h-3.5 text-gold-dark dark:text-gold shrink-0" />
+          <span>
+            Delivery Pricing changes require <strong className="text-neutral-900 dark:text-white">Team T-PIN</strong>
+          </span>
+        </span>
       </div>
 
       {/* Inline Error Alert */}
@@ -422,7 +455,7 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
               </span>
             </div>
             <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-              Nationwide free delivery campaign switch, date range scheduling, free shipping threshold, and Pakistani city shipping rates are protected by team T-PIN.
+              Free delivery campaign switch, schedule dates, free shipping threshold, and Pakistani city shipping rates are managed on the Delivery Pricing page.
             </p>
           </div>
         </div>
@@ -435,350 +468,281 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
         </Link>
       </div>
 
-      {/* 2. Advance Payment Accounts Management (Bank, JazzCash & Easypaisa) */}
+      {/* 2. Advance Payment Accounts (Clean 1-Save-Per-Account Layout) */}
       <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-neutral-200 dark:border-neutral-800 flex-wrap">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-200 dark:border-neutral-800 flex-wrap">
+          <div className="flex items-center gap-2.5">
             <CreditCard className="w-4 h-4 text-neutral-500" />
             <div>
               <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                 Advance Payment Accounts (Bank, JazzCash &amp; Easypaisa)
               </h2>
               <p className="text-xs text-neutral-500">
-                Receiver details displayed to customers at checkout. Any edit requires OTP sent to the developer email.
+                Edit fields below and click that account&apos;s Save button once. Only changed fields are sent for OTP approval.
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-500/12 text-amber-800 dark:text-amber-300 border border-amber-500/30">
             <MailCheck className="w-3 h-3" />
-            <span>Developer OTP Required</span>
+            <span>Developer OTP</span>
           </span>
         </div>
 
-        {/* Bank Transfer (IBFT) Details */}
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
+        {/* Bank Transfer (IBFT) — Spacious 2x2 Grid, Single Save Button */}
+        <div className="p-4 sm:p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-4">
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
               <Building2 className="w-4 h-4 text-neutral-600 dark:text-neutral-400" />
               <span>Bank Deposit / Online Transfer (IBFT)</span>
-            </div>
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => handleSaveBatch("BANK", bankUpdates, "Bank details")}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
-            >
-              {savingKey === "BANK" ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : savedKey === "BANK" ? (
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
-              ) : (
-                <MailCheck className="w-3.5 h-3.5" />
+              {bankChanges.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                  {bankChanges.length} unsaved
+                </span>
               )}
-              <span>Save Bank</span>
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Bank Name
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSaveSetting("bank_name", bankName, "Bank name")}
-                  disabled={isBusy}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("bank_name")}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Account Title
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={bankTitle}
-                  onChange={(e) => setBankTitle(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting("bank_account_title", bankTitle, "Bank account title")
-                  }
-                  disabled={isBusy}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("bank_account_title")}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Account Number
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={bankNumber}
-                  onChange={(e) => setBankNumber(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting(
-                      "bank_account_number",
-                      bankNumber,
-                      "Bank account number"
-                    )
-                  }
-                  disabled={isBusy}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("bank_account_number")}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                IBAN
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  type="text"
-                  value={bankIban}
-                  onChange={(e) => setBankIban(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSaveSetting("bank_iban", bankIban, "Bank IBAN")}
-                  disabled={isBusy}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("bank_iban")}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* JazzCash Mobile Wallet */}
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
-              <Smartphone className="w-4 h-4 text-red-600 dark:text-red-400" />
-              <span>JazzCash Mobile Wallet</span>
             </div>
             <button
               type="button"
-              disabled={isBusy}
+              disabled={isBusy || bankChanges.length === 0}
               onClick={() =>
-                handleSaveBatch("JAZZCASH", jazzcashUpdates, "JazzCash details")
+                requestBankOtpSave("BANK", bankChanges, "Bank account details")
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-gold dark:text-black hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              {savingKey === "JAZZCASH" ? (
+              {savingSection === "BANK" ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : savedKey === "JAZZCASH" ? (
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+              ) : savedSection === "BANK" ? (
+                <Check className="w-3.5 h-3.5" />
               ) : (
                 <MailCheck className="w-3.5 h-3.5" />
               )}
-              <span>Save JazzCash</span>
+              <span>
+                {savedSection === "BANK" ? "Saved" : "Save Bank Details"}
+              </span>
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                JazzCash Mobile Number
+              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Bank Name
               </label>
-              <div className="flex gap-2">
+              <input
+                type="text"
+                value={bankName}
+                onChange={(e) => setBankName(e.target.value)}
+                placeholder="e.g. Meezan Bank"
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Account Title
+              </label>
+              <input
+                type="text"
+                value={bankTitle}
+                onChange={(e) => setBankTitle(e.target.value)}
+                placeholder="e.g. Ameer Perfumes (Pvt) Ltd"
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                Account Number
+              </label>
+              <input
+                type="text"
+                value={bankNumber}
+                onChange={(e) => setBankNumber(e.target.value)}
+                placeholder="e.g. 0102-0105829101"
+                className="w-full h-10 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                IBAN
+              </label>
+              <input
+                type="text"
+                value={bankIban}
+                onChange={(e) => setBankIban(e.target.value)}
+                placeholder="e.g. PK36 MEZN 0001 0201 0582 9101"
+                className="w-full h-10 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* JazzCash & Easypaisa Side-by-Side on Large Screens */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {/* JazzCash Mobile Wallet */}
+          <div className="p-4 sm:p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                <Smartphone className="w-4 h-4 text-red-600 dark:text-red-400" />
+                <span>JazzCash</span>
+                {jazzcashChanges.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                    {jazzcashChanges.length} unsaved
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={isBusy || jazzcashChanges.length === 0}
+                onClick={() =>
+                  requestBankOtpSave(
+                    "JAZZCASH",
+                    jazzcashChanges,
+                    "JazzCash details"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-gold dark:text-black hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {savingSection === "JAZZCASH" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : savedSection === "JAZZCASH" ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <MailCheck className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {savedSection === "JAZZCASH" ? "Saved" : "Save JazzCash"}
+                </span>
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Mobile Number
+                </label>
                 <input
                   type="text"
                   value={jazzcashNumber}
                   onChange={(e) => setJazzcashNumber(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  className="w-full h-10 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
                 />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting(
-                      "jazzcash_account_number",
-                      jazzcashNumber,
-                      "JazzCash number"
-                    )
-                  }
-                  disabled={isBusy}
-                  className="px-3 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("jazzcash_account_number")}
-                </button>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Receiver Account Name / Title
-              </label>
-              <div className="flex gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Account Name / Title
+                </label>
                 <input
                   type="text"
                   value={jazzcashTitle}
                   onChange={(e) => setJazzcashTitle(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
                 />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting(
-                      "jazzcash_account_title",
-                      jazzcashTitle,
-                      "JazzCash account title"
-                    )
-                  }
-                  disabled={isBusy}
-                  className="px-3 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("jazzcash_account_title")}
-                </button>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Easypaisa Mobile Wallet */}
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-3">
-          <div className="flex items-center justify-between gap-2 flex-wrap">
-            <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
-              <Smartphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <span>Easypaisa Mobile Wallet</span>
+          {/* Easypaisa Mobile Wallet */}
+          <div className="p-4 sm:p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/40 dark:bg-neutral-800/20 space-y-4">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-bold text-neutral-900 dark:text-neutral-100">
+                <Smartphone className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>Easypaisa</span>
+                {easypaisaChanges.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                    {easypaisaChanges.length} unsaved
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                disabled={isBusy || easypaisaChanges.length === 0}
+                onClick={() =>
+                  requestBankOtpSave(
+                    "EASYPAISA",
+                    easypaisaChanges,
+                    "Easypaisa details"
+                  )
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-gold dark:text-black hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {savingSection === "EASYPAISA" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : savedSection === "EASYPAISA" ? (
+                  <Check className="w-3.5 h-3.5" />
+                ) : (
+                  <MailCheck className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {savedSection === "EASYPAISA" ? "Saved" : "Save Easypaisa"}
+                </span>
+              </button>
             </div>
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() =>
-                handleSaveBatch("EASYPAISA", easypaisaUpdates, "Easypaisa details")
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
-            >
-              {savingKey === "EASYPAISA" ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : savedKey === "EASYPAISA" ? (
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
-              ) : (
-                <MailCheck className="w-3.5 h-3.5" />
-              )}
-              <span>Save Easypaisa</span>
-            </button>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Easypaisa Mobile Number
-              </label>
-              <div className="flex gap-2">
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Mobile Number
+                </label>
                 <input
                   type="text"
                   value={easypaisaNumber}
                   onChange={(e) => setEasypaisaNumber(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  className="w-full h-10 px-3 text-xs font-mono bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
                 />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting(
-                      "easypaisa_account_number",
-                      easypaisaNumber,
-                      "Easypaisa number"
-                    )
-                  }
-                  disabled={isBusy}
-                  className="px-3 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("easypaisa_account_number")}
-                </button>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
-                Receiver Account Name / Title
-              </label>
-              <div className="flex gap-2">
+              <div>
+                <label className="block text-[11px] font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                  Account Name / Title
+                </label>
                 <input
                   type="text"
                   value={easypaisaTitle}
                   onChange={(e) => setEasypaisaTitle(e.target.value)}
-                  className="flex-1 h-9 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
+                  className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
                 />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting(
-                      "easypaisa_account_title",
-                      easypaisaTitle,
-                      "Easypaisa account title"
-                    )
-                  }
-                  disabled={isBusy}
-                  className="px-3 py-1 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("easypaisa_account_title")}
-                </button>
               </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* 3. Boutique Information & Announcements */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between gap-2 pb-2 border-b border-neutral-200 dark:border-neutral-800 flex-wrap">
-          <div className="flex items-center gap-2">
+      {/* 3. Boutique Information & Announcements (Single Save Button, No OTP Needed) */}
+      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 sm:p-6 shadow-xs space-y-5">
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-neutral-200 dark:border-neutral-800 flex-wrap">
+          <div className="flex items-center gap-2.5">
             <Settings className="w-4 h-4 text-neutral-500" />
             <div>
-              <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                Boutique Information &amp; Announcements
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                  Boutique Information &amp; Announcements
+                </h2>
+                {infoChanges.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                    {infoChanges.length} unsaved
+                  </span>
+                )}
+              </div>
               <p className="text-xs text-neutral-500">
-                Official store contact numbers, address, support hours, and top promotional announcement banner.
+                Official store contact numbers, address, support hours, and announcement banner text.
               </p>
             </div>
           </div>
           <button
             type="button"
-            disabled={isBusy}
-            onClick={() =>
-              handleSaveBatch("INFO", infoUpdates, "Boutique information")
-            }
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition cursor-pointer disabled:opacity-50"
+            disabled={isBusy || infoChanges.length === 0}
+            onClick={() => void handleSaveInfo()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-950 hover:opacity-90 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
-            {savingKey === "INFO" ? (
+            {savingSection === "INFO" ? (
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : savedKey === "INFO" ? (
-              <Check className="w-3.5 h-3.5 text-emerald-500" />
+            ) : savedSection === "INFO" ? (
+              <Check className="w-3.5 h-3.5" />
             ) : (
               <Save className="w-3.5 h-3.5" />
             )}
-            <span>Save Info</span>
+            <span>{savedSection === "INFO" ? "Saved" : "Save Info"}</span>
           </button>
         </div>
 
@@ -789,24 +753,12 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                 <Phone className="w-3.5 h-3.5 text-neutral-500" />
                 <span>Store WhatsApp / Phone</span>
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={contactPhone}
-                  onChange={(e) => setContactPhone(e.target.value)}
-                  className="flex-1 h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting("contact_phone", contactPhone, "Store phone")
-                  }
-                  disabled={isBusy}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("contact_phone")}
-                </button>
-              </div>
+              <input
+                type="text"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
             </div>
 
             <div>
@@ -814,24 +766,12 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                 <Mail className="w-3.5 h-3.5 text-neutral-500" />
                 <span>Official Contact Email</span>
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="email"
-                  value={contactEmail}
-                  onChange={(e) => setContactEmail(e.target.value)}
-                  className="flex-1 h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting("contact_email", contactEmail, "Contact email")
-                  }
-                  disabled={isBusy}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("contact_email")}
-                </button>
-              </div>
+              <input
+                type="email"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
             </div>
 
             <div>
@@ -839,25 +779,13 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                 <Clock className="w-3.5 h-3.5 text-neutral-500" />
                 <span>Boutique Operating Hours</span>
               </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={supportHours}
-                  onChange={(e) => setSupportHours(e.target.value)}
-                  placeholder="e.g. Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)"
-                  className="flex-1 h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleSaveSetting("support_hours", supportHours, "Operating hours")
-                  }
-                  disabled={isBusy}
-                  className="px-3.5 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-                >
-                  {renderSaveIcon("support_hours")}
-                </button>
-              </div>
+              <input
+                type="text"
+                value={supportHours}
+                onChange={(e) => setSupportHours(e.target.value)}
+                placeholder="e.g. Mon - Sun: 8:00 AM - 5:00 PM PKT (Open 7 Days)"
+                className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+              />
             </div>
           </div>
 
@@ -866,24 +794,12 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
               <MapPin className="w-3.5 h-3.5 text-neutral-500" />
               <span>Boutique Address</span>
             </label>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={contactAddress}
-                onChange={(e) => setContactAddress(e.target.value)}
-                className="flex-1 h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  handleSaveSetting("contact_address", contactAddress, "Boutique address")
-                }
-                disabled={isBusy}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-              >
-                {renderSaveIcon("contact_address")}
-              </button>
-            </div>
+            <input
+              type="text"
+              value={contactAddress}
+              onChange={(e) => setContactAddress(e.target.value)}
+              className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+            />
           </div>
 
           <div>
@@ -900,28 +816,12 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                 <ArrowUpRight className="w-3 h-3" />
               </Link>
             </div>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={announcementText}
-                onChange={(e) => setAnnouncementText(e.target.value)}
-                className="flex-1 h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-1 focus:ring-neutral-900 dark:focus:ring-white"
-              />
-              <button
-                type="button"
-                onClick={() =>
-                  handleSaveSetting(
-                    "announcement_bar_text",
-                    announcementText,
-                    "Announcement text"
-                  )
-                }
-                disabled={isBusy}
-                className="px-3.5 py-2 text-xs font-medium rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-800 dark:text-neutral-200 transition cursor-pointer disabled:opacity-50"
-              >
-                {renderSaveIcon("announcement_bar_text")}
-              </button>
-            </div>
+            <input
+              type="text"
+              value={announcementText}
+              onChange={(e) => setAnnouncementText(e.target.value)}
+              className="w-full h-10 px-3 text-xs bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg text-neutral-900 dark:text-neutral-100 focus:outline-none focus:ring-2 focus:ring-gold/40"
+            />
           </div>
         </div>
       </div>
@@ -945,10 +845,10 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-neutral-900 dark:text-white">
-                    Verify Bank / Wallet Change
+                    Verify {pendingBankSave.label}
                   </h3>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5 leading-relaxed">
-                    Developer email par 6-digit OTP verification ke bagair payment account details update nahi ho sakti.
+                    Developer email par 6-digit OTP verification ke bagair payment account details update nahi hongi.
                   </p>
                 </div>
               </div>
@@ -963,22 +863,26 @@ export function SettingsManager({ initialSettings }: SettingsManagerProps) {
             </div>
 
             <form onSubmit={handleConfirmBankOtpSave} className="p-5 space-y-4 text-xs">
-              <div className="rounded-xl bg-neutral-50 dark:bg-white/5 border border-neutral-200 dark:border-white/10 p-3 space-y-1.5 max-h-40 overflow-y-auto">
+              <div className="rounded-xl bg-neutral-50 dark:bg-white/5 border border-neutral-200 dark:border-white/10 p-3 space-y-2 max-h-44 overflow-y-auto">
                 <p className="text-[10.5px] font-bold uppercase tracking-wider text-neutral-500">
-                  Requested Update: {pendingBankSave.label}
+                  Changes to Approve ({pendingBankSave.changes.length})
                 </p>
-                {pendingBankSave.updates
-                  .filter((u) => isPaymentKey(u.key))
-                  .map((u) => (
-                    <div key={u.key} className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="text-neutral-500 dark:text-neutral-400 truncate">
-                        {KEY_LABELS[u.key] || u.key}:
+                {pendingBankSave.changes.map((u) => (
+                  <div key={u.key} className="space-y-0.5 text-[11px]">
+                    <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                      {KEY_LABELS[u.key] || u.key}
+                    </span>
+                    <div className="flex items-center gap-1.5 font-mono text-[10.5px] flex-wrap">
+                      <span className="text-neutral-400 line-through">
+                        {u.oldValue || "(empty)"}
                       </span>
-                      <span className="font-mono font-semibold text-neutral-900 dark:text-gold truncate">
+                      <span className="text-neutral-400">→</span>
+                      <span className="font-bold text-amber-700 dark:text-gold">
                         {u.value || "(empty)"}
                       </span>
                     </div>
-                  ))}
+                  </div>
+                ))}
               </div>
 
               <button
